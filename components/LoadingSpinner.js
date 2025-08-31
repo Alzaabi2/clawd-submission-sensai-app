@@ -1,23 +1,19 @@
 import React from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { useThemeColors } from '../theme/Colors';
 
-const theme = {
-  colors: {
-    primary: '#007AFF',
-  },
-};
-
-export default function LoadingSpinner({ visible }) {
-  if (!visible) return null;
+const LoadingSpinner = () => {
+  const colors = useThemeColors();
+  
   return (
-    <View style={styles.overlay}>
-      <ActivityIndicator size="large" color={theme.colors.primary} />
+    <View style={styles.container}>
+      <ActivityIndicator size="large" color={colors.primary} />
     </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  overlay: {
+  container: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -25,6 +21,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
 });
+
+export default LoadingSpinner;

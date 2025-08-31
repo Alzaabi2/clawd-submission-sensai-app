@@ -9,42 +9,29 @@ import {
   TextInput, 
   Image, 
   KeyboardAvoidingView,
-  StyleSheet 
+  StyleSheet,
+  Modal,
+  Dimensions 
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorToast from './components/ErrorToast';
+import { useTheme, useThemeColors, useThemeSpacing } from './theme/Colors';
 
 const TAB_HEIGHT = 60;
-
-// Theme object
-const theme = {
-  colors: {
-    primary: '#007AFF',
-    background: '#FFFFFF',
-    card: '#F2F2F7',
-    text: '#000000',
-    secondaryText: '#8E8E93',
-    border: '#C6C6C8',
-    muted: '#E5E5EA',
-  },
-  spacing: {
-    xs: 4,
-    sm: 8,
-    md: 16,
-    lg: 24,
-    xl: 32,
-  },
-};
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 function AskScreen({ onSave }) {
+  const colors = useThemeColors();
+  const spacing = useThemeSpacing();
+  
   const [question, setQuestion] = useState('');
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [enlargedGifIndex, setEnlargedGifIndex] = useState(null);
+  const [enlargedGifUrl, setEnlargedGifUrl] = useState(null); // Changed to store URL instead of index
 
   const flatListRef = useRef(null);
 
@@ -143,32 +130,30 @@ function AskScreen({ onSave }) {
   };
 
   const renderMessage = ({ item, index }) => (
-    <View style={[styles.messageBubble, item.type === 'user' ? styles.messageBubbleUser : styles.messageBubbleAI]}>
-      <Text style={[styles.messageText, item.type === 'user' ? { color: '#fff' } : styles.messageTextAI]}>{item.text}</Text>
+    <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
+      <Text style={[styles.messageText, item.type === 'user' ? { color: colors.background } : styles.messageTextAI(colors)]}>{item.text}</Text>
       {item.gifUrl && (
         <>
           <TouchableOpacity
-            onPress={() =>
-              setEnlargedGifIndex(enlargedGifIndex === index ? null : index)
-            }
+            onPress={() => setEnlargedGifUrl(item.gifUrl)} // Open modal with GIF URL
           >
             <Image
               source={{ uri: item.gifUrl }}
-              style={[styles.gif, enlargedGifIndex === index ? styles.gifEnlarged : null]}
+              style={styles.gif(spacing)}
               resizeMode="contain"
             />
           </TouchableOpacity>
           <View style={styles.actionRow}>
             <TouchableOpacity
-              style={styles.smallButton}
+              style={styles.smallButton(colors, spacing)}
               onPress={() =>
                 onSave({ name: item.technique, gifUrl: item.gifUrl })
               }
             >
-              <Text style={styles.smallButtonText}>Save</Text>
+              <Text style={styles.smallButtonText(colors)}>Save</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.smallButton} onPress={() => handleCounter(item)}>
-              <Text style={styles.smallButtonText}>Counter</Text>
+            <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
+              <Text style={styles.smallButtonText(colors)}>Counter</Text>
             </TouchableOpacity>
           </View>
         </>
@@ -179,74 +164,114 @@ function AskScreen({ onSave }) {
   const hasAsked = history.length > 0;
 
   return (
-    <View style={styles.screenWrapper}>
+    <View style={styles.screenWrapper(colors)}>
       <View style={styles.topHeader}>
         {!hasAsked ? (
           <>
             <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
-            <Text style={styles.subtitle}>
+            <Text style={styles.subtitle(colors)}>
               Ask a BJJ technique question. Get an answer — With a GIF.
             </Text>
           </>
         ) : (
-          <Text style={styles.title}>
-            SubmissionSens<Text style={styles.aiText}>AI</Text>
+          <Text style={styles.title(colors)}>
+            SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
           </Text>
         )}
       </View>
 
-      <FlatList
-        ref={flatListRef}
-        data={history}
-        renderItem={renderMessage}
-        keyExtractor={(_, index) => index.toString()}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.md,
-          paddingBottom: 140,
-        }}
-        showsVerticalScrollIndicator={false}
-      />
+      <View style={styles.chatContainer}>
+        <FlatList
+          ref={flatListRef}
+          data={history}
+          renderItem={renderMessage}
+          keyExtractor={(_, index) => index.toString()}
+          style={styles.chatList}
+          contentContainerStyle={styles.chatListContent}
+        />
+      </View>
 
-      <View style={styles.inputContainer}>
+      <View style={styles.inputContainer(colors, spacing)}>
         <TextInput
-          style={styles.styledInput}
-          placeholder="Ask a BJJ technique question here..."
+          style={styles.styledInput(colors, spacing)}
+          placeholder="Ask a BJJ question..."
+          placeholderTextColor={colors.secondaryText}
           value={question}
           onChangeText={setQuestion}
+          multiline
+          maxLength={500}
         />
-        <TouchableOpacity style={styles.button} onPress={askAI} disabled={loading}>
-          <Text style={styles.buttonText}>
-            {loading ? 'SensAI is thinking...' : 'Ask SubmissionSensAI'}
-          </Text>
+        <TouchableOpacity
+          style={styles.button(colors, spacing)}
+          onPress={askAI}
+          disabled={loading || !question.trim()}
+        >
+          <Text style={styles.buttonText(colors)}>Ask AI</Text>
         </TouchableOpacity>
       </View>
 
-      <LoadingSpinner visible={loading} />
-      <ErrorToast message={error} onDismiss={() => setError(null)} />
+      {/* GIF Modal */}
+      <Modal
+        visible={enlargedGifUrl !== null}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setEnlargedGifUrl(null)}
+      >
+        <View style={styles.modalOverlay(colors)}>
+          <TouchableOpacity 
+            style={styles.modalBackground}
+            onPress={() => setEnlargedGifUrl(null)}
+            activeOpacity={1}
+          >
+            <TouchableOpacity 
+              style={styles.modalContent}
+              onPress={() => {}} // Prevent closing when touching the image
+              activeOpacity={1}
+            >
+              <Image
+                source={{ uri: enlargedGifUrl }}
+                style={styles.modalGif}
+                resizeMode="contain"
+              />
+              <TouchableOpacity 
+                style={styles.closeButton(colors)}
+                onPress={() => setEnlargedGifUrl(null)}
+              >
+                <Text style={styles.closeButtonText}>×</Text>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
+      {loading && <LoadingSpinner />}
+      {error && <ErrorToast message={error} onClose={() => setError(null)} />}
     </View>
   );
 }
 
-function SavedTechniquesScreen({ savedTechniques }) {
+function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
+  const colors = useThemeColors();
+  const spacing = useThemeSpacing();
+  
   return (
-    <View style={styles.screenWrapper}>
+    <View style={styles.screenWrapper(colors)}>
       <View style={styles.topHeader}>
-        <Text style={styles.title}>My Saved Techniques</Text>
+        <Text style={styles.title(colors)}>My Saved Techniques</Text>
       </View>
-      {savedTechniques.length === 0 ? (
-        <Text style={styles.emptyText}>No techniques saved yet.</Text>
+      {savedTechniques && savedTechniques.length === 0 ? ( // Add null check
+        <Text style={styles.emptyText(colors, spacing)}>No techniques saved yet.</Text>
       ) : (
         <FlatList
-          data={savedTechniques}
+          data={savedTechniques || []} // Add fallback
           keyExtractor={(_, index) => index.toString()}
           renderItem={({ item }) => (
-            <View style={[styles.messageBubble, styles.messageBubbleAI]}>
-              <Text style={styles.messageTextAI}>{item.name}</Text>
-              <Image source={{ uri: item.gifUrl }} style={styles.gif} resizeMode="contain" />
+            <View style={[styles.messageBubble(spacing), styles.messageBubbleAI(colors)]}>
+              <Text style={styles.messageTextAI(colors)}>{item.name}</Text>
+              <Image source={{ uri: item.gifUrl }} style={styles.gif(spacing)} resizeMode="contain" />
             </View>
           )}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}
-          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.chatListContent}
         />
       )}
     </View>
@@ -254,50 +279,184 @@ function SavedTechniquesScreen({ savedTechniques }) {
 }
 
 export default function App() {
+  const colors = useThemeColors();
+  const spacing = useThemeSpacing();
+  
   const [activeTab, setActiveTab] = useState('ask');
   const [savedTechniques, setSavedTechniques] = useState([]);
+  
+  // Move chat state to App level so it persists across tab switches
+  const [question, setQuestion] = useState('');
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
+
+  const flatListRef = useRef(null);
+
+  // Debug logging
+  console.log('🎨 Current theme colors:', colors.background);
+  console.log('📝 History length:', history.length); // Add this debug log
 
   useEffect(() => {
-    const loadSaved = async () => {
-      try {
-        const stored = await AsyncStorage.getItem('savedTechniques');
-        if (stored) setSavedTechniques(JSON.parse(stored));
-      } catch (err) {
-        console.error('Failed to load saved techniques', err);
-      }
-    };
-    loadSaved();
+    loadSavedTechniques();
   }, []);
 
-  const handleSave = async (tech) => {
+  const loadSavedTechniques = async () => {
     try {
-      const exists = savedTechniques.some((t) => t.name === tech.name);
-      if (exists) return;
-      const updated = [...savedTechniques, tech];
-      setSavedTechniques(updated);
-      await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+      const saved = await AsyncStorage.getItem('savedTechniques');
+      if (saved) {
+        setSavedTechniques(JSON.parse(saved));
+      }
     } catch (err) {
-      console.error('Failed to save technique', err);
+      console.error('Failed to load saved techniques:', err);
     }
   };
 
-  return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {activeTab === 'ask' ? (
-        <AskScreen onSave={handleSave} />
-      ) : (
-        <SavedTechniquesScreen savedTechniques={savedTechniques} />
-      )}
+  const handleSave = async (technique) => {
+    const updated = [...savedTechniques, technique];
+    setSavedTechniques(updated);
+    await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+  };
 
-      <View style={styles.tabBar}>
-        <TouchableOpacity style={[styles.tabButton, activeTab === 'ask' ? styles.tabButtonActive : null]} onPress={() => setActiveTab('ask')}>
-          <Text style={[styles.tabText, activeTab === 'ask' ? styles.tabTextActive : null]}>Ask AI</Text>
+  const handleDelete = async (name) => {
+    const updated = savedTechniques.filter((t) => t.name !== name);
+    setSavedTechniques(updated);
+    await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+  };
+
+  // Move askAI function to App level
+  const askAI = async () => {
+    if (!question.trim()) return;
+    setLoading(true);
+
+    try {
+      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question }),
+      });
+
+      if (!res.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const data = await res.json();
+
+      setHistory((prev) => [
+        ...prev,
+        { type: 'user', text: question },
+        {
+          type: 'ai',
+          text: data.answer,
+          gifUrl: data.gifUrl,
+          technique: data.technique,
+          description: data.description,
+          category: data.category,
+          counter: data.counter,
+          keywords: data.keywords,
+        },
+      ]);
+
+      setQuestion('');
+      Keyboard.dismiss();
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 200);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to fetch answer. Please try again.');
+    }
+
+    setLoading(false);
+  };
+
+  // Move handleCounter function to App level
+  const handleCounter = async (item) => {
+    setLoading(true);
+
+    try {
+      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: `Counter to this technique: ${item.technique}`,
+          technique: item.technique,
+          description: item.description,
+          counter: item.counter,
+          category: item.category,
+          keywords: item.keywords,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const data = await res.json();
+
+      setHistory((prev) => [
+        ...prev,
+        { type: 'user', text: `Counter to ${item.technique}` },
+        {
+          type: 'ai',
+          text: data.answer,
+          gifUrl: data.gifUrl,
+          technique: data.technique,
+          description: data.description,
+          category: data.category,
+          counter: data.counter,
+          keywords: data.keywords,
+        },
+      ]);
+
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 200);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to fetch counter. Please try again.');
+    }
+
+    setLoading(false);
+  };
+
+  return (
+    <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Render both screens but only show the active one */}
+      <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
+        <AskScreen 
+          onSave={handleSave}
+          question={question}
+          setQuestion={setQuestion}
+          history={history}
+          loading={loading}
+          error={error}
+          setError={setError}
+          enlargedGifUrl={enlargedGifUrl}
+          setEnlargedGifUrl={setEnlargedGifUrl}
+          flatListRef={flatListRef}
+          askAI={askAI}
+          handleCounter={handleCounter}
+        />
+      </View>
+      
+      <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
+        <SavedTechniquesScreen techniques={savedTechniques} onDelete={handleDelete} />
+      </View>
+
+      <View style={styles.tabBar(colors)}>
+        <TouchableOpacity 
+          style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
+          onPress={() => setActiveTab('ask')}
+        >
+          <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'saved' ? styles.tabButtonActive : null]}
+          style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
           onPress={() => setActiveTab('saved')}
         >
-          <Text style={[styles.tabText, activeTab === 'saved' ? styles.tabTextActive : null]}>My Saved Techniques</Text>
+          <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -305,118 +464,175 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  container: (colors) => ({
     flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  screenWrapper: {
+    backgroundColor: colors.background,
+  }),
+  screenWrapper: (colors) => ({
     flex: 1,
-  },
+    backgroundColor: colors.background,
+  }),
   topHeader: {
-    paddingTop: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.md,
+    paddingTop: 60,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
     alignItems: 'center',
-    justifyContent: 'center',
   },
   logoImage: {
-    width: 160,
-    height: 160,
-    marginBottom: theme.spacing.sm,
+    width: 120,
+    height: 120,
+    marginBottom: 16,
   },
-  title: {
-    fontSize: 28,
+  title: (colors) => ({
+    fontSize: 24,
     fontWeight: 'bold',
-    color: theme.colors.text,
-    marginBottom: theme.spacing.xs,
-  },
-  aiText: {
-    color: theme.colors.primary,
-  },
-  subtitle: {
+    color: colors.text,
+    marginBottom: 8,
+  }),
+  subtitle: (colors) => ({
     fontSize: 16,
-    color: theme.colors.secondaryText,
+    color: colors.secondaryText,
     textAlign: 'center',
-    marginBottom: theme.spacing.lg,
+    lineHeight: 24,
+  }),
+  aiText: (colors) => ({
+    color: colors.primary,
+  }),
+  chatContainer: {
+    flex: 1, // This will take up the available space
   },
-  messageBubble: {
-    maxWidth: '80%',
-    borderRadius: 12,
-    padding: theme.spacing.md,
-    marginVertical: theme.spacing.sm,
+  chatList: {
+    flex: 1,
+  },
+  chatListContent: {
+    padding: 16,
+    paddingBottom: 20, // Reduced padding since we're not using absolute positioning
+  },
+  messageBubble: (spacing) => ({
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+    borderRadius: 10,
+    maxWidth: '85%', // Slightly increased to accommodate GIFs
+  }),
+  messageBubbleUser: (colors) => ({
+    backgroundColor: colors.primary,
     alignSelf: 'flex-end',
-  },
-  messageBubbleUser: {
-    backgroundColor: theme.colors.primary,
-  },
-  messageBubbleAI: {
-    backgroundColor: theme.colors.card,
+  }),
+  messageBubbleAI: (colors) => ({
+    backgroundColor: colors.card,
     alignSelf: 'flex-start',
-  },
+  }),
   messageText: {
     fontSize: 16,
-    color: '#fff',
   },
-  messageTextAI: {
-    color: theme.colors.text,
-  },
-  gif: {
-    width: 375,
-    height: 225,
-    marginTop: theme.spacing.sm,
-    borderRadius: 10,
-  },
-  gifEnlarged: {
-    width: 562.5,
-    height: 337.5,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    marginTop: theme.spacing.xs,
-  },
-  smallButton: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.sm,
-    borderRadius: 8,
-    marginRight: theme.spacing.sm,
-  },
-  smallButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  inputContainer: {
-    position: 'absolute',
-    bottom: TAB_HEIGHT,
-    left: 0,
-    right: 0,
-    padding: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-    borderTopWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  styledInput: {
+  messageTextAI: (colors) => ({
+    color: colors.text,
+  }),
+  gif: (spacing) => ({
     width: '100%',
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.muted,
+    height: 200,
+    marginTop: spacing.sm,
     borderRadius: 10,
-    fontSize: 16,
-    marginBottom: theme.spacing.sm,
-  },
-  button: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.md,
-    borderRadius: 10,
+    alignSelf: 'center',
+  }),
+  
+  // Modal styles
+  modalOverlay: (colors) => ({
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  }),
+  
+  modalBackground: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
   },
-  buttonText: {
-    color: '#fff',
+  
+  modalContent: {
+    position: 'relative',
+    maxWidth: screenWidth * 0.9,
+    maxHeight: screenHeight * 0.8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  
+  modalGif: {
+    width: screenWidth * 0.9,
+    height: screenHeight * 0.8,
+    borderRadius: 10,
+  },
+  
+  closeButton: (colors) => ({
+    position: 'absolute',
+    top: -40,
+    right: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+  }),
+  
+  closeButtonText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  
+  actionRow: {
+    flexDirection: 'row',
+    marginTop: 4,
+  },
+  smallButton: (colors, spacing) => ({
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 8,
+    marginRight: spacing.sm,
+  }),
+  smallButtonText: (colors) => ({
+    color: colors.background,
+    fontSize: 14,
+    fontWeight: 'bold',
+  }),
+  inputContainer: (colors, spacing) => ({
+    // Remove absolute positioning
+    padding: spacing.md,
+    backgroundColor: colors.background,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    // Add margin to account for tab bar
+    marginBottom: TAB_HEIGHT,
+  }),
+  styledInput: (colors, spacing) => ({
+    width: '100%',
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.muted,
+    borderRadius: 10,
+    fontSize: 16,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.card,
+    color: colors.text,
+  }),
+  button: (colors, spacing) => ({
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.md,
+    borderRadius: 10,
+    alignItems: 'center',
+    width: '100%',
+  }),
+  buttonText: (colors) => ({
+    color: colors.background,
     fontWeight: 'bold',
     fontSize: 16,
-  },
-  tabBar: {
+  }),
+  tabBar: (colors) => ({
     position: 'absolute',
     bottom: 0,
     left: 0,
@@ -424,29 +640,32 @@ const styles = StyleSheet.create({
     height: TAB_HEIGHT,
     flexDirection: 'row',
     borderTopWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
-  },
-  tabButton: {
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  }),
+  tabButton: (colors) => ({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.colors.background,
-  },
-  tabButtonActive: {
-    backgroundColor: theme.colors.card,
-  },
-  tabText: {
-    color: theme.colors.text,
+    backgroundColor: colors.background,
+  }),
+  tabButtonActive: (colors) => ({
+    backgroundColor: colors.card,
+  }),
+  tabText: (colors) => ({
+    color: colors.text,
     fontWeight: 'bold',
-  },
-  tabTextActive: {
-    color: theme.colors.primary,
-  },
-  emptyText: {
+  }),
+  tabTextActive: (colors) => ({
+    color: colors.primary,
+  }),
+  emptyText: (colors, spacing) => ({
     textAlign: 'center',
-    marginTop: theme.spacing.lg,
-    color: theme.colors.secondaryText,
+    marginTop: spacing.lg,
+    color: colors.secondaryText,
+  }),
+  screenContainer: {
+    flex: 1,
   },
 });
 

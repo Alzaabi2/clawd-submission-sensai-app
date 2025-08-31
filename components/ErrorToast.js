@@ -1,18 +1,27 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useColorScheme } from 'react-native';
 
-const theme = {
-  colors: {
+const Colors = {
+  light: {
     error: '#FF3B30',
+    background: '#FFFFFF',
   },
-  spacing: {
-    sm: 8,
-    md: 16,
-    lg: 24,
+  dark: {
+    error: '#FF453A',
+    background: '#000000',
   },
 };
 
+const Spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+};
+
 export default function ErrorToast({ message, onDismiss }) {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme] || Colors.light;
+  
   useEffect(() => {
     if (message) {
       const timer = setTimeout(onDismiss, 3000);
@@ -22,24 +31,28 @@ export default function ErrorToast({ message, onDismiss }) {
 
   if (!message) return null;
   return (
-    <View style={styles.toastContainer}>
+    <View style={styles.toastContainer(colors)}>
       <Text style={styles.toastText}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  toastContainer: {
+  toastContainer: (colors) => ({
     position: 'absolute',
-    bottom: theme.spacing.lg,
-    left: theme.spacing.md,
-    right: theme.spacing.md,
-    padding: theme.spacing.sm,
-    backgroundColor: theme.colors.error,
+    top: 100,
+    left: Spacing.md,
+    right: Spacing.md,
+    backgroundColor: colors.error,
+    padding: Spacing.sm,
     borderRadius: 8,
-  },
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  }),
   toastText: {
     color: '#fff',
-    textAlign: 'center',
+    flex: 1,
+    fontSize: 14,
   },
 });
