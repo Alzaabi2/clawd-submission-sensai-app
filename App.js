@@ -164,7 +164,7 @@ function AskScreen({ onSave }) {
   const hasAsked = history.length > 0;
 
   return (
-    <View style={styles.screenWrapper(colors)}>
+    <View style={styles.screenWrapper(colors)} testID="ask-screen">
       <View style={styles.topHeader}>
         {!hasAsked ? (
           <>
@@ -200,11 +200,13 @@ function AskScreen({ onSave }) {
           onChangeText={setQuestion}
           multiline
           maxLength={500}
+          testID="question-input"
         />
         <TouchableOpacity
           style={styles.button(colors, spacing)}
           onPress={askAI}
           disabled={loading || !question.trim()}
+          testID="ask-button"
         >
           <Text style={styles.buttonText(colors)}>Ask AI</Text>
         </TouchableOpacity>
@@ -245,7 +247,7 @@ function AskScreen({ onSave }) {
       </Modal>
 
       {loading && <LoadingSpinner />}
-      {error && <ErrorToast message={error} onClose={() => setError(null)} />}
+      {error && <ErrorToast message={error} onClose={() => setError(null)} testID="error-toast" />}
     </View>
   );
 }
