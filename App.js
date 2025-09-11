@@ -11,13 +11,15 @@ import {
   KeyboardAvoidingView,
   StyleSheet,
   Modal,
-  Dimensions 
+  Dimensions,
+  Alert
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorToast from './components/ErrorToast';
+import FormattedText from './components/FormattedText';
 import { useTheme, useThemeColors, useThemeSpacing } from './theme/Colors';
 
 const TAB_HEIGHT = 60;
@@ -40,7 +42,7 @@ function AskScreen({ onSave }) {
     setLoading(true);
 
     try {
-      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+      const res = await fetch('http://10.0.0.175:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
@@ -84,7 +86,7 @@ function AskScreen({ onSave }) {
     setLoading(true);
 
     try {
-      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+      const res = await fetch('http://10.0.0.175:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -131,31 +133,41 @@ function AskScreen({ onSave }) {
 
   const renderMessage = ({ item, index }) => (
     <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
-      <Text style={[styles.messageText, item.type === 'user' ? { color: colors.background } : styles.messageTextAI(colors)]}>{item.text}</Text>
-      {item.gifUrl && (
+      {item.type === 'user' ? (
+        <Text style={[styles.messageText, { color: colors.background }]}>{item.text}</Text>
+      ) : (
         <>
-          <TouchableOpacity
-            onPress={() => setEnlargedGifUrl(item.gifUrl)} // Open modal with GIF URL
-          >
-            <Image
-              source={{ uri: item.gifUrl }}
-              style={styles.gif(spacing)}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              style={styles.smallButton(colors, spacing)}
-              onPress={() =>
-                onSave({ name: item.technique, gifUrl: item.gifUrl })
-              }
-            >
-              <Text style={styles.smallButtonText(colors)}>Save</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
-              <Text style={styles.smallButtonText(colors)}>Counter</Text>
-            </TouchableOpacity>
-          </View>
+          <FormattedText 
+            text={item.text} 
+            style={styles.messageText} 
+            colors={colors}
+          />
+          {item.gifUrl && (
+            <>
+              <TouchableOpacity
+                onPress={() => setEnlargedGifUrl(item.gifUrl)} // Open modal with GIF URL
+              >
+                <Image
+                  source={{ uri: item.gifUrl }}
+                  style={styles.gif(spacing)}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+              <View style={styles.actionRow}>
+                <TouchableOpacity
+                  style={styles.smallButton(colors, spacing)}
+                  onPress={() =>
+                    onSave({ name: item.technique, gifUrl: item.gifUrl })
+                  }
+                >
+                  <Text style={styles.smallButtonText(colors)}>Save</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
+                  <Text style={styles.smallButtonText(colors)}>Counter</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
         </>
       )}
     </View>
@@ -267,12 +279,26 @@ function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
         <FlatList
           data={savedTechniques || []} // Add fallback
           keyExtractor={(_, index) => index.toString()}
-          renderItem={({ item }) => (
-            <View style={[styles.messageBubble(spacing), styles.messageBubbleAI(colors)]}>
-              <Text style={styles.messageTextAI(colors)}>{item.name}</Text>
-              <Image source={{ uri: item.gifUrl }} style={styles.gif(spacing)} resizeMode="contain" />
-            </View>
-          )}
+          renderItem={({ item }) => {
+            console.log('Rendering saved item:', item); // Debug log
+            return (
+              <View style={[styles.savedTechniqueBubble(spacing), styles.messageBubbleAI(colors)]}>
+                <FormattedText 
+                  text={item.name} 
+                  style={styles.messageTextAI(colors)} 
+                  colors={colors}
+                />
+                <TouchableOpacity>
+                  <Image
+                    source={{ uri: item.gifUrl }}
+                    style={[styles.gif(spacing), { marginTop: spacing.md }]}
+                    resizeMode="contain"
+                    onError={(error) => console.log('GIF load error:', error, 'URL:', item.gifUrl)}
+                  />
+                </TouchableOpacity>
+              </View>
+            );
+          }}
           contentContainerStyle={styles.chatListContent}
         />
       )}
@@ -301,7 +327,8 @@ export default function App() {
   console.log('📝 History length:', history.length); // Add this debug log
 
   useEffect(() => {
-    loadSavedTechniques();
+    // Don't load saved techniques from AsyncStorage
+    // loadSavedTechniques();
   }, []);
 
   const loadSavedTechniques = async () => {
@@ -316,9 +343,18 @@ export default function App() {
   };
 
   const handleSave = async (technique) => {
+    console.log('Saving technique:', technique); // Debug log
     const updated = [...savedTechniques, technique];
     setSavedTechniques(updated);
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+    console.log('Saved techniques updated:', updated); // Debug log
+    
+    // Show success alert
+    Alert.alert(
+      'Technique Saved!',
+      `${technique.name} has been saved to your techniques.`,
+      [{ text: 'OK' }]
+    );
   };
 
   const handleDelete = async (name) => {
@@ -333,7 +369,7 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+      const res = await fetch('http://10.0.0.175:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
@@ -378,7 +414,7 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+      const res = await fetch('http://10.0.0.175:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -444,7 +480,7 @@ export default function App() {
       </View>
       
       <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
-        <SavedTechniquesScreen techniques={savedTechniques} onDelete={handleDelete} />
+        <SavedTechniquesScreen savedTechniques={savedTechniques} onDelete={handleDelete} />
       </View>
 
       <View style={styles.tabBar(colors)}>
@@ -533,7 +569,7 @@ const styles = StyleSheet.create({
   gif: (spacing) => ({
     width: '100%',
     height: 200,
-    marginTop: spacing.sm,
+    marginTop: -5,
     borderRadius: 10,
     alignSelf: 'center',
   }),
@@ -669,5 +705,11 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
   },
+  savedTechniqueBubble: (spacing) => ({
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+    borderRadius: 10,
+    width: '100%', // Full width instead of maxWidth: '85%'
+  }),
 });
 
