@@ -6,7 +6,7 @@ const LoadingSpinner = () => {
   const colors = useThemeColors();
   
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="loading-spinner">
       <ActivityIndicator size="large" color={colors.primary} />
     </View>
   );

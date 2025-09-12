@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 // Color definitions for light and dark themes
 export const Colors = {
   light: {
-    primary: '#007AFF',
+    primary: '#b32922',
     background: '#FFFFFF',
     card: '#F2F2F7',
     text: '#000000',
@@ -13,7 +13,7 @@ export const Colors = {
     error: '#FF3B30',
   },
   dark: {
-    primary: '#0A84FF',
+    primary: '#b32922',
     background: '#000000',
     card: '#1C1C1E',
     text: '#FFFFFF',

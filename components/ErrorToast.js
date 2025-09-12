@@ -30,8 +30,9 @@ export default function ErrorToast({ message, onDismiss }) {
   }, [message, onDismiss]);
 
   if (!message) return null;
+  
   return (
-    <View style={styles.toastContainer(colors)}>
+    <View style={styles.toastContainer(colors)} testID="error-toast">
       <Text style={styles.toastText}>{message}</Text>
     </View>
   );
