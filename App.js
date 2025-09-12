@@ -21,7 +21,7 @@ import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorToast from './components/ErrorToast';
 import FormattedText from './components/FormattedText';
-import { useTheme, useThemeColors, useThemeSpacing } from './theme/Colors';
+import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import CounterService from './components/CounterService';
 
 const TAB_HEIGHT = 60;
@@ -58,7 +58,7 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
   // const askAI = async () => { ... };
   // const handleCounter = async (item) => { ... };
 
-  const renderMessage = ({ item, index }) => (
+  const renderMessage = ({ item, index: _index }) => (
     <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
       {item.type === 'user' ? (
         <Text style={[styles.messageText, { color: colors.background }]}>{item.text}</Text>
@@ -281,7 +281,6 @@ function SavedTechniquesScreen({ savedTechniques = [] }) {
 
 export default function App() {
   const colors = useThemeColors();
-  const spacing = useThemeSpacing();
   
   const [activeTab, setActiveTab] = useState('ask');
   const [savedTechniques, setSavedTechniques] = useState([]);
@@ -303,17 +302,6 @@ export default function App() {
     // Don't load saved techniques from AsyncStorage
     // loadSavedTechniques();
   }, []);
-
-  const loadSavedTechniques = async () => {
-    try {
-      const saved = await AsyncStorage.getItem('savedTechniques');
-      if (saved) {
-        setSavedTechniques(JSON.parse(saved));
-      }
-    } catch (err) {
-      console.error('Failed to load saved techniques:', err);
-    }
-  };
 
   const handleSave = async (technique) => {
     console.log('Saving technique:', technique); // Debug log
@@ -513,7 +501,7 @@ const styles = StyleSheet.create({
   messageTextAI: (colors) => ({
     color: colors.text,
   }),
-  gif: (spacing) => ({
+  gif: () => ({
     width: '100%',
     height: 200,
     marginTop: -5,
@@ -522,7 +510,7 @@ const styles = StyleSheet.create({
   }),
   
   // Modal styles
-  modalOverlay: (colors) => ({
+  modalOverlay: () => ({
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'center',
