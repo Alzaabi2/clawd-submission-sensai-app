@@ -15,121 +15,48 @@ import {
   Alert
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Video } from 'expo-av';
 
 import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorToast from './components/ErrorToast';
 import FormattedText from './components/FormattedText';
 import { useTheme, useThemeColors, useThemeSpacing } from './theme/Colors';
+import CounterService from './components/CounterService';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-function AskScreen({ onSave }) {
+// Helper functions moved outside component scope
+const isVideoUrl = (url) => {
+  if (!url) return false;
+  return url.toLowerCase().includes('.mp4') || url.toLowerCase().includes('.mov') || url.toLowerCase().includes('.avi');
+};
+
+const getMediaUrl = (item) => {
+  return item.gifUrl || item.metadata?.cloudinary_url;
+};
+
+const getMediaType = (item) => {
+  const url = getMediaUrl(item);
+  if (!url) return null;
+  
+  // Check if it's a video based on URL or metadata
+  if (isVideoUrl(url) || item.metadata?.media_type === 'video') {
+    return 'video';
+  }
+  return 'image';
+};
+
+function AskScreen({ onSave, question, setQuestion, history, loading, error, setError, enlargedGifUrl, setEnlargedGifUrl, flatListRef, askAI, handleCounter }) {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   
-  const [question, setQuestion] = useState('');
-  const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [enlargedGifUrl, setEnlargedGifUrl] = useState(null); // Changed to store URL instead of index
-
-  const flatListRef = useRef(null);
-
-  const askAI = async () => {
-    if (!question.trim()) return;
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://10.0.0.175:3001/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Network response was not ok');
-      }
-
-      const data = await res.json();
-
-      setHistory((prev) => [
-        ...prev,
-        { type: 'user', text: question },
-        {
-          type: 'ai',
-          text: data.answer,
-          gifUrl: data.gifUrl,
-          technique: data.technique,
-          description: data.description,
-          category: data.category,
-          counter: data.counter,
-          keywords: data.keywords,
-        },
-      ]);
-
-      setQuestion('');
-      Keyboard.dismiss();
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 200);
-    } catch (err) {
-      console.error(err);
-      setError('Failed to fetch answer. Please try again.');
-    }
-
-    setLoading(false);
-  };
-
-  const handleCounter = async (item) => {
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://10.0.0.175:3001/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: `Counter to this technique: ${item.technique}`,
-          technique: item.technique,
-          description: item.description,
-          counter: item.counter,
-          category: item.category,
-          keywords: item.keywords,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Network response was not ok');
-      }
-
-      const data = await res.json();
-
-      setHistory((prev) => [
-        ...prev,
-        { type: 'user', text: `Counter to ${item.technique}` },
-        {
-          type: 'ai',
-          text: data.answer,
-          gifUrl: data.gifUrl,
-          technique: data.technique,
-          description: data.description,
-          category: data.category,
-          counter: data.counter,
-          keywords: data.keywords,
-        },
-      ]);
-
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 200);
-    } catch (err) {
-      console.error(err);
-      setError('Failed to fetch counter. Please try again.');
-    }
-
-    setLoading(false);
-  };
+  // Remove all these local declarations since they're passed as props:
+  // const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
+  // const flatListRef = useRef(null);
+  // const askAI = async () => { ... };
+  // const handleCounter = async (item) => { ... };
 
   const renderMessage = ({ item, index }) => (
     <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
@@ -142,27 +69,45 @@ function AskScreen({ onSave }) {
             style={styles.messageText} 
             colors={colors}
           />
-          {item.gifUrl && (
+          {getMediaUrl(item) && (
             <>
               <TouchableOpacity
-                onPress={() => setEnlargedGifUrl(item.gifUrl)} // Open modal with GIF URL
+                onPress={() => setEnlargedGifUrl(getMediaUrl(item))}
               >
-                <Image
-                  source={{ uri: item.gifUrl }}
-                  style={styles.gif(spacing)}
-                  resizeMode="contain"
-                />
+                {getMediaType(item) === 'video' ? (
+                  <Video
+                    source={{ uri: getMediaUrl(item) }}
+                    style={styles.gif(spacing)}
+                    resizeMode="contain"
+                    shouldPlay={true}
+                    isLooping={true}
+                    isMuted={true}
+                    onError={(error) => console.log('Video error:', error)}
+                  />
+                ) : (
+                  <Image
+                    source={{ uri: getMediaUrl(item) }}
+                    style={styles.gif(spacing)}
+                    resizeMode="contain"
+                  />
+                )}
               </TouchableOpacity>
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   style={styles.smallButton(colors, spacing)}
                   onPress={() =>
-                    onSave({ name: item.technique, gifUrl: item.gifUrl })
+                    onSave({ 
+                      name: item.technique || item.metadata?.technique || 'Unknown Technique', 
+                      gifUrl: getMediaUrl(item) 
+                    })
                   }
                 >
                   <Text style={styles.smallButtonText(colors)}>Save</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
+                <TouchableOpacity 
+                  style={styles.smallButton(colors, spacing)} 
+                  onPress={() => handleCounter(item)}
+                >
                   <Text style={styles.smallButtonText(colors)}>Counter</Text>
                 </TouchableOpacity>
               </View>
@@ -226,36 +171,52 @@ function AskScreen({ onSave }) {
 
       {/* GIF Modal */}
       <Modal
-        visible={enlargedGifUrl !== null}
+        visible={!!enlargedGifUrl}
         transparent={true}
         animationType="fade"
         onRequestClose={() => setEnlargedGifUrl(null)}
       >
-        <View style={styles.modalOverlay(colors)}>
-          <TouchableOpacity 
-            style={styles.modalBackground}
-            onPress={() => setEnlargedGifUrl(null)}
-            activeOpacity={1}
-          >
-            <TouchableOpacity 
+        <TouchableOpacity
+          style={styles.modalOverlay(colors)}
+          activeOpacity={1}
+          onPress={() => setEnlargedGifUrl(null)}
+        >
+          <View style={styles.modalBackground}>
+            <TouchableOpacity
               style={styles.modalContent}
-              onPress={() => {}} // Prevent closing when touching the image
               activeOpacity={1}
+              onPress={() => {}} // Prevent closing when tapping content
             >
-              <Image
-                source={{ uri: enlargedGifUrl }}
-                style={styles.modalGif}
-                resizeMode="contain"
-              />
-              <TouchableOpacity 
-                style={styles.closeButton(colors)}
-                onPress={() => setEnlargedGifUrl(null)}
-              >
-                <Text style={styles.closeButtonText}>×</Text>
-              </TouchableOpacity>
+              {enlargedGifUrl && (
+                <>
+                  {isVideoUrl(enlargedGifUrl) ? (
+                    <Video
+                      source={{ uri: enlargedGifUrl }}
+                      style={styles.modalGif}
+                      resizeMode="contain"
+                      shouldPlay={true}
+                      isLooping={true}
+                      isMuted={true}
+                      onError={(error) => console.log('Video error:', error)}
+                    />
+                  ) : (
+                    <Image
+                      source={{ uri: enlargedGifUrl }}
+                      style={styles.modalGif}
+                      resizeMode="contain"
+                    />
+                  )}
+                  <TouchableOpacity
+                    style={styles.closeButton(colors)}
+                    onPress={() => setEnlargedGifUrl(null)}
+                  >
+                    <Text style={styles.closeButtonText}>×</Text>
+                  </TouchableOpacity>
+                </>
+              )}
             </TouchableOpacity>
-          </TouchableOpacity>
-        </View>
+          </View>
+        </TouchableOpacity>
       </Modal>
 
       {loading && <LoadingSpinner />}
@@ -264,7 +225,7 @@ function AskScreen({ onSave }) {
   );
 }
 
-function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
+function SavedTechniquesScreen({ savedTechniques = [] }) { 
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   
@@ -273,14 +234,14 @@ function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
       <View style={styles.topHeader}>
         <Text style={styles.title(colors)}>My Saved Techniques</Text>
       </View>
-      {savedTechniques && savedTechniques.length === 0 ? ( // Add null check
+      {savedTechniques && savedTechniques.length === 0 ? (
         <Text style={styles.emptyText(colors, spacing)}>No techniques saved yet.</Text>
       ) : (
         <FlatList
-          data={savedTechniques || []} // Add fallback
+          data={savedTechniques || []}
           keyExtractor={(_, index) => index.toString()}
           renderItem={({ item }) => {
-            console.log('Rendering saved item:', item); // Debug log
+            console.log('Rendering saved item:', item);
             return (
               <View style={[styles.savedTechniqueBubble(spacing), styles.messageBubbleAI(colors)]}>
                 <FormattedText 
@@ -289,12 +250,24 @@ function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
                   colors={colors}
                 />
                 <TouchableOpacity>
-                  <Image
-                    source={{ uri: item.gifUrl }}
-                    style={[styles.gif(spacing), { marginTop: spacing.md }]}
-                    resizeMode="contain"
-                    onError={(error) => console.log('GIF load error:', error, 'URL:', item.gifUrl)}
-                  />
+                  {isVideoUrl(item.gifUrl) ? (
+                    <Video
+                      source={{ uri: item.gifUrl }}
+                      style={[styles.gif(spacing), { marginTop: spacing.md }]}
+                      resizeMode="contain"
+                      shouldPlay={true}
+                      isLooping={true}
+                      isMuted={true}
+                      onError={(error) => console.log('Video load error:', error, 'URL:', item.gifUrl)}
+                    />
+                  ) : (
+                    <Image
+                      source={{ uri: item.gifUrl }}
+                      style={[styles.gif(spacing), { marginTop: spacing.md }]}
+                      resizeMode="contain"
+                      onError={(error) => console.log('GIF load error:', error, 'URL:', item.gifUrl)}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
             );
@@ -388,11 +361,17 @@ export default function App() {
           type: 'ai',
           text: data.answer,
           gifUrl: data.gifUrl,
-          technique: data.technique,
-          description: data.description,
-          category: data.category,
-          counter: data.counter,
-          keywords: data.keywords,
+          // Store the full metadata object
+          metadata: data.metadata,
+          // Keep backward compatibility with individual fields
+          technique: data.metadata?.Technique,
+          description: data.metadata?.Description,
+          category: data.metadata?.Category,
+          counter: data.metadata?.Counter_for,
+          keywords: data.metadata?.Keywords,
+          // Store both counter fields explicitly
+          counterFor: data.metadata?.Counter_for,
+          isCounter: data.metadata?.Is_Counter,
         },
       ]);
 
@@ -409,54 +388,22 @@ export default function App() {
     setLoading(false);
   };
 
-  // Move handleCounter function to App level
+  // Replace the existing handleCounter function with this new implementation
   const handleCounter = async (item) => {
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://10.0.0.175:3001/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: `Counter to this technique: ${item.technique}`,
-          technique: item.technique,
-          description: item.description,
-          counter: item.counter,
-          category: item.category,
-          keywords: item.keywords,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Network response was not ok');
-      }
-
-      const data = await res.json();
-
-      setHistory((prev) => [
-        ...prev,
-        { type: 'user', text: `Counter to ${item.technique}` },
-        {
-          type: 'ai',
-          text: data.answer,
-          gifUrl: data.gifUrl,
-          technique: data.technique,
-          description: data.description,
-          category: data.category,
-          counter: data.counter,
-          keywords: data.keywords,
-        },
-      ]);
-
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 200);
-    } catch (err) {
-      console.error(err);
-      setError('Failed to fetch counter. Please try again.');
+    // Validate technique before processing
+    if (!CounterService.validateTechnique(item)) {
+      setError('Invalid technique data. Cannot search for counter.');
+      return;
     }
 
-    setLoading(false);
+    // Use the CounterService to handle the counter request
+    await CounterService.handleCounterRequest(
+      item,
+      setHistory,
+      setLoading,
+      setError,
+      flatListRef
+    );
   };
 
   return (
