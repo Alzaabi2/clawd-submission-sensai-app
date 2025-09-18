@@ -34,7 +34,7 @@ const isVideoUrl = (url) => {
 };
 
 const getMediaUrl = (item) => {
-  return item.gifUrl || item.metadata?.cloudinary_url;
+  return item.gifUrl || item.metadata?.cloudinary_link;
 };
 
 const getMediaType = (item) => {
@@ -97,7 +97,7 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
                   style={styles.smallButton(colors, spacing)}
                   onPress={() =>
                     onSave({ 
-                      name: item.technique || item.metadata?.technique || 'Unknown Technique', 
+                      name: item.technique || item.metadata?.Technique || 'Unknown Technique', 
                       gifUrl: getMediaUrl(item) 
                     })
                   }
@@ -330,7 +330,7 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://10.0.0.175:3001/ask', {
+      const res = await fetch('http://192.168.0.175:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),

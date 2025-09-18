@@ -3,7 +3,7 @@
  * Handles counter technique searches with intelligent metadata detection
  */
 
-const API_BASE_URL = 'http://10.0.0.175:3001';
+const API_BASE_URL = 'http://192.168.0.175:3001';
 
 export class CounterService {
   /**
@@ -12,7 +12,7 @@ export class CounterService {
    * @returns {Object} - Search parameters for counter query
    */
   static buildCounterQuery(technique) {
-    const techniqueName = technique.technique || technique.metadata?.technique || technique.name;
+    const techniqueName = technique.technique || technique.metadata?.Technique || technique.name;
     
     // Check if technique has Is_Counter metadata field (note the capital C)
     if (technique.metadata?.Is_Counter) {
@@ -45,11 +45,11 @@ export class CounterService {
         // Send the full metadata object for enhanced processing
         metadata: technique.metadata,
         // Keep individual fields for backward compatibility
-        technique: technique.technique || technique.metadata?.technique,
-        description: technique.description || technique.metadata?.description,
-        counter: technique.counter || technique.metadata?.counter_for,
-        category: technique.category || technique.metadata?.category,
-        keywords: technique.keywords || technique.metadata?.keywords,
+        technique: technique.technique || technique.metadata?.Technique,
+        description: technique.description || technique.metadata?.Description,
+        counter: technique.counter || technique.metadata?.Counter_for,
+        category: technique.category || technique.metadata?.Category,
+        keywords: technique.keywords || technique.metadata?.Keywords,
         searchType: searchType,
         originalTechnique: technique
       };
@@ -74,7 +74,7 @@ export class CounterService {
           ...data,
           userQuestion: userQuestion,
           searchType: searchType,
-          originalTechnique: technique.technique || technique.metadata?.technique
+          originalTechnique: technique.technique || technique.metadata?.Technique
         }
       };
     } catch (error) {
@@ -120,11 +120,11 @@ export class CounterService {
         // Store the full metadata object
         metadata: data.metadata,
         // Keep backward compatibility with individual fields
-        technique: data.metadata?.technique,
-        description: data.metadata?.description,
-        category: data.metadata?.category,
-        counter: data.metadata?.counter_for,
-        keywords: data.metadata?.keywords,
+        technique: data.metadata?.Technique,
+        description: data.metadata?.Description,
+        category: data.metadata?.Category,
+        counter: data.metadata?.Counter_for,
+        keywords: data.metadata?.Keywords,
         searchType: data.searchType,
         originalTechnique: data.originalTechnique
       }
@@ -166,7 +166,7 @@ export class CounterService {
       setError('An unexpected error occurred while searching for counters.');
       
       // Still add user question to show what was attempted
-      const techniqueName = technique.technique || technique.metadata?.technique || technique.name;
+      const techniqueName = technique.technique || technique.metadata?.Technique || technique.name;
       setHistory((prevHistory) => [
         ...prevHistory,
         {
@@ -190,7 +190,7 @@ export class CounterService {
       return false;
     }
 
-    const techniqueName = technique.technique || technique.metadata?.technique || technique.name;
+    const techniqueName = technique.technique || technique.metadata?.Technique || technique.name;
     if (!techniqueName) {
       console.warn('CounterService: Technique missing name/technique field');
       return false;
@@ -205,7 +205,7 @@ export class CounterService {
    * @returns {string} - The technique name
    */
   static getTechniqueName(technique) {
-    return technique.technique || technique.metadata?.technique || technique.name;
+    return technique.technique || technique.metadata?.Technique || technique.name;
   }
 
   /**
@@ -214,7 +214,7 @@ export class CounterService {
    * @returns {string} - The Counter_for information
    */
   static getCounterFor(technique) {
-    return technique.counter || technique.metadata?.counter_for || null;
+    return technique.counter || technique.metadata?.Counter_for || null;
   }
 
   /**

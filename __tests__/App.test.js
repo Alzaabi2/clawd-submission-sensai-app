@@ -51,7 +51,7 @@ describe('App', () => {
     fireEvent.press(askButton);
 
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith('http://10.0.0.175:3001/ask', {
+      expect(fetch).toHaveBeenCalledWith('http://192.168.0.175:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: 'What is BJJ?' }),
