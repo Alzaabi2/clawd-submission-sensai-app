@@ -330,7 +330,7 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://192.168.0.175:3001/ask', {
+      const res = await fetch('http://192.168.0.171:3001/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
@@ -534,14 +534,14 @@ const styles = StyleSheet.create({
   
   modalGif: {
     width: screenWidth * 0.9,
-    height: screenHeight * 0.8,
+    height: '200px',
     borderRadius: 10,
   },
   
   closeButton: (colors) => ({
     position: 'absolute',
-    top: -40,
-    right: 0,
+    top: '10px',
+    right: '25px',
     width: 30,
     height: 30,
     borderRadius: 15,
