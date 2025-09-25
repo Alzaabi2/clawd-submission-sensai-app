@@ -23,6 +23,7 @@ import ErrorToast from './components/ErrorToast';
 import FormattedText from './components/FormattedText';
 import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import CounterService from './components/CounterService';
+import ChatHistoryService from './components/ChatHistoryService';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -296,21 +297,20 @@ export default function App() {
 
   // Debug logging
   console.log('🎨 Current theme colors:', colors.background);
-  console.log('📝 History length:', history.length); // Add this debug log
+  console.log('📝 History length:', history.length);
 
   useEffect(() => {
-    // Don't load saved techniques from AsyncStorage
-    // loadSavedTechniques();
+    // Start with clean slate - clear any existing chat history on app start
+    ChatHistoryService.clearAllChatHistory(setHistory, setError);
   }, []);
 
   const handleSave = async (technique) => {
-    console.log('Saving technique:', technique); // Debug log
+    console.log('Saving technique:', technique);
     const updated = [...savedTechniques, technique];
     setSavedTechniques(updated);
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-    console.log('Saved techniques updated:', updated); // Debug log
+    console.log('Saved techniques updated:', updated);
     
-    // Show success alert
     Alert.alert(
       'Technique Saved!',
       `${technique.name} has been saved to your techniques.`,
@@ -324,56 +324,21 @@ export default function App() {
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
   };
 
-  // Move askAI function to App level
+  // Updated askAI function to use chat history
   const askAI = async () => {
     if (!question.trim()) return;
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://192.168.0.175:3001/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Network response was not ok');
-      }
-
-      const data = await res.json();
-
-      setHistory((prev) => [
-        ...prev,
-        { type: 'user', text: question },
-        {
-          type: 'ai',
-          text: data.answer,
-          gifUrl: data.gifUrl,
-          // Store the full metadata object
-          metadata: data.metadata,
-          // Keep backward compatibility with individual fields
-          technique: data.metadata?.Technique,
-          description: data.metadata?.Description,
-          category: data.metadata?.Category,
-          counter: data.metadata?.Counter_for,
-          keywords: data.metadata?.Keywords,
-          // Store both counter fields explicitly
-          counterFor: data.metadata?.Counter_for,
-          isCounter: data.metadata?.Is_Counter,
-        },
-      ]);
-
-      setQuestion('');
-      Keyboard.dismiss();
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 200);
-    } catch (err) {
-      console.error(err);
-      setError('Failed to fetch answer. Please try again.');
-    }
-
-    setLoading(false);
+    
+    // Use ChatHistoryService instead of direct API call
+    await ChatHistoryService.handleAskWithHistory(
+      question, 
+      setHistory, 
+      setLoading, 
+      setError, 
+      flatListRef
+    );
+    
+    setQuestion('');
+    Keyboard.dismiss();
   };
 
   // Replace the existing handleCounter function with this new implementation

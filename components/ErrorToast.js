@@ -23,7 +23,7 @@ export default function ErrorToast({ message, onDismiss }) {
   const colors = Colors[colorScheme] || Colors.light;
   
   useEffect(() => {
-    if (message) {
+    if (message && onDismiss) {
       const timer = setTimeout(onDismiss, 3000);
       return () => clearTimeout(timer);
     }
