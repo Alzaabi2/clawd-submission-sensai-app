@@ -215,7 +215,7 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
                 </>
               )}
             </TouchableOpacity>
-          </View>
+            </View>
         </TouchableOpacity>
       </Modal>
 
@@ -534,14 +534,14 @@ const styles = StyleSheet.create({
   
   modalGif: {
     width: screenWidth * 0.9,
-    height: '200px',
+    height: screenHeight * 0.8,
     borderRadius: 10,
   },
   
   closeButton: (colors) => ({
-    position: 'absolute',
-    top: '10px',
-    right: '25px',
+    position: 'relative',
+    bottom: 485,
+    left: 185,
     width: 30,
     height: 30,
     borderRadius: 15,
