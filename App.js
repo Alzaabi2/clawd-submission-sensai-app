@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Video } from 'expo-av';
+import { FontAwesome } from '@expo/vector-icons';
 
 import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
@@ -183,11 +184,7 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
           onPress={() => setEnlargedGifUrl(null)}
         >
           <View style={styles.modalBackground}>
-            <TouchableOpacity
-              style={styles.modalContent}
-              activeOpacity={1}
-              onPress={() => {}} // Prevent closing when tapping content
-            >
+            <View style={styles.gifContainer}>
               {enlargedGifUrl && (
                 <>
                   {isVideoUrl(enlargedGifUrl) ? (
@@ -211,12 +208,12 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
                     style={styles.closeButton(colors)}
                     onPress={() => setEnlargedGifUrl(null)}
                   >
-                    <Text style={styles.closeButtonText(colors)}>×</Text>
+                    <FontAwesome name="close" color="#000" size={24} />
                   </TouchableOpacity>
                 </>
               )}
-            </TouchableOpacity>
             </View>
+          </View>
         </TouchableOpacity>
       </Modal>
 
@@ -437,20 +434,20 @@ const styles = StyleSheet.create({
     color: colors.primary,
   }),
   chatContainer: {
-    flex: 1, // This will take up the available space
+    flex: 1,
   },
   chatList: {
     flex: 1,
   },
   chatListContent: {
     padding: 16,
-    paddingBottom: 20, // Reduced padding since we're not using absolute positioning
+    paddingBottom: 20, 
   },
   messageBubble: (spacing) => ({
     padding: spacing.md,
     marginVertical: spacing.sm,
     borderRadius: 10,
-    maxWidth: '85%', // Slightly increased to accommodate GIFs
+    maxWidth: '85%', 
   }),
   messageBubbleUser: (colors) => ({
     backgroundColor: colors.primary,
@@ -489,7 +486,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   
-  modalContent: {
+  gifContainer: {
     position: 'relative',
     maxWidth: screenWidth * 0.9,
     maxHeight: screenHeight * 0.8,
@@ -504,23 +501,21 @@ const styles = StyleSheet.create({
   },
   
   closeButton: (colors) => ({
-    position: 'relative',
-    bottom: 485,
-    left: 185,
+    position: 'absolute',
+    top: 200,
+    right: 0,
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.text,
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 1000,
+    borderWidth: 1,
+    borderColor: colors.border || '#ccc',
   }),
   
-  closeButtonText: (colors) => ({
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.backgroundColor,
-  }),
+  // Remove the closeButtonText style since we're using FontAwesome now
   
   actionRow: {
     flexDirection: 'row',
