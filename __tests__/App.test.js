@@ -7,6 +7,13 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
+// Mock @expo/vector-icons
+jest.mock('@expo/vector-icons', () => ({
+  FontAwesome: 'FontAwesome',
+  MaterialIcons: 'MaterialIcons',
+  AntDesign: 'AntDesign',
+}));
+
 // Mock ChatHistoryService using jest.doMock
 jest.doMock('../components/ChatHistoryService', () => {
   const mockChatHistoryService = {
