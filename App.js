@@ -211,12 +211,12 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
                     style={styles.closeButton(colors)}
                     onPress={() => setEnlargedGifUrl(null)}
                   >
-                    <Text style={styles.closeButtonText}>×</Text>
+                    <Text style={styles.closeButtonText(colors)}>×</Text>
                   </TouchableOpacity>
                 </>
               )}
             </TouchableOpacity>
-          </View>
+            </View>
         </TouchableOpacity>
       </Modal>
 
@@ -504,23 +504,23 @@ const styles = StyleSheet.create({
   },
   
   closeButton: (colors) => ({
-    position: 'absolute',
-    top: -40,
-    right: 0,
+    position: 'relative',
+    bottom: 485,
+    left: 185,
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.background,
+    backgroundColor: colors.text,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 1000,
   }),
   
-  closeButtonText: {
+  closeButtonText: (colors) => ({
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#000',
-  },
+    color: colors.backgroundColor,
+  }),
   
   actionRow: {
     flexDirection: 'row',
