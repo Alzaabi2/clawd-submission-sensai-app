@@ -12,7 +12,8 @@ import {
   StyleSheet,
   Modal,
   Dimensions,
-  Alert
+  Alert,
+  TouchableWithoutFeedback
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Video } from 'expo-av';
@@ -22,6 +23,7 @@ import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorToast from './components/ErrorToast';
 import FormattedText from './components/FormattedText';
+import SampleQuestionsInput from './components/SampleQuestionsInput';
 import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import CounterService from './components/CounterService';
 import ChatHistoryService from './components/ChatHistoryService';
@@ -53,12 +55,6 @@ const getMediaType = (item) => {
 function AskScreen({ onSave, question, setQuestion, history, loading, error, setError, enlargedGifUrl, setEnlargedGifUrl, flatListRef, askAI, handleCounter }) {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-  
-  // Remove all these local declarations since they're passed as props:
-  // const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
-  // const flatListRef = useRef(null);
-  // const askAI = async () => { ... };
-  // const handleCounter = async (item) => { ... };
 
   const renderMessage = ({ item, index: _index }) => (
     <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
@@ -124,20 +120,22 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
 
   return (
     <View style={styles.screenWrapper(colors)} testID="ask-screen">
-      <View style={styles.topHeader}>
-        {!hasAsked ? (
-          <>
-            <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
-            <Text style={styles.subtitle(colors)}>
-              Ask a BJJ technique question. Get an answer — With a GIF.
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.topHeader}>
+          {!hasAsked ? (
+            <>
+              <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
+              <Text style={styles.subtitle(colors)}>
+                Ask a BJJ technique question. Get an answer — With a GIF.
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.title(colors)}>
+              SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
             </Text>
-          </>
-        ) : (
-          <Text style={styles.title(colors)}>
-            SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
-          </Text>
-        )}
-      </View>
+          )}
+        </View>
+      </TouchableWithoutFeedback>
 
       <View style={styles.chatContainer}>
         <FlatList
@@ -150,26 +148,13 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
         />
       </View>
 
-      <View style={styles.inputContainer(colors, spacing)}>
-        <TextInput
-          style={styles.styledInput(colors, spacing)}
-          placeholder="Ask a BJJ question..."
-          placeholderTextColor={colors.secondaryText}
-          value={question}
-          onChangeText={setQuestion}
-          multiline
-          maxLength={500}
-          testID="question-input"
-        />
-        <TouchableOpacity
-          style={styles.button(colors, spacing)}
-          onPress={askAI}
-          disabled={loading || !question.trim()}
-          testID="ask-button"
-        >
-          <Text style={styles.buttonText(colors)}>Ask AI</Text>
-        </TouchableOpacity>
-      </View>
+      <SampleQuestionsInput
+        question={question}
+        setQuestion={setQuestion}
+        onAskAI={askAI}
+        loading={loading}
+        disabled={loading}
+      />
 
       {/* GIF Modal */}
       <Modal
@@ -414,8 +399,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoImage: {
-    width: 120,
-    height: 120,
+    width: 80,
+    height: 80,
     marginBottom: 16,
   },
   title: (colors) => ({
@@ -515,8 +500,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border || '#ccc',
   }),
   
-  // Remove the closeButtonText style since we're using FontAwesome now
-  
   actionRow: {
     flexDirection: 'row',
     marginTop: 4,
@@ -532,38 +515,6 @@ const styles = StyleSheet.create({
     color: colors.background,
     fontSize: 14,
     fontWeight: 'bold',
-  }),
-  inputContainer: (colors, spacing) => ({
-    // Remove absolute positioning
-    padding: spacing.md,
-    backgroundColor: colors.background,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    // Add margin to account for tab bar
-    marginBottom: TAB_HEIGHT,
-  }),
-  styledInput: (colors, spacing) => ({
-    width: '100%',
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.muted,
-    borderRadius: 10,
-    fontSize: 16,
-    marginBottom: spacing.sm,
-    backgroundColor: colors.card,
-    color: colors.text,
-  }),
-  button: (colors, spacing) => ({
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    borderRadius: 10,
-    alignItems: 'center',
-    width: '100%',
-  }),
-  buttonText: (colors) => ({
-    color: colors.background,
-    fontWeight: 'bold',
-    fontSize: 16,
   }),
   tabBar: (colors) => ({
     position: 'absolute',
