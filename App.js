@@ -237,22 +237,38 @@ function AskScreen({
             style={styles.messageText} 
             colors={colors}
           />
-          {item.gifUrl && (
+          {getMediaUrl(item) && (
             <>
               <TouchableOpacity
-                onPress={() => setEnlargedGifUrl(item.gifUrl)}
+                onPress={() => setEnlargedGifUrl(getMediaUrl(item))}
               >
-                <Image
-                  source={{ uri: item.gifUrl }}
-                  style={styles.gif(spacing)}
-                  resizeMode="contain"
-                />
+                {getMediaType(item) === 'video' ? (
+                  <Video
+                    source={{ uri: getMediaUrl(item) }}
+                    style={styles.gif(spacing)}
+                    resizeMode="contain"
+                    shouldPlay={true}
+                    isLooping={true}
+                    isMuted={true}
+                    onError={(error) => console.log('Video error:', error)}
+                  />
+                ) : (
+                  <Image
+                    source={{ uri: getMediaUrl(item) }}
+                    style={styles.gif(spacing)}
+                    resizeMode="contain"
+                    onError={(error) => console.log('Image error:', error)}
+                  />
+                )}
               </TouchableOpacity>
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   style={styles.smallButton(colors, spacing)}
                   onPress={() =>
-                    onSave({ name: item.technique, gifUrl: item.gifUrl })
+                    onSave({ 
+                      name: item.technique || item.metadata?.Technique || 'Unknown Technique', 
+                      gifUrl: getMediaUrl(item) 
+                    })
                   }
                 >
                   <Text style={styles.smallButtonText(colors)}>Save</Text>
@@ -392,7 +408,7 @@ function SavedTechniquesScreen({ savedTechniques = [], onClearAll }) {
                       source={{ uri: item.gifUrl }}
                       style={[styles.gif(spacing), { marginTop: spacing.md }]}
                       resizeMode="contain"
-                      shouldPlay={false}
+                      shouldPlay={true}
                       isLooping={true}
                       isMuted={true}
                       useNativeControls={false}
@@ -465,7 +481,7 @@ export default function App() {
         // Set a timeout to simulate loading time (adjust as needed)
         setTimeout(() => {
           setInitialLoading(false);
-        }, 5000); 
+        }, 6000); 
       } catch (err) {
         console.error('App initialization error:', err);
         setInitialLoading(false);
