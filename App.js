@@ -429,7 +429,7 @@ export default function App() {
       const newCount = responseCounter + 1;
       setResponseCounter(newCount);
       
-      if (newCount % 2 === 0) {
+      if (newCount % 10 === 0) {
         // Show rating modal every 10 responses
         setShowRating(true);
       }
@@ -490,7 +490,7 @@ export default function App() {
       const newCount = responseCounter + 1;
       setResponseCounter(newCount);
       
-      if (newCount % 2 === 0) {
+      if (newCount % 10 === 0) {
         // Show rating modal every 10 responses
         setShowRating(true);
       }
