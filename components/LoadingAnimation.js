@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   // Mobile adaptations
   mobileImageContainer: {
     width: '100%',
-    height: '25%',
+    height: '35%',
     flex: 0,
     marginBottom: 15,
     justifyContent: 'center',
@@ -172,15 +172,15 @@ const styles = StyleSheet.create({
   },
   
   mobileAuthorImage: {
-    width: '60%',
+    width: '85%',
     height: '100%',
     aspectRatio: 1,
   },
   
   authorImage: {
-    width: '80%',
-    height: '70%',
-    maxWidth: 300,
+    width: '95%',
+    height: '90%',
+    maxWidth: 500,
     borderRadius: 10,
     borderWidth: 2,
     borderColor: 'white',
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   
   mobileAnimationContainer: {
     width: '100%',
-    height: '35%',
+    height: '40%',
     flex: 0,
     marginTop: 15,
     justifyContent: 'center',
@@ -224,15 +224,15 @@ const styles = StyleSheet.create({
   animation: {
     width: '100%',
     height: '100%',
-    maxWidth: 500,
-    maxHeight: 500,
+    maxWidth: 600,
+    maxHeight: 600,
   },
   
   mobileAnimation: {
     width: '100%',
     height: '100%',
-    maxWidth: 350,
-    maxHeight: 350,
+    maxWidth: 450,
+    maxHeight: 450,
   },
   
   // Text styles
