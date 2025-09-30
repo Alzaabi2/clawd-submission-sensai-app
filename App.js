@@ -12,7 +12,6 @@ import {
   Modal,
   Dimensions,
   Alert,
-  ScrollView,
   TouchableWithoutFeedback
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
