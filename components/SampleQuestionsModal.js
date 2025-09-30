@@ -105,7 +105,7 @@ export default function SampleQuestionsModal({
 }
 
 const styles = StyleSheet.create({
-  modalOverlay: (colors) => ({
+  modalOverlay: () => ({
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   }),
   
-  closeSampleQuestions: (colors) => ({
+  closeSampleQuestions: () => ({
     padding: SPACING.sm,
   }),
   

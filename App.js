@@ -6,7 +6,6 @@ import {
   TouchableOpacity, 
   View, 
   Text, 
-  TextInput, 
   Image, 
   KeyboardAvoidingView,
   StyleSheet,
