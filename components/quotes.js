@@ -1,7 +1,3 @@
-import { Asset } from 'expo-asset';
-import * as FileSystem from 'expo-file-system';
-import React from 'react';
-
 // Hardcoded quotes as fallback
 const quotes = [
   {

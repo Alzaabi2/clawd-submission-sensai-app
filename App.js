@@ -254,7 +254,6 @@ function SavedTechniquesScreen({ savedTechniques = [], onClearAll }) {
 
 export default function App() {
   const colors = useThemeColors();
-  const spacing = useThemeSpacing();
   
   const [activeTab, setActiveTab] = useState('ask');
   const [savedTechniques, setSavedTechniques] = useState([]);
@@ -553,7 +552,7 @@ const styles = StyleSheet.create({
   }),
   
   // Modal styles
-  modalOverlay: (colors) => ({
+  modalOverlay: (_colors) => ({  // Changed colors to _colors
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'center',
@@ -655,7 +654,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   }),
   
-  clearButtonText: (colors) => ({
+  clearButtonText: (_colors) => ({  // Changed colors to _colors
     color: 'white',
     fontSize: 14,
     fontWeight: 'bold',

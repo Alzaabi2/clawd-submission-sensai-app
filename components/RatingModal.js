@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 const RatingModal = ({ visible, onClose, onSubmit }) => {
   const [rating, setRating] = useState(0);
@@ -111,12 +111,12 @@ const RatingModal = ({ visible, onClose, onSubmit }) => {
 };
 
 const styles = StyleSheet.create({
-  modalOverlay: {
+  modalOverlay: (_colors) => ({
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'center',
     alignItems: 'center',
-  },
+  }),
   modalPositioner: {
     width: '100%',
     justifyContent: 'center',
