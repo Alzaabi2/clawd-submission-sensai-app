@@ -193,7 +193,7 @@ function AskScreen({
   );
 }
 
-function SavedTechniquesScreen({ savedTechniques = [] }) {
+function SavedTechniquesScreen({ savedTechniques = [], onClearAll }) {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   
@@ -201,6 +201,14 @@ function SavedTechniquesScreen({ savedTechniques = [] }) {
     <View style={styles.screenWrapper(colors)}>
       <View style={styles.topHeader}>
         <Text style={styles.title(colors)}>My Saved Techniques</Text>
+        {savedTechniques && savedTechniques.length > 0 && (
+          <TouchableOpacity 
+            style={styles.clearButton(colors, spacing)}
+            onPress={onClearAll}
+          >
+            <Text style={styles.clearButtonText(colors)}>Clear All</Text>
+          </TouchableOpacity>
+        )}
       </View>
       {savedTechniques && savedTechniques.length === 0 ? (
         <Text style={styles.emptyText(colors, spacing)}>No techniques saved yet.</Text>
@@ -208,12 +216,35 @@ function SavedTechniquesScreen({ savedTechniques = [] }) {
         <FlatList
           data={savedTechniques || []}
           keyExtractor={(_, index) => index.toString()}
-          renderItem={({ item }) => (
-            <View style={[styles.messageBubble(spacing), styles.messageBubbleAI(colors)]}>
-              <Text style={styles.messageTextAI(colors)}>{item.name}</Text>
-              <Image source={{ uri: item.gifUrl }} style={styles.gif(spacing)} resizeMode="contain" />
-            </View>
-          )}
+          renderItem={({ item }) => {
+            console.log('Rendering saved item:', item);
+            return (
+              <View style={[styles.savedTechniqueBubble(spacing), styles.messageBubbleAI(colors)]}>
+                <Text style={styles.messageTextAI(colors)}>{item.name}</Text>
+                <TouchableOpacity>
+                  {isVideoUrl(item.gifUrl) ? (
+                    <Video
+                      source={{ uri: item.gifUrl }}
+                      style={[styles.gif(spacing), { marginTop: spacing.md }]}
+                      resizeMode="contain"
+                      shouldPlay={false}
+                      isLooping={true}
+                      isMuted={true}
+                      useNativeControls={false}
+                      onError={(error) => console.log('Video load error:', error, 'URL:', item.gifUrl)}
+                    />
+                  ) : (
+                    <Image
+                      source={{ uri: item.gifUrl }}
+                      style={[styles.gif(spacing), { marginTop: spacing.md }]}
+                      resizeMode="contain"
+                      onError={(error) => console.log('GIF load error:', error, 'URL:', item.gifUrl)}
+                    />
+                  )}
+                </TouchableOpacity>
+              </View>
+            );
+          }}
           contentContainerStyle={styles.chatListContent}
         />
       )}
@@ -270,7 +301,7 @@ export default function App() {
         // Set a timeout to simulate loading time (adjust as needed)
         setTimeout(() => {
           setInitialLoading(false);
-        }, 2500); // Show splash screen for 2.5 seconds
+        }, 5000); 
       } catch (err) {
         console.error('App initialization error:', err);
         setInitialLoading(false);
@@ -309,6 +340,26 @@ export default function App() {
     const updated = savedTechniques.filter((t) => t.name !== name);
     setSavedTechniques(updated);
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+  };
+
+  // Add this new function to clear all saved techniques
+  const handleClearAll = async () => {
+    Alert.alert(
+      'Clear All Techniques',
+      'Are you sure you want to delete all saved techniques? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear All',
+          style: 'destructive',
+          onPress: async () => {
+            setSavedTechniques([]);
+            await AsyncStorage.setItem('savedTechniques', JSON.stringify([]));
+            Alert.alert('Success', 'All techniques have been cleared.');
+          },
+        },
+      ]
+    );
   };
 
   // Updated askAI function to use chat history with rating modal tracking
@@ -392,7 +443,11 @@ export default function App() {
         </View>
         
         <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
-          <SavedTechniquesScreen savedTechniques={savedTechniques} onDelete={handleDelete} />
+          <SavedTechniquesScreen 
+            savedTechniques={savedTechniques} 
+            onDelete={handleDelete}
+            onClearAll={handleClearAll}
+          />
         </View>
 
         <View style={styles.tabBar(colors)}>
@@ -592,4 +647,25 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
   },
+  clearButton: (colors, spacing) => ({
+    backgroundColor: '#d32f2f',
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: 8,
+    marginTop: 8,
+  }),
+  
+  clearButtonText: (colors) => ({
+    color: 'white',
+    fontSize: 14,
+    fontWeight: 'bold',
+  }),
+
+  // Add this NEW style for full-width saved techniques
+  savedTechniqueBubble: (spacing) => ({
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+    borderRadius: 10,
+    width: '100%', // Full width instead of maxWidth: '85%'
+  }),
 });
