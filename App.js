@@ -27,6 +27,7 @@ import SampleQuestionsInput from './components/SampleQuestionsInput';
 import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import CounterService from './components/CounterService';
 import ChatHistoryService from './components/ChatHistoryService';
+import { SampleQuestionsService } from './components/SampleQuestionsService';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -284,6 +285,11 @@ export default function App() {
   useEffect(() => {
     // Start with clean slate - clear any existing chat history on app start
     ChatHistoryService.clearAllChatHistory(setHistory, setError);
+  }, []);
+
+  useEffect(() => {
+    // Initialize sample questions from Supabase
+    SampleQuestionsService.initialize();
   }, []);
 
   const handleSave = async (technique) => {
