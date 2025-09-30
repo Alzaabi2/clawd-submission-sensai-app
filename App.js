@@ -12,116 +12,196 @@ import {
   StyleSheet,
   Modal,
   Dimensions,
-  Alert
+  ActivityIndicator
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Video } from 'expo-av';
 
 import Logo from './assets/images/logo.png';
-import LoadingSpinner from './components/LoadingSpinner';
 import ErrorToast from './components/ErrorToast';
-import FormattedText from './components/FormattedText';
-import { useThemeColors, useThemeSpacing } from './theme/Colors';
-import CounterService from './components/CounterService';
+import { useTheme, useThemeColors, useThemeSpacing } from './theme/Colors';
+// new dependencies
+import Markdown from 'react-native-markdown-display';
+import LoadingAnimation from './components/LoadingAnimation';
+import { initQuotes } from './components/quotes';
+import RatingModal from './components/RatingModal';
 
 const TAB_HEIGHT = 60;
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-
-// Helper functions moved outside component scope
-const isVideoUrl = (url) => {
-  if (!url) return false;
-  return url.toLowerCase().includes('.mp4') || url.toLowerCase().includes('.mov') || url.toLowerCase().includes('.avi');
-};
-
-const getMediaUrl = (item) => {
-  return item.gifUrl || item.metadata?.cloudinary_link;
-};
-
-const getMediaType = (item) => {
-  const url = getMediaUrl(item);
-  if (!url) return null;
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
   
-  // Check if it's a video based on URL or metadata
-  if (isVideoUrl(url) || item.metadata?.media_type === 'video') {
-    return 'video';
-  }
-  return 'image';
-};
 
-function AskScreen({ onSave, question, setQuestion, history, loading, error, setError, enlargedGifUrl, setEnlargedGifUrl, flatListRef, askAI, handleCounter }) {
+function AskScreen({ 
+  onSave,
+  question,
+  setQuestion,
+  history,
+  loading,
+  error,
+  setError,
+  enlargedGifUrl,
+  setEnlargedGifUrl,
+  flatListRef,
+  askAI,
+  handleCounter
+}) {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-  
-  // Remove all these local declarations since they're passed as props:
-  // const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
-  // const flatListRef = useRef(null);
-  // const askAI = async () => { ... };
-  // const handleCounter = async (item) => { ... };
 
-  const renderMessage = ({ item, index: _index }) => (
-    <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
-      {item.type === 'user' ? (
-        <Text style={[styles.messageText, { color: colors.background }]}>{item.text}</Text>
-      ) : (
-        <>
-          <FormattedText 
-            text={item.text} 
-            style={styles.messageText} 
-            colors={colors}
-          />
-          {getMediaUrl(item) && (
-            <>
-              <TouchableOpacity
-                onPress={() => setEnlargedGifUrl(getMediaUrl(item))}
-              >
-                {getMediaType(item) === 'video' ? (
-                  <Video
-                    source={{ uri: getMediaUrl(item) }}
-                    style={styles.gif(spacing)}
-                    resizeMode="contain"
-                    shouldPlay={true}
-                    isLooping={true}
-                    isMuted={true}
-                    onError={(error) => console.log('Video error:', error)}
-                  />
-                ) : (
-                  <Image
-                    source={{ uri: getMediaUrl(item) }}
-                    style={styles.gif(spacing)}
-                    resizeMode="contain"
-                  />
-                )}
-              </TouchableOpacity>
-              <View style={styles.actionRow}>
-                <TouchableOpacity
-                  style={styles.smallButton(colors, spacing)}
-                  onPress={() =>
-                    onSave({ 
-                      name: item.technique || item.metadata?.Technique || 'Unknown Technique', 
-                      gifUrl: getMediaUrl(item) 
-                    })
-                  }
-                >
-                  <Text style={styles.smallButtonText(colors)}>Save</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  style={styles.smallButton(colors, spacing)} 
-                  onPress={() => handleCounter(item)}
-                >
-                  <Text style={styles.smallButtonText(colors)}>Counter</Text>
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-        </>
-      )}
-    </View>
-  );
+  // const flatListRef = useRef(null);
 
   const hasAsked = history.length > 0;
 
+  // const askAI = async () => {
+  //   if (!question.trim()) return;
+  //   setLoading(true);
+
+  //   try {
+  //     const res = await fetch('https://subsensai-api.onrender.com/ask', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify({ question }),
+  //     });
+
+  //     if (!res.ok) {
+  //       throw new Error('Network response was not ok');
+  //     }
+
+  //     const data = await res.json();
+
+  //     setHistory((prev) => [
+  //       ...prev,
+  //       { type: 'user', text: question },
+  //       {
+  //         type: 'ai',
+  //         text: data.answer,
+  //         gifUrl: data.gifUrl,
+  //         technique: data.technique,
+  //         description: data.description,
+  //         category: data.category,
+  //         counter: data.counter,
+  //         keywords: data.keywords,
+  //       },
+  //     ]);
+
+  //     setQuestion('');
+  //     Keyboard.dismiss();
+  //     setTimeout(() => {
+  //       flatListRef.current?.scrollToEnd({ animated: true });
+  //     }, 200);
+  //   } catch (err) {
+  //     console.error(err);
+  //     setError('Failed to fetch answer. Please try again.');
+  //   }
+
+  //   setLoading(false);
+  // };
+
+  // const handleCounter = async (item) => {
+  //   setLoading(true);
+
+  //   try {
+  //     const res = await fetch('https://subsensai-api.onrender.com/ask', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify({
+  //         question: `Counter to this technique: ${item.technique}`,
+  //         technique: item.technique,
+  //         description: item.description,
+  //         counter: item.counter,
+  //         category: item.category,
+  //         keywords: item.keywords,
+  //       }),
+  //     });
+
+  //     if (!res.ok) {
+  //       throw new Error('Network response was not ok');
+  //     }
+
+  //     const data = await res.json();
+
+  //     setHistory((prev) => [
+  //       ...prev,
+  //       { type: 'user', text: `Counter to ${item.technique}` },
+  //       {
+  //         type: 'ai',
+  //         text: data.answer,
+  //         gifUrl: data.gifUrl,
+  //         technique: data.technique,
+  //         description: data.description,
+  //         category: data.category,
+  //         counter: data.counter,
+  //         keywords: data.keywords,
+  //       },
+  //     ]);
+
+  //     setTimeout(() => {
+  //       flatListRef.current?.scrollToEnd({ animated: true });
+  //     }, 200);
+  //   } catch (err) {
+  //     console.error(err);
+  //     setError('Failed to fetch counter. Please try again.');
+  //   }
+
+  //   setLoading(false);
+  // };
+
+  // converted to show responses in Markdown
+
+const renderMessage = ({ item, index }) => (
+  <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
+    {item.type === 'user' ? (
+      <Text style={[styles.messageText, { color: colors.background }]}>
+        {item.text}
+      </Text>
+    ) : (
+      <Markdown 
+        style={{
+          body: styles.messageTextAI(colors),
+          heading1: { ...styles.messageTextAI(colors), fontWeight: 'bold', fontSize: 20, marginVertical: 8 },
+          heading2: { ...styles.messageTextAI(colors), fontWeight: 'bold', fontSize: 18, marginVertical: 6 },
+          heading3: { ...styles.messageTextAI(colors), fontWeight: 'bold', fontSize: 16, marginVertical: 4 },
+          paragraph: styles.messageTextAI(colors),
+          link: { color: colors.primary },
+          list_item: { ...styles.messageTextAI(colors), marginBottom: 0 },
+          bullet_list: { marginVertical: 8 },
+          ordered_list: { marginVertical: 8 },
+          code_block: { backgroundColor: colors.muted, padding: spacing.sm, borderRadius: 4 },
+          code_inline: { backgroundColor: colors.muted, paddingHorizontal: 4, borderRadius: 2 },
+        }}
+      >
+        {item.text}
+      </Markdown>
+    )}
+    {item.gifUrl && (
+      <>
+        <TouchableOpacity
+          onPress={() => setEnlargedGifUrl(item.gifUrl)}
+        >
+          <Image
+            source={{ uri: item.gifUrl }}
+            style={styles.gif(spacing)}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={styles.smallButton(colors, spacing)}
+            onPress={() =>
+              onSave({ name: item.technique, gifUrl: item.gifUrl })
+            }
+          >
+            <Text style={styles.smallButtonText(colors)}>Save</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
+            <Text style={styles.smallButtonText(colors)}>Counter</Text>
+          </TouchableOpacity>
+        </View>
+      </>
+    )}
+  </View>
+);
+
   return (
-    <View style={styles.screenWrapper(colors)} testID="ask-screen">
+    <View style={styles.screenWrapper(colors)}>
       <View style={styles.topHeader}>
         {!hasAsked ? (
           <>
@@ -157,13 +237,11 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
           onChangeText={setQuestion}
           multiline
           maxLength={500}
-          testID="question-input"
         />
         <TouchableOpacity
           style={styles.button(colors, spacing)}
           onPress={askAI}
           disabled={loading || !question.trim()}
-          testID="ask-button"
         >
           <Text style={styles.buttonText(colors)}>Ask AI</Text>
         </TouchableOpacity>
@@ -171,61 +249,45 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
 
       {/* GIF Modal */}
       <Modal
-        visible={!!enlargedGifUrl}
+        visible={enlargedGifUrl !== null}
         transparent={true}
         animationType="fade"
         onRequestClose={() => setEnlargedGifUrl(null)}
       >
-        <TouchableOpacity
-          style={styles.modalOverlay(colors)}
-          activeOpacity={1}
-          onPress={() => setEnlargedGifUrl(null)}
-        >
-          <View style={styles.modalBackground}>
-            <TouchableOpacity
+        <View style={styles.modalOverlay(colors)}>
+          <TouchableOpacity 
+            style={styles.modalBackground}
+            onPress={() => setEnlargedGifUrl(null)}
+            activeOpacity={1}
+          >
+            <TouchableOpacity 
               style={styles.modalContent}
+              onPress={() => {}} // Prevent closing when touching the image
               activeOpacity={1}
-              onPress={() => {}} // Prevent closing when tapping content
             >
-              {enlargedGifUrl && (
-                <>
-                  {isVideoUrl(enlargedGifUrl) ? (
-                    <Video
-                      source={{ uri: enlargedGifUrl }}
-                      style={styles.modalGif}
-                      resizeMode="contain"
-                      shouldPlay={true}
-                      isLooping={true}
-                      isMuted={true}
-                      onError={(error) => console.log('Video error:', error)}
-                    />
-                  ) : (
-                    <Image
-                      source={{ uri: enlargedGifUrl }}
-                      style={styles.modalGif}
-                      resizeMode="contain"
-                    />
-                  )}
-                  <TouchableOpacity
-                    style={styles.closeButton(colors)}
-                    onPress={() => setEnlargedGifUrl(null)}
-                  >
-                    <Text style={styles.closeButtonText}>×</Text>
-                  </TouchableOpacity>
-                </>
-              )}
+              <Image
+                source={{ uri: enlargedGifUrl }}
+                style={styles.modalGif}
+                resizeMode="contain"
+              />
+              <TouchableOpacity 
+                style={styles.closeButton(colors)}
+                onPress={() => setEnlargedGifUrl(null)}
+              >
+                <Text style={styles.closeButtonText}>×</Text>
+              </TouchableOpacity>
             </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </View>
       </Modal>
 
-      {loading && <LoadingSpinner />}
-      {error && <ErrorToast message={error} onClose={() => setError(null)} testID="error-toast" />}
+      {loading && <LoadingAnimation />}
+      {error && <ErrorToast message={error} onClose={() => setError(null)} />}
     </View>
   );
 }
 
-function SavedTechniquesScreen({ savedTechniques = [] }) { 
+function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   
@@ -234,44 +296,18 @@ function SavedTechniquesScreen({ savedTechniques = [] }) {
       <View style={styles.topHeader}>
         <Text style={styles.title(colors)}>My Saved Techniques</Text>
       </View>
-      {savedTechniques && savedTechniques.length === 0 ? (
+      {savedTechniques && savedTechniques.length === 0 ? ( // Add null check
         <Text style={styles.emptyText(colors, spacing)}>No techniques saved yet.</Text>
       ) : (
         <FlatList
-          data={savedTechniques || []}
+          data={savedTechniques || []} // Add fallback
           keyExtractor={(_, index) => index.toString()}
-          renderItem={({ item }) => {
-            console.log('Rendering saved item:', item);
-            return (
-              <View style={[styles.savedTechniqueBubble(spacing), styles.messageBubbleAI(colors)]}>
-                <FormattedText 
-                  text={item.name} 
-                  style={styles.messageTextAI(colors)} 
-                  colors={colors}
-                />
-                <TouchableOpacity>
-                  {isVideoUrl(item.gifUrl) ? (
-                    <Video
-                      source={{ uri: item.gifUrl }}
-                      style={[styles.gif(spacing), { marginTop: spacing.md }]}
-                      resizeMode="contain"
-                      shouldPlay={true}
-                      isLooping={true}
-                      isMuted={true}
-                      onError={(error) => console.log('Video load error:', error, 'URL:', item.gifUrl)}
-                    />
-                  ) : (
-                    <Image
-                      source={{ uri: item.gifUrl }}
-                      style={[styles.gif(spacing), { marginTop: spacing.md }]}
-                      resizeMode="contain"
-                      onError={(error) => console.log('GIF load error:', error, 'URL:', item.gifUrl)}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-            );
-          }}
+          renderItem={({ item }) => (
+            <View style={[styles.messageBubble(spacing), styles.messageBubbleAI(colors)]}>
+              <Text style={styles.messageTextAI(colors)}>{item.name}</Text>
+              <Image source={{ uri: item.gifUrl }} style={styles.gif(spacing)} resizeMode="contain" />
+            </View>
+          )}
           contentContainerStyle={styles.chatListContent}
         />
       )}
@@ -281,9 +317,13 @@ function SavedTechniquesScreen({ savedTechniques = [] }) {
 
 export default function App() {
   const colors = useThemeColors();
+  const spacing = useThemeSpacing();
   
   const [activeTab, setActiveTab] = useState('ask');
   const [savedTechniques, setSavedTechniques] = useState([]);
+  
+  // Add initial loading state
+  const [initialLoading, setInitialLoading] = useState(true);
   
   // Move chat state to App level so it persists across tab switches
   const [question, setQuestion] = useState('');
@@ -291,6 +331,10 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
+  
+  // Add state for rating functionality
+  const [responseCounter, setResponseCounter] = useState(0);
+  const [showRating, setShowRating] = useState(false);
 
   const flatListRef = useRef(null);
 
@@ -299,23 +343,47 @@ export default function App() {
   console.log('📝 History length:', history.length); // Add this debug log
 
   useEffect(() => {
-    // Don't load saved techniques from AsyncStorage
-    // loadSavedTechniques();
+    console.log('📊 Rating modal visible:', showRating);
+    console.log('🔢 Response counter:', responseCounter);
+  }, [showRating, responseCounter]);
+
+  useEffect(() => {
+    // Simulate app initialization (resources loading, etc)
+    const initializeApp = async () => {
+      try {
+        // Load saved techniques
+        await loadSavedTechniques();
+        
+        // Any other initialization logic
+        
+        // Set a timeout to simulate loading time (adjust as needed)
+        setTimeout(() => {
+          setInitialLoading(false);
+        }, 5000); // Show splash screen for 2.5 seconds
+      } catch (err) {
+        console.error('App initialization error:', err);
+        setInitialLoading(false);
+      }
+    };
+    
+    initializeApp();
   }, []);
 
+  const loadSavedTechniques = async () => {
+    try {
+      const saved = await AsyncStorage.getItem('savedTechniques');
+      if (saved) {
+        setSavedTechniques(JSON.parse(saved));
+      }
+    } catch (err) {
+      console.error('Failed to load saved techniques:', err);
+    }
+  };
+
   const handleSave = async (technique) => {
-    console.log('Saving technique:', technique); // Debug log
     const updated = [...savedTechniques, technique];
     setSavedTechniques(updated);
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-    console.log('Saved techniques updated:', updated); // Debug log
-    
-    // Show success alert
-    Alert.alert(
-      'Technique Saved!',
-      `${technique.name} has been saved to your techniques.`,
-      [{ text: 'OK' }]
-    );
   };
 
   const handleDelete = async (name) => {
@@ -330,7 +398,7 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://192.168.0.175:3001/ask', {
+      const res = await fetch('https://subsensai-api.onrender.com/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
@@ -349,19 +417,22 @@ export default function App() {
           type: 'ai',
           text: data.answer,
           gifUrl: data.gifUrl,
-          // Store the full metadata object
-          metadata: data.metadata,
-          // Keep backward compatibility with individual fields
-          technique: data.metadata?.Technique,
-          description: data.metadata?.Description,
-          category: data.metadata?.Category,
-          counter: data.metadata?.Counter_for,
-          keywords: data.metadata?.Keywords,
-          // Store both counter fields explicitly
-          counterFor: data.metadata?.Counter_for,
-          isCounter: data.metadata?.Is_Counter,
+          technique: data.technique,
+          description: data.description,
+          category: data.category,
+          counter: data.counter,
+          keywords: data.keywords,
         },
       ]);
+
+      // Increment response counter and check if we need to show the rating modal
+      const newCount = responseCounter + 1;
+      setResponseCounter(newCount);
+      
+      if (newCount % 2 === 0) {
+        // Show rating modal every 10 responses
+        setShowRating(true);
+      }
 
       setQuestion('');
       Keyboard.dismiss();
@@ -376,63 +447,126 @@ export default function App() {
     setLoading(false);
   };
 
-  // Replace the existing handleCounter function with this new implementation
+  // Move handleCounter function to App level
   const handleCounter = async (item) => {
-    // Validate technique before processing
-    if (!CounterService.validateTechnique(item)) {
-      setError('Invalid technique data. Cannot search for counter.');
-      return;
+    setLoading(true);
+
+    try {
+      const res = await fetch('https://subsensai-api.onrender.com/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: `Counter to this technique: ${item.technique}`,
+          technique: item.technique,
+          description: item.description,
+          counter: item.counter,
+          category: item.category,
+          keywords: item.keywords,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const data = await res.json();
+
+      setHistory((prev) => [
+        ...prev,
+        { type: 'user', text: `Counter to ${item.technique}` },
+        {
+          type: 'ai',
+          text: data.answer,
+          gifUrl: data.gifUrl,
+          technique: data.technique,
+          description: data.description,
+          category: data.category,
+          counter: data.counter,
+          keywords: data.keywords,
+        },
+      ]);
+
+      // Increment response counter and check if we need to show the rating modal
+      const newCount = responseCounter + 1;
+      setResponseCounter(newCount);
+      
+      if (newCount % 2 === 0) {
+        // Show rating modal every 10 responses
+        setShowRating(true);
+      }
+
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 200);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to fetch counter. Please try again.');
     }
 
-    // Use the CounterService to handle the counter request
-    await CounterService.handleCounterRequest(
-      item,
-      setHistory,
-      setLoading,
-      setError,
-      flatListRef
-    );
+    setLoading(false);
+  };
+
+  // Add this function to handle rating submission
+  const handleRatingSubmit = (rating) => {
+    console.log(`User rated: ${rating} stars`);
+    // In the future, add functionality to send rating to your backend
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Render both screens but only show the active one */}
-      <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
-        <AskScreen 
-          onSave={handleSave}
-          question={question}
-          setQuestion={setQuestion}
-          history={history}
-          loading={loading}
-          error={error}
-          setError={setError}
-          enlargedGifUrl={enlargedGifUrl}
-          setEnlargedGifUrl={setEnlargedGifUrl}
-          flatListRef={flatListRef}
-          askAI={askAI}
-          handleCounter={handleCounter}
-        />
-      </View>
-      
-      <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
-        <SavedTechniquesScreen savedTechniques={savedTechniques} onDelete={handleDelete} />
-      </View>
+    <>
+      <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {/* Render both screens but only show the active one */}
+        <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
+          <AskScreen 
+            onSave={handleSave}
+            question={question}
+            setQuestion={setQuestion}
+            history={history}
+            loading={loading}
+            error={error}
+            setError={setError}
+            enlargedGifUrl={enlargedGifUrl}
+            setEnlargedGifUrl={setEnlargedGifUrl}
+            flatListRef={flatListRef}
+            askAI={askAI}
+            handleCounter={handleCounter}
+          />
+        </View>
+        
+        <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
+          <SavedTechniquesScreen techniques={savedTechniques} onDelete={handleDelete} />
+        </View>
 
-      <View style={styles.tabBar(colors)}>
-        <TouchableOpacity 
-          style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
-          onPress={() => setActiveTab('ask')}
-        >
-          <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
-          onPress={() => setActiveTab('saved')}
-        >
-          <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+        <View style={styles.tabBar(colors)}>
+          <TouchableOpacity 
+            style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
+            onPress={() => setActiveTab('ask')}
+          >
+            <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
+            onPress={() => setActiveTab('saved')}
+          >
+            <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+      
+      {/* Rating Modal */}
+      <RatingModal
+        visible={showRating}
+        onClose={() => setShowRating(false)}
+        onSubmit={handleRatingSubmit}
+      />
+      
+      {/* Show initial loading animation */}
+      {initialLoading && <LoadingAnimation isInitialLoading={true} />}
+      
+      {/* Your existing loading and error components */}
+      {/* {loading && <LoadingAnimation />}
+      {error && <ErrorToast message={error} onClose={() => setError(null)} />} */}
+    </>
   );
 }
 
@@ -501,16 +635,16 @@ const styles = StyleSheet.create({
   messageTextAI: (colors) => ({
     color: colors.text,
   }),
-  gif: () => ({
+  gif: (spacing) => ({
     width: '100%',
     height: 200,
-    marginTop: -5,
+    marginTop: spacing.sm,
     borderRadius: 10,
     alignSelf: 'center',
   }),
   
   // Modal styles
-  modalOverlay: () => ({
+  modalOverlay: (colors) => ({
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'center',
@@ -640,11 +774,4 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
   },
-  savedTechniqueBubble: (spacing) => ({
-    padding: spacing.md,
-    marginVertical: spacing.sm,
-    borderRadius: 10,
-    width: '100%', // Full width instead of maxWidth: '85%'
-  }),
 });
-
