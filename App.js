@@ -40,6 +40,170 @@ const isVideoUrl = (url) => {
          url.toLowerCase().includes('.avi');
 };
 
+const getMediaUrl = (item) => {
+  return item.gifUrl || item.metadata?.cloudinary_link;
+};
+
+const getMediaType = (item) => {
+  const url = getMediaUrl(item);
+  if (!url) return null;
+  
+  // Check if it's a video based on URL or metadata
+  if (isVideoUrl(url) || item.metadata?.media_type === 'video') {
+    return 'video';
+  }
+  return 'image';
+};
+
+// Drills data - you can replace these URLs with your chosen GIFs
+const DRILLS_DATA = [
+  {
+    id: '1',
+    title: 'Collar Tie Grip Breaking Drill',
+    description: 'Basic drill for breaking collar tie grips',
+    gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif', // Replace with your GIF URL
+    type: 'standup'
+  },
+  {
+    id: '2', 
+    title: 'Arm Drag Takedown Drill',
+    description: 'High percentage takedown from double wrist grip',
+    gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif', // Replace with your GIF URL
+    type: 'standup'
+  },
+  {
+    id: '3',
+    title: 'Knee on Belly Side-to Side Drills',
+    description: 'Drills to practice moving dynamically from knee on belly position',
+    gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif', // Replace with your GIF URL
+    type: 'Movement'
+  },
+  {
+    id: '4',
+    title: 'Triangle, Armbar, Omoplata Drills From Closed Guard',
+    description: 'Chaining attacks from closed guard',
+    gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif', // Replace with your GIF URL
+    type: 'closed guard'
+  },
+  {
+    id: '5',
+    title: 'Granby Roll from Turtle',
+    description: 'Intermediate escape and movement technique (can be practiced solo)',
+    gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif', // Replace with your GIF URL
+    type: 'escape'
+  },
+  {
+    id: '6',
+    title: 'North South Kimura Defense',
+    description: 'Drill to counter the most common north south attack: the kimura',
+    gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757223094/submission_sensai/17.North%20South%20Kimura%20Defense%20Stage%201_243_254.gif', // Replace with your GIF URL
+    type: 'submission defense'
+  }
+];
+
+function DrillsScreen({ enlargedGifUrl, setEnlargedGifUrl }) {
+  const colors = useThemeColors();
+  const spacing = useThemeSpacing();
+
+  const renderDrillItem = ({ item }) => (
+    <View style={styles.drillCard(colors, spacing)}>
+      <Text style={styles.drillTitle(colors)}>{item.title}</Text>
+      <Text style={styles.drillDescription(colors)}>{item.description}</Text>
+      <View style={styles.drillTypeContainer}>
+        <Text style={styles.drillType(colors)}>{item.type.toUpperCase()}</Text>
+      </View>
+      <TouchableOpacity
+        onPress={() => setEnlargedGifUrl(item.gifUrl)}
+        style={styles.drillGifContainer}
+      >
+        {isVideoUrl(item.gifUrl) ? (
+          <Video
+            source={{ uri: item.gifUrl }}
+            style={styles.drillGif}
+            resizeMode="cover"
+            shouldPlay={true}
+            isLooping={true}
+            isMuted={true}
+            onError={(error) => console.log('Video error:', error)}
+          />
+        ) : (
+          <Image
+            source={{ uri: item.gifUrl }}
+            style={styles.drillGif}
+            resizeMode="cover"
+            onError={(error) => console.log('GIF load error:', error)}
+          />
+        )}
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <View style={styles.screenWrapper(colors)} testID="drills-screen">
+      <View style={styles.topHeader}>
+        <Text style={styles.title(colors)}>BJJ Drills</Text>
+        <Text style={styles.subtitle(colors)}>
+          Practice these fundamental movements to improve your game
+        </Text>
+      </View>
+      
+      <FlatList
+        data={DRILLS_DATA}
+        renderItem={renderDrillItem}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.drillsListContent}
+        showsVerticalScrollIndicator={false}
+      />
+
+      {/* GIF Modal - same as in AskScreen */}
+      <Modal
+        visible={!!enlargedGifUrl}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setEnlargedGifUrl(null)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay(colors)}
+          activeOpacity={1}
+          onPress={() => setEnlargedGifUrl(null)}
+        >
+          <View style={styles.modalBackground}>
+            <View style={styles.gifContainer}>
+              {enlargedGifUrl && (
+                <>
+                  {isVideoUrl(enlargedGifUrl) ? (
+                    <Video
+                      source={{ uri: enlargedGifUrl }}
+                      style={styles.modalGif}
+                      resizeMode="contain"
+                      shouldPlay={true}
+                      isLooping={true}
+                      isMuted={true}
+                      onError={(error) => console.log('Video error:', error)}
+                    />
+                  ) : (
+                    <Image
+                      source={{ uri: enlargedGifUrl }}
+                      style={styles.modalGif}
+                      resizeMode="contain"
+                    />
+                  )}
+                  <TouchableOpacity
+                    style={styles.closeButton(colors)}
+                    onPress={() => setEnlargedGifUrl(null)}
+                  >
+                    <FontAwesome name="close" color="#000" size={24} />
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </View>
+  );
+}
+
 function AskScreen({ 
   onSave,
   question,
@@ -72,22 +236,38 @@ function AskScreen({
             style={styles.messageText} 
             colors={colors}
           />
-          {item.gifUrl && (
+          {getMediaUrl(item) && (
             <>
               <TouchableOpacity
-                onPress={() => setEnlargedGifUrl(item.gifUrl)}
+                onPress={() => setEnlargedGifUrl(getMediaUrl(item))}
               >
-                <Image
-                  source={{ uri: item.gifUrl }}
-                  style={styles.gif(spacing)}
-                  resizeMode="contain"
-                />
+                {getMediaType(item) === 'video' ? (
+                  <Video
+                    source={{ uri: getMediaUrl(item) }}
+                    style={styles.gif(spacing)}
+                    resizeMode="contain"
+                    shouldPlay={true}
+                    isLooping={true}
+                    isMuted={true}
+                    onError={(error) => console.log('Video error:', error)}
+                  />
+                ) : (
+                  <Image
+                    source={{ uri: getMediaUrl(item) }}
+                    style={styles.gif(spacing)}
+                    resizeMode="contain"
+                    onError={(error) => console.log('Image error:', error)}
+                  />
+                )}
               </TouchableOpacity>
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   style={styles.smallButton(colors, spacing)}
                   onPress={() =>
-                    onSave({ name: item.technique, gifUrl: item.gifUrl })
+                    onSave({ 
+                      name: item.technique || item.metadata?.Technique || 'Unknown Technique', 
+                      gifUrl: getMediaUrl(item) 
+                    })
                   }
                 >
                   <Text style={styles.smallButtonText(colors)}>Save</Text>
@@ -227,7 +407,7 @@ function SavedTechniquesScreen({ savedTechniques = [], onClearAll }) {
                       source={{ uri: item.gifUrl }}
                       style={[styles.gif(spacing), { marginTop: spacing.md }]}
                       resizeMode="contain"
-                      shouldPlay={false}
+                      shouldPlay={true}
                       isLooping={true}
                       isMuted={true}
                       useNativeControls={false}
@@ -300,7 +480,7 @@ export default function App() {
         // Set a timeout to simulate loading time (adjust as needed)
         setTimeout(() => {
           setInitialLoading(false);
-        }, 5000); 
+        }, 6000); 
       } catch (err) {
         console.error('App initialization error:', err);
         setInitialLoading(false);
@@ -423,7 +603,7 @@ export default function App() {
   return (
     <>
       <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {/* Render both screens but only show the active one */}
+        {/* Render all screens but only show the active one */}
         <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
           <AskScreen 
             onSave={handleSave}
@@ -449,6 +629,13 @@ export default function App() {
           />
         </View>
 
+        <View style={[styles.screenContainer, { display: activeTab === 'drills' ? 'flex' : 'none' }]}>
+          <DrillsScreen 
+            enlargedGifUrl={enlargedGifUrl}
+            setEnlargedGifUrl={setEnlargedGifUrl}
+          />
+        </View>
+
         <View style={styles.tabBar(colors)}>
           <TouchableOpacity 
             style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
@@ -460,7 +647,13 @@ export default function App() {
             style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
             onPress={() => setActiveTab('saved')}
           >
-            <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
+            <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>Saved Techniques</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabButton(colors), activeTab === 'drills' ? styles.tabButtonActive(colors) : null]}
+            onPress={() => setActiveTab('drills')}
+          >
+            <Text style={[styles.tabText(colors), activeTab === 'drills' ? styles.tabTextActive(colors) : null]}>Drills</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -634,6 +827,7 @@ const styles = StyleSheet.create({
   tabText: (colors) => ({
     color: colors.text,
     fontWeight: 'bold',
+    fontSize: 12,
   }),
   tabTextActive: (colors) => ({
     color: colors.primary,
@@ -667,4 +861,59 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     width: '100%', // Full width instead of maxWidth: '85%'
   }),
+  
+  // Drills screen styles
+  drillsListContent: {
+    padding: 16,
+    paddingBottom: TAB_HEIGHT + 20,
+  },
+  drillCard: (colors, spacing) => ({
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  }),
+  drillTitle: (colors) => ({
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: colors.text,
+    marginBottom: 4,
+  }),
+  drillDescription: (colors) => ({
+    fontSize: 14,
+    color: colors.secondaryText,
+    marginBottom: 8,
+    lineHeight: 20,
+  }),
+  drillTypeContainer: {
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+  },
+  drillType: (colors) => ({
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: colors.primary,
+    backgroundColor: colors.primary + '20',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+  }),
+  drillGifContainer: {
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  drillGif: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+  },
 });
