@@ -3,7 +3,7 @@
  * Handles counter technique searches with intelligent metadata detection
  */
 
-const API_BASE_URL = 'https://192.168.1.155:3001';
+const API_BASE_URL = 'https://subsensai-api.onrender.com';
 
 export class CounterService {
   /**

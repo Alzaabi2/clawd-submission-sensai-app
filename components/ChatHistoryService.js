@@ -5,7 +5,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_BASE_URL = 'https://192.168.1.155:3001';
+const API_BASE_URL = 'https://subsensai-api.onrender.com';
 const SESSION_ID_KEY = 'chatSessionId';
 
 export class ChatHistoryService {
