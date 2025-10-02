@@ -20,7 +20,8 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         }
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.sensai.submission",
@@ -40,6 +41,7 @@
         "projectId": "c32d9365-99c3-4c48-ae4b-8fefdb600af0"
       }
     },
-    "owner": "submissionsensai"
+    "owner": "submissionsensai",
+    "plugins": ["expo-apple-authentication"]
   }
 }

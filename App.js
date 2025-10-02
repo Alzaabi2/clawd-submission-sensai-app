@@ -27,6 +27,7 @@ import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import CounterService from './components/CounterService';
 import ChatHistoryService from './components/ChatHistoryService';
 import { SampleQuestionsService } from './components/SampleQuestionsService';
+import AppleAuth from './components/AppleLogin';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -347,50 +348,64 @@ export default function App() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Render both screens but only show the active one */}
-      <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
-        <AskScreen 
-          onSave={handleSave}
-          question={question}
-          setQuestion={setQuestion}
-          history={history}
-          loading={loading}
-          error={error}
-          setError={setError}
-          enlargedGifUrl={enlargedGifUrl}
-          setEnlargedGifUrl={setEnlargedGifUrl}
-          flatListRef={flatListRef}
-          askAI={askAI}
-          handleCounter={handleCounter}
-        />
-      </View>
-      
-      <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
-        <SavedTechniquesScreen savedTechniques={savedTechniques} onDelete={handleDelete} />
-      </View>
+    <View style={styles.appleAuth(colors)}>
+      <AppleAuth style={{backgroundColor: 'blue'}}/>
+    </View>
+    );
 
-      <View style={styles.tabBar(colors)}>
-        <TouchableOpacity 
-          style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
-          onPress={() => setActiveTab('ask')}
-        >
-          <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
-          onPress={() => setActiveTab('saved')}
-        >
-          <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
-  );
+  // return (
+  //   <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  //     {/* Render both screens but only show the active one */}
+  //     <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
+  //       <AskScreen 
+  //         onSave={handleSave}
+  //         question={question}
+  //         setQuestion={setQuestion}
+  //         history={history}
+  //         loading={loading}
+  //         error={error}
+  //         setError={setError}
+  //         enlargedGifUrl={enlargedGifUrl}
+  //         setEnlargedGifUrl={setEnlargedGifUrl}
+  //         flatListRef={flatListRef}
+  //         askAI={askAI}
+  //         handleCounter={handleCounter}
+  //       />
+  //     </View>
+      
+  //     <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
+  //       <SavedTechniquesScreen savedTechniques={savedTechniques} onDelete={handleDelete} />
+  //     </View>
+
+  //     <View style={styles.tabBar(colors)}>
+  //       <TouchableOpacity 
+  //         style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
+  //         onPress={() => setActiveTab('ask')}
+  //       >
+  //         <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
+  //       </TouchableOpacity>
+  //       <TouchableOpacity
+  //         style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
+  //         onPress={() => setActiveTab('saved')}
+  //       >
+  //         <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
+  //       </TouchableOpacity>
+  //     </View>
+  //   </KeyboardAvoidingView>
+  // );
 }
 
 const styles = StyleSheet.create({
   container: (colors) => ({
     flex: 1,
+    backgroundColor: colors.background,
+  }),
+  appleAuth: (colors) => ({
+    display: 'flex',
+    height: 100,
+    width: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.background,
   }),
   screenWrapper: (colors) => ({
