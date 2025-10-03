@@ -17,6 +17,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Video } from 'expo-av';
 import { FontAwesome } from '@expo/vector-icons';
+import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import Logo from './assets/images/logo.png';
 import LoadingSpinner from './components/LoadingSpinner';
@@ -31,6 +32,30 @@ import AppleAuth from './components/AppleLogin';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
+const BackgroundElement = () => (
+  <Svg
+    width={'100%'}
+    height={556}
+    fill="none"
+    style={styles.backgroundElement}
+  >
+    <Ellipse cx={197} cy={305} fill="url(#a)" rx={446} ry={305} />
+    <Defs>
+      <LinearGradient
+        id="a"
+        x1={197}
+        x2={197}
+        y1={0}
+        y2={1438}
+        gradientUnits="userSpaceOnUse"
+      >
+        <Stop stopColor="#B32922" />
+        <Stop offset={1} stopColor="#969696" />
+      </LinearGradient>
+    </Defs>
+  </Svg>
+);
 
 // Helper functions moved outside component scope
 const isVideoUrl = (url) => {
@@ -348,10 +373,29 @@ export default function App() {
   };
 
   return (
-    <View style={styles.appleAuth(colors)}>
-      <AppleAuth style={{backgroundColor: 'blue'}}/>
+    <View style={styles.loginContainer}>
+      {/* Top Section - White Background */}
+      <View style={styles.topSection}>
+        <Image source={Logo} style={styles.loginLogo} resizeMode="contain" />
+      </View>
+      
+      <BackgroundElement />
+      
+      {/* Bottom Section - Dark Background */}
+      <View style={styles.bottomSection}>
+        <View style={styles.textContainer}>
+          <Text style={styles.mainText}>Ask a BJJ</Text>
+          <Text style={styles.mainText}>Question.</Text>
+          <Text style={styles.mainText}>Get an Answer.</Text>
+          <Text style={styles.mainText}>With a GIF.</Text>
+        </View>
+        
+        <View style={styles.buttonContainer}>
+          <AppleAuth />
+        </View>
+      </View>
     </View>
-    );
+  );
 
   // return (
   //   <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -400,14 +444,39 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   }),
-  appleAuth: (colors) => ({
-    display: 'flex',
-    height: 100,
-    width: 100,
+  loginContainer: {
+    flex: 1,
+  },
+  topSection: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.background,
-  }),
+  },
+  loginLogo: {
+    width: 200,
+    height: 200,
+    marginBottom: 30,
+  },
+  bottomSection: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 50,
+    paddingBottom: 50,
+  },
+  textContainer: {
+    paddingLeft: 20,
+  },
+  mainText: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#fff',
+    lineHeight: 40,
+    marginBottom: 8,
+  },
+  buttonContainer: {
+    alignItems: 'center',
+    paddingBottom: 20,
+  },
   screenWrapper: (colors) => ({
     flex: 1,
     backgroundColor: colors.background,
@@ -577,5 +646,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     width: '100%', // Full width instead of maxWidth: '85%'
   }),
+  backgroundElement: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    zIndex: -1,
+  }
 });
 
