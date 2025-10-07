@@ -2,7 +2,7 @@ import { Platform, View, Text, StyleSheet } from 'react-native'
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { supabase } from '../utils/supabase'
 
-export default function AppleAuth() {
+export default function AppleAuth({ onLoginSuccess }) {
   if (Platform.OS === 'ios')
     return (
         <AppleAuthentication.AppleAuthenticationButton
@@ -26,12 +26,13 @@ export default function AppleAuth() {
               } = await supabase.auth.signInWithIdToken({
                 provider: 'apple',
                 token: credential.identityToken,
+                nonce: credential.nonce,
               })
               console.log("c")
               console.log(JSON.stringify({ error, user }, null, 2))
               if (!error) {
-                // User is signed in.
-                console.log("its lit")
+                console.log('Login successful!')
+                onLoginSuccess && onLoginSuccess()
               }
             } else {
               throw new Error('No identityToken.')
