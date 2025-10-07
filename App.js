@@ -11,6 +11,8 @@ import Logo from './assets/images/logo.png';
 import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import AppleAuth from './components/AppleLogin';
 import HomePage from './components/HomePage';
+import { supabase } from './utils/supabase';
+import LoadingSpinner from './components/LoadingSpinner';
 
 const BackgroundElement = () => (
   <Svg
@@ -39,9 +41,47 @@ const BackgroundElement = () => (
 export default function App() {
   const colors = useThemeColors();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
- 
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Check for existing session on app startup
+    const checkSession = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) {
+          console.error('Error checking session:', error);
+        } else if (session) {
+          console.log('Existing session found:', session.user.email);
+          setIsAuthenticated(true);
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkSession();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth state changed:', event, session?.user?.email);
+      if (event === 'SIGNED_IN' && session) {
+        setIsAuthenticated(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsAuthenticated(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
   if (isAuthenticated) {
-    return <HomePage />;
+    return <HomePage onLogout={() => setIsAuthenticated(false)} />;
   }
 
   return (

@@ -26,13 +26,14 @@ import CounterService from './CounterService';
 import ChatHistoryService from './ChatHistoryService';
 import { SampleQuestionsService } from './SampleQuestionsService';
 import Logo from '../assets/images/logo.png';
+import { supabase } from '../utils/supabase';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 
 
-export default function HomePage() {
+export default function HomePage({ onLogout }) {
   const colors = useThemeColors();
   const [activeTab, setActiveTab] = useState('ask');
   const [savedTechniques, setSavedTechniques] = useState([]);
@@ -78,6 +79,22 @@ export default function HomePage() {
     const updated = savedTechniques.filter((t) => t.name !== name);
     setSavedTechniques(updated);
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+  };
+
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Error signing out:', error);
+        setError('Failed to sign out. Please try again.');
+      } else {
+        console.log('Successfully signed out');
+        onLogout && onLogout();
+      }
+    } catch (error) {
+      console.error('Error signing out:', error);
+      setError('Failed to sign out. Please try again.');
+    }
   };
 
   // Updated askAI function to use chat history
@@ -133,6 +150,7 @@ export default function HomePage() {
           flatListRef={flatListRef}
           askAI={askAI}
           handleCounter={handleCounter}
+          onLogout={handleLogout}
         />
       </View>
       
@@ -158,7 +176,7 @@ export default function HomePage() {
   );
 }
 
-function AskScreen({ onSave, question, setQuestion, history, loading, error, setError, enlargedGifUrl, setEnlargedGifUrl, flatListRef, askAI, handleCounter }) {
+function AskScreen({ onSave, question, setQuestion, history, loading, error, setError, enlargedGifUrl, setEnlargedGifUrl, flatListRef, askAI, handleCounter, onLogout }) {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
 
@@ -228,18 +246,28 @@ function AskScreen({ onSave, question, setQuestion, history, loading, error, set
     <View style={styles.screenWrapper(colors)} testID="ask-screen">
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View style={styles.topHeader}>
-          {!hasAsked ? (
-            <>
-              <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
-              <Text style={styles.subtitle(colors)}>
-                Ask a BJJ technique question. Get an answer — With a GIF.
-              </Text>
-            </>
-          ) : (
-            <Text style={styles.title(colors)}>
-              SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
-            </Text>
-          )}
+          <View style={styles.headerRow}>
+            <View style={styles.headerContent}>
+              {!hasAsked ? (
+                <>
+                  <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
+                  <Text style={styles.subtitle(colors)}>
+                    Ask a BJJ technique question. Get an answer — With a GIF.
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.title(colors)}>
+                  SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
+                </Text>
+              )}
+            </View>
+            <TouchableOpacity 
+              style={styles.logoutButton(colors)} 
+              onPress={onLogout}
+            >
+              <FontAwesome name="sign-out" size={20} color={colors.text} />
+            </TouchableOpacity>
+          </View>
         </View>
       </TouchableWithoutFeedback>
 
@@ -406,8 +434,23 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingHorizontal: 16,
     paddingBottom: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerContent: {
+    flex: 1,
     alignItems: 'center',
   },
+  logoutButton: (colors) => ({
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border || '#ccc',
+  }),
   logoImage: {
     width: 80,
     height: 80,
