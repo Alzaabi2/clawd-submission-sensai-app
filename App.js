@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  Image, 
+import {
+  View,
+  Text,
+  Image,
   StyleSheet,
 } from 'react-native';
 import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -89,9 +89,9 @@ export default function App() {
       <View style={styles.topSection}>
         <Image source={Logo} style={styles.loginLogo} resizeMode="contain" />
       </View>
-      
+
       <BackgroundElement />
-      
+
       {/* Bottom Section - Dark Background */}
       <View style={styles.bottomSection}>
         <View style={styles.textContainer}>
@@ -100,7 +100,7 @@ export default function App() {
           <Text style={styles.mainText}>Get an Answer.</Text>
           <Text style={styles.mainText}>With a GIF.</Text>
         </View>
-        
+
         <View style={styles.buttonContainer}>
           <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
         </View>
