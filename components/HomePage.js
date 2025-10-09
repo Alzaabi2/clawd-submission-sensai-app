@@ -17,7 +17,6 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Video } from 'expo-av';
 import { FontAwesome } from '@expo/vector-icons';
-import LoadingSpinner from './LoadingSpinner';
 import ErrorToast from './ErrorToast';
 import FormattedText from './FormattedText';
 import SampleQuestionsInput from './SampleQuestionsInput';
@@ -288,7 +287,7 @@ function AskScreen({
     flatListRef,
     askAI,
     handleCounter,
-    onLogout
+    _onLogout
   }) {
     const colors = useThemeColors();
     const spacing = useThemeSpacing();

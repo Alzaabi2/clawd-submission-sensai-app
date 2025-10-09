@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -8,7 +8,6 @@ import {
 import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import Logo from './assets/images/logo.png';
-import { useThemeColors, useThemeSpacing } from './theme/Colors';
 import AppleAuth from './components/AppleLogin';
 import HomePage from './components/HomePage';
 import { supabase } from './utils/supabase';
@@ -75,17 +74,6 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
-
-  const loadSavedTechniques = async () => {
-    try {
-      const saved = await AsyncStorage.getItem('savedTechniques');
-      if (saved) {
-        setSavedTechniques(JSON.parse(saved));
-      }
-    } catch (err) {
-      console.error('Failed to load saved techniques:', err);
-    }
-  };
 
   if (isLoading) {
     return <LoadingSpinner />;
@@ -193,4 +181,3 @@ const styles = StyleSheet.create({
     zIndex: -1,
   }
 });
-
