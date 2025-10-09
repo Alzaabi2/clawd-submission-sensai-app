@@ -39,7 +39,6 @@ const BackgroundElement = () => (
 );
 
 export default function App() {
-  const colors = useThemeColors();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
