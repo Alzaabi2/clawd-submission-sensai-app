@@ -31,7 +31,10 @@
       },
       "edgeToEdgeEnabled": true,
       "usesCleartextTraffic": true,
-      "permissions": ["INTERNET", "ACCESS_NETWORK_STATE"]
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -42,6 +45,9 @@
       }
     },
     "owner": "submissionsensai",
-    "plugins": ["expo-apple-authentication"]
+    "plugins": [
+      "expo-font",
+      "expo-apple-authentication"
+    ]
   }
 }

@@ -42,6 +42,7 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Debug logging for rating modal and response counter
   useEffect(() => {
     // Check for existing session on app startup
     const checkSession = async () => {
@@ -74,6 +75,17 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  const loadSavedTechniques = async () => {
+    try {
+      const saved = await AsyncStorage.getItem('savedTechniques');
+      if (saved) {
+        setSavedTechniques(JSON.parse(saved));
+      }
+    } catch (err) {
+      console.error('Failed to load saved techniques:', err);
+    }
+  };
 
   if (isLoading) {
     return <LoadingSpinner />;
