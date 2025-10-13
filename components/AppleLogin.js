@@ -1,3 +1,4 @@
+import React from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { supabase } from '../utils/supabase'

@@ -209,11 +209,10 @@ export default function HomePage({ onLogout }) {
         // In the future, add functionality to send rating to your backend
     };
 
-
     return (
         <>
             <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-                {/* Render both screens but only show the active one */}
+                {/* Render all screens but only show the active one */}
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
                     <AskScreen
                         onSave={handleSave}
@@ -228,7 +227,14 @@ export default function HomePage({ onLogout }) {
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}
-                        onLogout={handleLogout}
+                    />
+                </View>
+
+                <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
+                    <SavedTechniquesScreen
+                        savedTechniques={savedTechniques}
+                        onDelete={handleDelete}
+                        onClearAll={handleClearAll}
                     />
                 </View>
 
