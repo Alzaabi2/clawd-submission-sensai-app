@@ -9,6 +9,7 @@ import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import Logo from './assets/images/logo.png';
 import AppleAuth from './components/AppleLogin';
+import GoogleAuth from './components/GoogleLogin';
 import HomePage from './components/HomePage';
 import { supabase } from './utils/supabase';
 import LoadingSpinner from './components/LoadingSpinner';
@@ -103,6 +104,7 @@ export default function App() {
 
         <View style={styles.buttonContainer}>
           <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
+          <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
         </View>
       </View>
     </View>

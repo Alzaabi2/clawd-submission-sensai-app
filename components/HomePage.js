@@ -227,6 +227,7 @@ export default function HomePage({ onLogout }) {
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}
+                        _onLogout={handleLogout}
                     />
                 </View>
 
@@ -364,18 +365,28 @@ function AskScreen({
         <View style={styles.screenWrapper(colors)} testID="ask-screen">
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                 <View style={styles.topHeader}>
-                    {!hasAsked ? (
-                        <>
-                            <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
-                            <Text style={styles.subtitle(colors)}>
-                                Ask a BJJ technique question. Get an answer — With a GIF.
-                            </Text>
-                        </>
-                    ) : (
-                        <Text style={styles.title(colors)}>
-                            SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
-                        </Text>
-                    )}
+                    <View style={styles.headerRow}>
+                        <View style={styles.headerContent}>
+                            {!hasAsked ? (
+                                <>
+                                    <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
+                                    <Text style={styles.subtitle(colors)}>
+                                        Ask a BJJ technique question. Get an answer — With a GIF.
+                                    </Text>
+                                </>
+                            ) : (
+                                <Text style={styles.title(colors)}>
+                                    SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
+                                </Text>
+                            )}
+                        </View>
+                        <TouchableOpacity
+                            style={styles.logoutButton(colors)}
+                            onPress={_onLogout}
+                        >
+                            <FontAwesome name="sign-out" size={20} color={colors.text} />
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </TouchableWithoutFeedback>
 
@@ -694,6 +705,23 @@ const styles = StyleSheet.create({
         paddingBottom: 16,
         alignItems: 'center',
     },
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
+    },
+    headerContent: {
+        flex: 1,
+        alignItems: 'center',
+    },
+    logoutButton: (colors) => ({
+        padding: 8,
+        borderRadius: 20,
+        backgroundColor: colors.card,
+        borderWidth: 1,
+        borderColor: colors.border || '#ccc',
+    }),
     logoImage: {
         width: 80,
         height: 80,
