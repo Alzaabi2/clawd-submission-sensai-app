@@ -1,3 +1,4 @@
+import React from 'react'
 import {
     GoogleSignin,
     GoogleSigninButton,
@@ -5,7 +6,7 @@ import {
   } from '@react-native-google-signin/google-signin'
   import { supabase } from '../utils/supabase'
   
-  export default function GoogleAuth() {
+  export default function GoogleAuth({ onLoginSuccess }) {
     GoogleSignin.configure({
       scopes: ['https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/userinfo.profile'],
       iosClientId: "454536589323-8jnklfkk8f8nelk421cln0q9j43rl7m3.apps.googleusercontent.com",
