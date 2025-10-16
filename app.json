@@ -6,31 +6,30 @@
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "image": "./assets/images/logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "plugins": [
+            "expo-dev-client"
+            
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sensai.submission",
+      "deploymentTarget": "13.4",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "NSAppTransportSecurity": {
-          "NSAllowsArbitraryLoads": true
-        }
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.sensai.submission",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/images/logo.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
-      "usesCleartextTraffic": true,
-      "permissions": ["INTERNET", "ACCESS_NETWORK_STATE"]
+      "package": "com.sensai.submission"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -40,6 +39,10 @@
         "projectId": "c32d9365-99c3-4c48-ae4b-8fefdb600af0"
       }
     },
-    "owner": "submissionsensai"
+    "owner": "submissionsensai",
+    "runtimeVersion": "1.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/c32d9365-99c3-4c48-ae4b-8fefdb600af0"
+    }
   }
 }

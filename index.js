@@ -1,8 +1,13 @@
+// import 'expo-dev-client';
 import { registerRootComponent } from 'expo';
-
 import App from './App';
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+// Add error boundary to catch initialization errors
+console.log('Starting app registration...');
+
+try {
+  registerRootComponent(App);
+  console.log('App registered successfully');
+} catch (error) {
+  console.error('Error registering app:', error);
+}

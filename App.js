@@ -1,33 +1,47 @@
+console.log('App.js loading...');
 import React, { useState, useRef, useEffect } from 'react';
 import { 
+  AppRegistry,
   FlatList, 
   Keyboard, 
   Platform, 
   TouchableOpacity, 
   View, 
-  Text, 
-  TextInput, 
+  Text,
+  TextInput,
   Image, 
   KeyboardAvoidingView,
   StyleSheet,
-  Modal,
+  // Modal,
   Dimensions,
   ActivityIndicator
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import Logo from './assets/images/logo.png';
-import ErrorToast from './components/ErrorToast';
+const Logo = require('./assets/images/logo.png');
+// import ErrorToast from './components/ErrorToast';
 import { useTheme, useThemeColors, useThemeSpacing } from './theme/Colors';
-// new dependencies
 import Markdown from 'react-native-markdown-display';
 import LoadingAnimation from './components/LoadingAnimation';
 import { initQuotes } from './components/quotes';
-import RatingModal from './components/RatingModal';
+// import RatingModal from './components/RatingModal';
+import Constants from 'expo-constants';
+import HamburgerMenu from './components/HamburgerMenu';
+
+
+let Purchases, LOG_LEVEL;
+try {
+  const PurchasesModule = require('react-native-purchases');
+  Purchases = PurchasesModule.default || PurchasesModule;
+  LOG_LEVEL = PurchasesModule.LOG_LEVEL;
+  console.log('RevenueCat loaded successfully');
+} catch (error) {
+  console.log('RevenueCat not available:', error);
+}
 
 const TAB_HEIGHT = 60;
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
-  
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
 
 function AskScreen({ 
   onSave,
@@ -41,181 +55,230 @@ function AskScreen({
   setEnlargedGifUrl,
   flatListRef,
   askAI,
-  handleCounter
+  handleCounter,
+  isMenuVisible,
+  setIsMenuVisible,
+  navigation,
+  user,
+  isPremiumUser,
+  fetchOfferings,
+  purchasePackage,
+  // Add these new props:
+  isDevMode,
+  toggleDevMode,
+  freeResponsesUsed,
+  freeResponseLimit,
+  simulatePremiumPurchase,
+  resetDevLimits,
+  showLimitReached,
+  setShowLimitReached
 }) {
+
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-
-  // const flatListRef = useRef(null);
-
+  const initQuotes = () => Promise.resolve();
   const hasAsked = history.length > 0;
 
-  // const askAI = async () => {
-  //   if (!question.trim()) return;
-  //   setLoading(true);
-
-  //   try {
-  //     const res = await fetch('https://subsensai-api.onrender.com/ask', {
-  //       method: 'POST',
-  //       headers: { 'Content-Type': 'application/json' },
-  //       body: JSON.stringify({ question }),
-  //     });
-
-  //     if (!res.ok) {
-  //       throw new Error('Network response was not ok');
-  //     }
-
-  //     const data = await res.json();
-
-  //     setHistory((prev) => [
-  //       ...prev,
-  //       { type: 'user', text: question },
-  //       {
-  //         type: 'ai',
-  //         text: data.answer,
-  //         gifUrl: data.gifUrl,
-  //         technique: data.technique,
-  //         description: data.description,
-  //         category: data.category,
-  //         counter: data.counter,
-  //         keywords: data.keywords,
-  //       },
-  //     ]);
-
-  //     setQuestion('');
-  //     Keyboard.dismiss();
-  //     setTimeout(() => {
-  //       flatListRef.current?.scrollToEnd({ animated: true });
-  //     }, 200);
-  //   } catch (err) {
-  //     console.error(err);
-  //     setError('Failed to fetch answer. Please try again.');
-  //   }
-
-  //   setLoading(false);
-  // };
-
-  // const handleCounter = async (item) => {
-  //   setLoading(true);
-
-  //   try {
-  //     const res = await fetch('https://subsensai-api.onrender.com/ask', {
-  //       method: 'POST',
-  //       headers: { 'Content-Type': 'application/json' },
-  //       body: JSON.stringify({
-  //         question: `Counter to this technique: ${item.technique}`,
-  //         technique: item.technique,
-  //         description: item.description,
-  //         counter: item.counter,
-  //         category: item.category,
-  //         keywords: item.keywords,
-  //       }),
-  //     });
-
-  //     if (!res.ok) {
-  //       throw new Error('Network response was not ok');
-  //     }
-
-  //     const data = await res.json();
-
-  //     setHistory((prev) => [
-  //       ...prev,
-  //       { type: 'user', text: `Counter to ${item.technique}` },
-  //       {
-  //         type: 'ai',
-  //         text: data.answer,
-  //         gifUrl: data.gifUrl,
-  //         technique: data.technique,
-  //         description: data.description,
-  //         category: data.category,
-  //         counter: data.counter,
-  //         keywords: data.keywords,
-  //       },
-  //     ]);
-
-  //     setTimeout(() => {
-  //       flatListRef.current?.scrollToEnd({ animated: true });
-  //     }, 200);
-  //   } catch (err) {
-  //     console.error(err);
-  //     setError('Failed to fetch counter. Please try again.');
-  //   }
-
-  //   setLoading(false);
-  // };
-
-  // converted to show responses in Markdown
-
-const renderMessage = ({ item, index }) => (
-  <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
-    {item.type === 'user' ? (
-      <Text style={[styles.messageText, { color: colors.background }]}>
-        {item.text}
-      </Text>
-    ) : (
-      <Markdown 
-        style={{
-          body: styles.messageTextAI(colors),
-          heading1: { ...styles.messageTextAI(colors), fontWeight: 'bold', fontSize: 20, marginVertical: 8 },
-          heading2: { ...styles.messageTextAI(colors), fontWeight: 'bold', fontSize: 18, marginVertical: 6 },
-          heading3: { ...styles.messageTextAI(colors), fontWeight: 'bold', fontSize: 16, marginVertical: 4 },
-          paragraph: styles.messageTextAI(colors),
-          link: { color: colors.primary },
-          list_item: { ...styles.messageTextAI(colors), marginBottom: 0 },
-          bullet_list: { marginVertical: 8 },
-          ordered_list: { marginVertical: 8 },
-          code_block: { backgroundColor: colors.muted, padding: spacing.sm, borderRadius: 4 },
-          code_inline: { backgroundColor: colors.muted, paddingHorizontal: 4, borderRadius: 2 },
-        }}
-      >
-        {item.text}
-      </Markdown>
-    )}
-    {item.gifUrl && (
-      <>
-        <TouchableOpacity
-          onPress={() => setEnlargedGifUrl(item.gifUrl)}
+  const renderMessage = ({ item, index }) => (
+    <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
+      {item.type === 'user' ? (
+        <Text style={[styles.messageText, { color: colors.background }]}>
+          {item.text}
+        </Text>
+      ) : (
+        <Markdown 
+          style={{
+            body: { 
+              color: colors.text,
+              fontSize: 16,
+            },
+            paragraph: {
+              marginVertical: 4,
+            },
+            strong: {
+              fontWeight: 'bold',
+            },
+            em: {
+              fontStyle: 'italic',
+            },
+          }}
         >
-          <Image
-            source={{ uri: item.gifUrl }}
-            style={styles.gif(spacing)}
-            resizeMode="contain"
-          />
-        </TouchableOpacity>
-        <View style={styles.actionRow}>
+          {item.text}
+        </Markdown>
+      )}
+      {item.gifUrl && (
+        <>
           <TouchableOpacity
-            style={styles.smallButton(colors, spacing)}
-            onPress={() =>
-              onSave({ name: item.technique, gifUrl: item.gifUrl })
-            }
+            onPress={() => setEnlargedGifUrl(item.gifUrl)}
           >
-            <Text style={styles.smallButtonText(colors)}>Save</Text>
+            <Image
+              source={{ uri: item.gifUrl }}
+              style={styles.gif(spacing)}
+              resizeMode="contain"
+            />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
-            <Text style={styles.smallButtonText(colors)}>Counter</Text>
-          </TouchableOpacity>
-        </View>
-      </>
-    )}
-  </View>
-);
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={styles.smallButton(colors, spacing)}
+              onPress={() =>
+                onSave({ name: item.technique, gifUrl: item.gifUrl })
+              }
+            >
+              <Text style={styles.smallButtonText(colors)}>Save</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
+              <Text style={styles.smallButtonText(colors)}>Counter</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
+    </View>
+  );
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
+      // Don't animate anything when keyboard shows
+    });
+    
+    const keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', () => {
+      // Don't animate anything when keyboard hides
+    });
+  
+    return () => {
+      keyboardDidShowListener?.remove();
+      keyboardDidHideListener?.remove();
+    };
+  }, []);
+
+  // In AskScreen component, update the testRevenueCat function:
 
   return (
+    <KeyboardAvoidingView 
+    style={{ flex: 1 }}
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+    >
     <View style={styles.screenWrapper(colors)}>
       <View style={styles.topHeader}>
+        <TouchableOpacity 
+          style={styles.menuButton}
+          onPress={() => {
+            console.log('Menu button pressed');
+            setIsMenuVisible(true);
+          }}
+        >
+          <Text style={{
+            fontSize: 28,
+            color: colors.text,
+            fontWeight: 'bold'
+          }}>☰</Text>
+        </TouchableOpacity>
+
         {!hasAsked ? (
           <>
             <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
             <Text style={styles.subtitle(colors)}>
               Ask a BJJ technique question. Get an answer — With a GIF.
             </Text>
+            {isPremiumUser && (
+              <Text style={{ 
+                color: colors.primary, 
+                fontWeight: 'bold', 
+                marginTop: 8,
+                fontSize: 16 
+              }}>
+                ✨ Premium User
+              </Text>
+            )}
           </>
         ) : (
           <Text style={styles.title(colors)}>
             SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
+            {isPremiumUser && (
+              <Text style={{ color: colors.primary, fontSize: 16 }}> ✨</Text>
+            )}
+            {isDevMode && !isPremiumUser && (
+              <Text style={{ color: colors.secondaryText, fontSize: 12 }}>
+                {' '}({freeResponsesUsed}/{freeResponseLimit})
+              </Text>
+            )}
           </Text>
         )}
       </View>
+
+      {/* Limit Reached Modal */}
+      {showLimitReached && (
+        <View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 9999,
+        }}>
+          <View style={{
+            backgroundColor: colors.background,
+            padding: 24,
+            borderRadius: 16,
+            margin: 20,
+            alignItems: 'center',
+          }}>
+            <Text style={{
+              fontSize: 20,
+              fontWeight: 'bold',
+              color: colors.text,
+              textAlign: 'center',
+              marginBottom: 16,
+            }}>
+              Monthly Limit Reached
+            </Text>
+            <Text style={{
+              fontSize: 16,
+              color: colors.secondaryText,
+              textAlign: 'center',
+              marginBottom: 24,
+              lineHeight: 22,
+            }}>
+              You've used all {freeResponseLimit} free responses this month.{'\n'}
+              Upgrade to Pro for unlimited access!
+            </Text>
+            
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <TouchableOpacity 
+                style={{
+                  backgroundColor: colors.primary,
+                  paddingVertical: 12,
+                  paddingHorizontal: 24,
+                  borderRadius: 8,
+                }}
+                onPress={simulatePremiumPurchase}
+              >
+                <Text style={{ color: 'white', fontWeight: 'bold' }}>
+                  Get Pro ($4.99/month)
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={{
+                  backgroundColor: colors.card,
+                  paddingVertical: 12,
+                  paddingHorizontal: 24,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+                onPress={() => setShowLimitReached(false)}
+              >
+                <Text style={{ color: colors.text, fontWeight: 'bold' }}>
+                  Maybe Later
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
 
       <View style={styles.chatContainer}>
         <FlatList
@@ -230,64 +293,130 @@ const renderMessage = ({ item, index }) => (
 
       <View style={styles.inputContainer(colors, spacing)}>
         <TextInput
-          style={styles.styledInput(colors, spacing)}
-          placeholder="Ask a BJJ question..."
-          placeholderTextColor={colors.secondaryText}
-          value={question}
-          onChangeText={setQuestion}
-          multiline
-          maxLength={500}
+            style={styles.styledInput(colors, spacing)}
+            placeholder="Ask a BJJ question..."
+            placeholderTextColor={colors.secondaryText}
+            value={question}
+            onChangeText={setQuestion}
+            multiline
+            maxLength={500}
+            onSubmitEditing={() => {
+              if (!loading && question.trim() && !(isDevMode && !isPremiumUser && freeResponsesUsed >= freeResponseLimit)) {
+                askAI();
+              }
+            }}
+            returnKeyType="send"
+            blurOnSubmit={true}
         />
         <TouchableOpacity
-          style={styles.button(colors, spacing)}
+          style={[
+            styles.button(colors, spacing),
+            // Disable button if limit reached in dev mode
+            (isDevMode && !isPremiumUser && freeResponsesUsed >= freeResponseLimit) && {
+              backgroundColor: colors.border,
+              opacity: 0.5
+            }
+          ]}
           onPress={askAI}
-          disabled={loading || !question.trim()}
+          disabled={loading || !question.trim() || (isDevMode && !isPremiumUser && freeResponsesUsed >= freeResponseLimit)}
         >
-          <Text style={styles.buttonText(colors)}>Ask AI</Text>
+          <Text style={styles.buttonText(colors)}>
+            {(isDevMode && !isPremiumUser && freeResponsesUsed >= freeResponseLimit) 
+              ? 'Limit Reached' 
+              : 'Ask AI'
+            }
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {/* GIF Modal */}
-      <Modal
-        visible={enlargedGifUrl !== null}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setEnlargedGifUrl(null)}
+      {enlargedGifUrl && (
+  <View style={{
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 9998,
+  }}>
+    <TouchableOpacity 
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+      }}
+      onPress={() => setEnlargedGifUrl(null)}
+      activeOpacity={1}
+    />
+    <View style={{
+      position: 'relative',
+      maxWidth: screenWidth * 0.9,
+      maxHeight: screenHeight * 0.8,
+      justifyContent: 'center',
+      alignItems: 'center',
+    }}>
+      <Image
+        source={{ uri: enlargedGifUrl }}
+        style={{
+          width: screenWidth * 0.9,
+          height: screenHeight * 0.8,
+          borderRadius: 10,
+        }}
+        resizeMode="contain"
+      />
+      <TouchableOpacity 
+        style={{
+          position: 'absolute',
+          top: -40,
+          right: 0,
+          width: 30,
+          height: 30,
+          borderRadius: 15,
+          backgroundColor: colors.background,
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 1000,
+        }}
+        onPress={() => setEnlargedGifUrl(null)}
       >
-        <View style={styles.modalOverlay(colors)}>
-          <TouchableOpacity 
-            style={styles.modalBackground}
-            onPress={() => setEnlargedGifUrl(null)}
-            activeOpacity={1}
-          >
-            <TouchableOpacity 
-              style={styles.modalContent}
-              onPress={() => {}} // Prevent closing when touching the image
-              activeOpacity={1}
-            >
-              <Image
-                source={{ uri: enlargedGifUrl }}
-                style={styles.modalGif}
-                resizeMode="contain"
-              />
-              <TouchableOpacity 
-                style={styles.closeButton(colors)}
-                onPress={() => setEnlargedGifUrl(null)}
-              >
-                <Text style={styles.closeButtonText}>×</Text>
-              </TouchableOpacity>
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </View>
-      </Modal>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#000' }}>×</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+)}
 
       {loading && <LoadingAnimation />}
-      {error && <ErrorToast message={error} onClose={() => setError(null)} />}
+      {error && (
+  <View style={{ position: 'absolute', top: 100, left: 20, right: 20, backgroundColor: 'red', padding: 10, zIndex: 9999 }}>
+    <Text style={{ color: 'white' }}>{error}</Text>
+    <TouchableOpacity onPress={() => setError(null)} style={{ position: 'absolute', right: 10, top: 10 }}>
+      <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18 }}>×</Text>
+    </TouchableOpacity>
+  </View>
+)}
+      <HamburgerMenu 
+        isVisible={isMenuVisible}
+        onClose={() => setIsMenuVisible(false)}
+        navigation={navigation}
+        user={user}
+        isDevMode={isDevMode}
+        toggleDevMode={toggleDevMode}
+        freeResponsesUsed={freeResponsesUsed}
+        freeResponseLimit={freeResponseLimit}
+        simulatePremiumPurchase={simulatePremiumPurchase}
+        resetDevLimits={resetDevLimits}
+        isPremiumUser={isPremiumUser}
+      />
     </View>
+  </KeyboardAvoidingView>
   );
 }
 
-function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
+function SavedTechniquesScreen({ savedTechniques = [] }) {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   
@@ -296,11 +425,11 @@ function SavedTechniquesScreen({ savedTechniques = [] }) { // Add default value
       <View style={styles.topHeader}>
         <Text style={styles.title(colors)}>My Saved Techniques</Text>
       </View>
-      {savedTechniques && savedTechniques.length === 0 ? ( // Add null check
+      {savedTechniques && savedTechniques.length === 0 ? (
         <Text style={styles.emptyText(colors, spacing)}>No techniques saved yet.</Text>
       ) : (
         <FlatList
-          data={savedTechniques || []} // Add fallback
+          data={savedTechniques || []}
           keyExtractor={(_, index) => index.toString()}
           renderItem={({ item }) => (
             <View style={[styles.messageBubble(spacing), styles.messageBubbleAI(colors)]}>
@@ -321,45 +450,68 @@ export default function App() {
   
   const [activeTab, setActiveTab] = useState('ask');
   const [savedTechniques, setSavedTechniques] = useState([]);
-  
-  // Add initial loading state
   const [initialLoading, setInitialLoading] = useState(true);
-  
-  // Move chat state to App level so it persists across tab switches
   const [question, setQuestion] = useState('');
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
-  
-  // Add state for rating functionality
   const [responseCounter, setResponseCounter] = useState(0);
   const [showRating, setShowRating] = useState(false);
+  const [user, setUser] = useState(null);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+
+  const [isPremiumUser, setIsPremiumUser] = useState(false);
+  const [isLoadingPurchases, setIsLoadingPurchases] = useState(false);
+  const [customerInfo, setCustomerInfo] = useState(null);
+
+  const [isDevMode, setIsDevMode] = useState(false); // Dev toggle state
+  const [freeResponsesUsed, setFreeResponsesUsed] = useState(0); // Track free responses
+  const [showLimitReached, setShowLimitReached] = useState(false); // Show limit modal
+
+  const FREE_RESPONSE_LIMIT = 3;
 
   const flatListRef = useRef(null);
 
-  // Debug logging
-  console.log('🎨 Current theme colors:', colors.background);
-  console.log('📝 History length:', history.length); // Add this debug log
+  useEffect(() => {
+    const initializeRevenueCat = async () => {
+      try {
+        const isExpoGo = Constants.appOwnership === 'expo';
+        
+        if (!isExpoGo && Purchases && LOG_LEVEL) {
+          // Set log level for debugging
+          Purchases.setLogLevel(LOG_LEVEL.DEBUG);
+          
+          if (Platform.OS === 'ios') {
+            await Purchases.configure({
+              apiKey: 'appl_KNXyYtRCIkpcWHlMenoiPUIcRhC',
+              // Add this for better debugging
+              usesStoreKit2IfAvailable: false
+            });
+            console.log('RevenueCat initialized successfully for iOS');
+            
+            // Check user subscription status after initialization
+            await checkUserSubscription();
+          }
+        } else {
+          console.log('RevenueCat initialization skipped (Expo Go)');
+          setIsPremiumUser(false);
+        }
+      } catch (error) {
+        console.error('Error initializing RevenueCat:', error);
+      }
+    };
+  
+    initializeRevenueCat();
+  }, []);
 
   useEffect(() => {
-    console.log('📊 Rating modal visible:', showRating);
-    console.log('🔢 Response counter:', responseCounter);
-  }, [showRating, responseCounter]);
-
-  useEffect(() => {
-    // Simulate app initialization (resources loading, etc)
     const initializeApp = async () => {
       try {
-        // Load saved techniques
         await loadSavedTechniques();
-        
-        // Any other initialization logic
-        
-        // Set a timeout to simulate loading time (adjust as needed)
         setTimeout(() => {
           setInitialLoading(false);
-        }, 5000); // Show splash screen for 2.5 seconds
+        }, 5000);
       } catch (err) {
         console.error('App initialization error:', err);
         setInitialLoading(false);
@@ -368,6 +520,63 @@ export default function App() {
     
     initializeApp();
   }, []);
+
+  const fetchOfferings = async () => {
+    try {
+      if (Purchases) {
+        const offerings = await Purchases.getOfferings();
+        console.log('Available offerings:', offerings);
+        
+        if (offerings.current && offerings.current.availablePackages.length > 0) {
+          console.log('Found packages:', offerings.current.availablePackages);
+          return offerings.current.availablePackages;
+        } else {
+          console.log('No packages available in current offering');
+          return [];
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching offerings:', error);
+      return [];
+    }
+  };
+
+  const purchasePackage = async (packageToPurchase) => {
+    try {
+      setIsLoadingPurchases(true);
+      console.log('Starting purchase for package:', packageToPurchase.identifier);
+      
+      const { customerInfo, productIdentifier } = await Purchases.purchasePackage(packageToPurchase);
+      
+      console.log('Purchase successful!');
+      console.log('Product purchased:', productIdentifier);
+      console.log('Updated customer info:', customerInfo);
+      
+      // Check if the user now has premium access
+      const isActive = customerInfo.entitlements.active['premium'] !== undefined;
+      setIsPremiumUser(isActive);
+      setCustomerInfo(customerInfo);
+      
+      console.log('Premium status after purchase:', isActive);
+      
+      return { success: true, customerInfo };
+      
+    } catch (error) {
+      console.error('Purchase failed:', error);
+      
+      if (error.code === 'PURCHASE_CANCELLED') {
+        console.log('User cancelled the purchase');
+      } else if (error.code === 'PAYMENT_PENDING') {
+        console.log('Payment is pending');
+      } else {
+        console.log('Purchase error:', error.message);
+      }
+      
+      return { success: false, error: error.message };
+    } finally {
+      setIsLoadingPurchases(false);
+    }
+  };
 
   const loadSavedTechniques = async () => {
     try {
@@ -392,9 +601,41 @@ export default function App() {
     await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
   };
 
-  // Move askAI function to App level
+  const checkUserSubscription = async () => {
+    try {
+      if (Purchases) {
+        console.log('Checking user subscription status...');
+        const purchaserInfo = await Purchases.getCustomerInfo();
+        console.log('Customer info received:', purchaserInfo);
+        
+        // Check if user has active premium entitlement
+        const isActive = purchaserInfo.entitlements.active['premium'] !== undefined;
+        setIsPremiumUser(isActive);
+        setCustomerInfo(purchaserInfo);
+        
+        console.log('User premium status:', isActive);
+        console.log('Active entitlements:', Object.keys(purchaserInfo.entitlements.active));
+        return isActive;
+      } else {
+        console.log('RevenueCat not available for subscription check');
+        setIsPremiumUser(false);
+        return false;
+      }
+    } catch (error) {
+      console.log('Error checking subscription:', error);
+      setIsPremiumUser(false);
+      return false;
+    }
+  };
+
   const askAI = async () => {
     if (!question.trim()) return;
+    if (isDevMode && !isPremiumUser && freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
+      setShowLimitReached(true);
+      return;
+    }
+
+    Keyboard.dismiss();
     setLoading(true);
 
     try {
@@ -425,19 +666,21 @@ export default function App() {
         },
       ]);
 
-      // Increment response counter and check if we need to show the rating modal
       const newCount = responseCounter + 1;
       setResponseCounter(newCount);
       
+      if (isDevMode && !isPremiumUser) {
+        setFreeResponsesUsed(prev => prev + 1);
+      }
+
       if (newCount % 10 === 0) {
-        // Show rating modal every 10 responses
         setShowRating(true);
       }
 
       setQuestion('');
-      Keyboard.dismiss();
+      // Keyboard.dismiss();
       setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
+        flatListRef.current?.scrollToEnd({ animated: false });
       }, 200);
     } catch (err) {
       console.error(err);
@@ -447,8 +690,13 @@ export default function App() {
     setLoading(false);
   };
 
-  // Move handleCounter function to App level
   const handleCounter = async (item) => {
+
+    if (isDevMode && !isPremiumUser && freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
+      setShowLimitReached(true);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -486,17 +734,19 @@ export default function App() {
         },
       ]);
 
-      // Increment response counter and check if we need to show the rating modal
       const newCount = responseCounter + 1;
       setResponseCounter(newCount);
+
+      if (isDevMode && !isPremiumUser) {
+        setFreeResponsesUsed(prev => prev + 1);
+      }
       
       if (newCount % 10 === 0) {
-        // Show rating modal every 10 responses
         setShowRating(true);
       }
 
       setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
+        flatListRef.current?.scrollToEnd({ animated: false });
       }, 200);
     } catch (err) {
       console.error(err);
@@ -506,17 +756,37 @@ export default function App() {
     setLoading(false);
   };
 
-  // Add this function to handle rating submission
   const handleRatingSubmit = (rating) => {
     console.log(`User rated: ${rating} stars`);
-    // In the future, add functionality to send rating to your backend
+  };
+
+  const toggleDevMode = () => {
+    setIsDevMode(!isDevMode);
+    if (!isDevMode) {
+      // When enabling dev mode, reset counters
+      setFreeResponsesUsed(0);
+      setShowLimitReached(false);
+    }
+    console.log('Dev mode toggled:', !isDevMode);
+  };
+  
+  const simulatePremiumPurchase = () => {
+    setIsPremiumUser(true);
+    setShowLimitReached(false);
+    console.log('Simulated premium purchase - user is now premium');
+  };
+  
+  const resetDevLimits = () => {
+    setFreeResponsesUsed(0);
+    setShowLimitReached(false);
+    setIsPremiumUser(false);
+    console.log('Dev limits reset');
   };
 
   return (
     <>
-      <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {/* Render both screens but only show the active one */}
-        <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
+      <View style={styles.container(colors)}>
+        <View style={styles.container(colors)}>
           <AskScreen 
             onSave={handleSave}
             question={question}
@@ -530,13 +800,28 @@ export default function App() {
             flatListRef={flatListRef}
             askAI={askAI}
             handleCounter={handleCounter}
+            isMenuVisible={isMenuVisible}
+            setIsMenuVisible={setIsMenuVisible}
+            navigation={null}
+            user={user}
+            isPremiumUser={isPremiumUser}
+            fetchOfferings={fetchOfferings}
+            purchasePackage={purchasePackage} 
+            isDevMode={isDevMode}
+            toggleDevMode={toggleDevMode}
+            freeResponsesUsed={freeResponsesUsed}
+            freeResponseLimit={FREE_RESPONSE_LIMIT}
+            simulatePremiumPurchase={simulatePremiumPurchase}
+            resetDevLimits={resetDevLimits}
+            showLimitReached={showLimitReached}
+            setShowLimitReached={setShowLimitReached}
           />
         </View>
         
         <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
           <SavedTechniquesScreen techniques={savedTechniques} onDelete={handleDelete} />
         </View>
-
+  
         <View style={styles.tabBar(colors)}>
           <TouchableOpacity 
             style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]} 
@@ -551,21 +836,9 @@ export default function App() {
             <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>My Saved Techniques</Text>
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </View>
       
-      {/* Rating Modal */}
-      <RatingModal
-        visible={showRating}
-        onClose={() => setShowRating(false)}
-        onSubmit={handleRatingSubmit}
-      />
-      
-      {/* Show initial loading animation */}
       {initialLoading && <LoadingAnimation isInitialLoading={true} />}
-      
-      {/* Your existing loading and error components */}
-      {/* {loading && <LoadingAnimation />}
-      {error && <ErrorToast message={error} onClose={() => setError(null)} />} */}
     </>
   );
 }
@@ -581,9 +854,29 @@ const styles = StyleSheet.create({
   }),
   topHeader: {
     paddingTop: 60,
-    paddingHorizontal: 16,
     paddingBottom: 16,
     alignItems: 'center',
+    // Remove flexDirection: 'row' to stack items vertically
+    justifyContent: 'center',
+    // Remove duplicate paddingHorizontal
+    paddingHorizontal: 20,
+    position: 'relative', // Add this to ensure absolute positioning works correctly
+  },
+  menuButton: {
+    position: 'absolute',
+    left: 15,
+    top: 60, // Align with the paddingTop of topHeader
+    zIndex: 10,
+    padding: 10, // Larger touch target
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  menuIcon: {
+    width: 24,
+    height: 24,
+    tintColor: '#000',
   },
   logoImage: {
     width: 120,
@@ -606,20 +899,20 @@ const styles = StyleSheet.create({
     color: colors.primary,
   }),
   chatContainer: {
-    flex: 1, // This will take up the available space
+    flex: 1,
   },
   chatList: {
     flex: 1,
   },
   chatListContent: {
     padding: 16,
-    paddingBottom: 20, // Reduced padding since we're not using absolute positioning
+    paddingBottom: 20,
   },
   messageBubble: (spacing) => ({
     padding: spacing.md,
     marginVertical: spacing.sm,
     borderRadius: 10,
-    maxWidth: '85%', // Slightly increased to accommodate GIFs
+    maxWidth: '85%',
   }),
   messageBubbleUser: (colors) => ({
     backgroundColor: colors.primary,
@@ -642,22 +935,18 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignSelf: 'center',
   }),
-  
-  // Modal styles
   modalOverlay: (colors) => ({
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'center',
     alignItems: 'center',
   }),
-  
   modalBackground: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
   },
-  
   modalContent: {
     position: 'relative',
     maxWidth: screenWidth * 0.9,
@@ -665,13 +954,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  
   modalGif: {
     width: screenWidth * 0.9,
     height: screenHeight * 0.8,
     borderRadius: 10,
   },
-  
   closeButton: (colors) => ({
     position: 'absolute',
     top: -40,
@@ -684,13 +971,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     zIndex: 1000,
   }),
-  
   closeButtonText: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#000',
   },
-  
   actionRow: {
     flexDirection: 'row',
     marginTop: 4,
@@ -708,13 +993,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   }),
   inputContainer: (colors, spacing) => ({
-    // Remove absolute positioning
     padding: spacing.md,
     backgroundColor: colors.background,
     borderTopWidth: 1,
     borderColor: colors.border,
-    // Add margin to account for tab bar
     marginBottom: TAB_HEIGHT,
+    paddingBottom: spacing.md + (Platform.OS === 'ios' ? 0 : 10)
   }),
   styledInput: (colors, spacing) => ({
     width: '100%',
@@ -775,3 +1059,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+console.log('Registering App...');
+AppRegistry.registerComponent('main', () => App);
+console.log('App registered successfully');
