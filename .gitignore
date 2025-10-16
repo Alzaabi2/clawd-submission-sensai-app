@@ -35,3 +35,12 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# Large media files
+*.gif
+*.aep
+*.mov
+*.mp4
+*.avi
+# After Effects exports
+*.aep_AME/
