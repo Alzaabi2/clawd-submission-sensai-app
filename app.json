@@ -20,7 +20,8 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         }
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.sensai.submission",
@@ -45,7 +46,14 @@
     },
     "owner": "submissionsensai",
     "plugins": [
-      "expo-font"
+      "expo-font",
+      "expo-apple-authentication",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.454536589323-8jnklfkk8f8nelk421cln0q9j43rl7m3"
+        }
+      ]
     ]
   }
 }
