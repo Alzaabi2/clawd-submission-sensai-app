@@ -238,48 +238,56 @@ export class ChatHistoryService {
    * @param {Function} setError - Function to update error state
    * @param {Object} flatListRef - Reference to chat FlatList for scrolling
    */
-  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
-    setLoading(true);
-    setError(null);
+  // ChatHistoryService.js - Add debugging to handleAskWithHistory
+static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
+  console.log('🔄 ChatHistoryService: Setting loading to true');
+  setLoading(true);
+  setError(null);
 
-    try {
-      // Get or create session ID
+  try {
+      console.log('🆔 ChatHistoryService: Getting session ID...');
       const sessionId = await this.getOrCreateSessionId();
+      console.log('🆔 ChatHistoryService: Session ID:', sessionId);
       
-      // Ask question with history context
+      console.log('🌐 ChatHistoryService: Making API call...');
       const chatResult = await this.askQuestionWithHistory(question, sessionId);
+      console.log('🌐 ChatHistoryService: API call completed:', chatResult.success);
+      
       const chatMessages = this.formatChatResponse(chatResult, question);
+      console.log('💬 ChatHistoryService: Formatted messages:', chatMessages.length);
       
       // Add messages to chat history
-      setHistory((prevHistory) => [
-        ...prevHistory,
-        ...chatMessages
-      ]);
+      setHistory((prevHistory) => {
+          console.log('📝 ChatHistoryService: Updating history from', prevHistory.length, 'to', prevHistory.length + chatMessages.length, 'messages');
+          return [...prevHistory, ...chatMessages];
+      });
 
       // Scroll to bottom after messages are added
       setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
+          flatListRef.current?.scrollToEnd({ animated: true });
       }, 200);
 
       if (!chatResult.success) {
-        setError(chatResult.error);
+          console.log('❌ ChatHistoryService: Setting error:', chatResult.error);
+          setError(chatResult.error);
       }
-    } catch (error) {
-      console.error('ChatHistoryService: Unexpected error in handleAskWithHistory:', error);
+  } catch (error) {
+      console.error('❌ ChatHistoryService: Caught error:', error);
       setError('An unexpected error occurred while asking the question.');
       
       // Still add user question to show what was attempted
       setHistory((prevHistory) => [
-        ...prevHistory,
-        {
-          type: 'user',
-          text: question
-        }
+          ...prevHistory,
+          {
+              type: 'user',
+              text: question
+          }
       ]);
-    } finally {
+  } finally {
+      console.log('🔄 ChatHistoryService: Setting loading to false in finally block');
       setLoading(false);
-    }
   }
+}
 
   /**
    * Initialize chat history from server on app start

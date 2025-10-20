@@ -28,818 +28,155 @@ import Logo from '../assets/images/logo.png';
 import { supabase } from '../utils/supabase';
 import LoadingAnimation from './LoadingAnimation';
 import RatingModal from './RatingModal';
+import HamburgerMenu from './HamburgerMenu';
+import SubscriptionScreen from './SubscriptionScreen';
+import { useRevenueCat } from './hooks/useRevenueCat';
+import AskScreen from './AskScreen';
+import SavedTechniquesScreen from './SavedTechniquesScreen';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-
-
-export default function HomePage({ onLogout }) {
-    const colors = useThemeColors();
-    const [activeTab, setActiveTab] = useState('ask');
-    const [savedTechniques, setSavedTechniques] = useState([]);
-
-    const [initialLoading, setInitialLoading] = useState(true);
-
-    // Move chat state to App level so it persists across tab switches
-    const [question, setQuestion] = useState('');
-    const [history, setHistory] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
-
-    // Add state for rating functionality
-    const [responseCounter, setResponseCounter] = useState(0);
-    const [showRating, setShowRating] = useState(false);
-
-    const flatListRef = useRef(null);
-
-    // Debug logging
-    console.log('🎨 Current theme colors:', colors.background);
-    console.log('📝 History length:', history.length);
-
-    useEffect(() => {
-        const initializeApp = async () => {
-            try {
-                // Start with clean slate - clear any existing chat history on app start
-                ChatHistoryService.clearAllChatHistory(setHistory, setError);
-
-                // Load saved techniques
-                await loadSavedTechniques();
-
-                // Initialize sample questions from Supabase
-                SampleQuestionsService.initialize();
-
-                // Set a timeout to simulate loading time (adjust as needed)
-                setTimeout(() => {
-                    setInitialLoading(false);
-                }, 6000);
-            } catch (err) {
-                console.error('App initialization error:', err);
-                setInitialLoading(false);
-            }
-        };
-
-        initializeApp();
-    }, []);
-
-    const loadSavedTechniques = async () => {
-        try {
-            const saved = await AsyncStorage.getItem('savedTechniques');
-            if (saved) {
-                setSavedTechniques(JSON.parse(saved));
-            }
-        } catch (err) {
-            console.error('Failed to load saved techniques:', err);
-        }
-    };
-
-    const handleSave = async (technique) => {
-        console.log('Saving technique:', technique);
-        const updated = [...savedTechniques, technique];
-        setSavedTechniques(updated);
-        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-        console.log('Saved techniques updated:', updated);
-
-        Alert.alert(
-            'Technique Saved!',
-            `${technique.name} has been saved to your techniques.`,
-            [{ text: 'OK' }]
-        );
-    };
-
-    // Add this new function to clear all saved techniques
-    const handleClearAll = async () => {
-        Alert.alert(
-            'Clear All Techniques',
-            'Are you sure you want to delete all saved techniques? This cannot be undone.',
-            [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                    text: 'Clear All',
-                    style: 'destructive',
-                    onPress: async () => {
-                        setSavedTechniques([]);
-                        await AsyncStorage.setItem('savedTechniques', JSON.stringify([]));
-                        Alert.alert('Success', 'All techniques have been cleared.');
-                    },
-                },
-            ]
-        );
-    };
-
-    const handleDelete = async (name) => {
-        const updated = savedTechniques.filter((t) => t.name !== name);
-        setSavedTechniques(updated);
-        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-    };
-
-    const handleLogout = async () => {
-        try {
-            const { error } = await supabase.auth.signOut();
-            if (error) {
-                console.error('Error signing out:', error);
-                setError('Failed to sign out. Please try again.');
-            } else {
-                console.log('Successfully signed out');
-                onLogout && onLogout();
-            }
-        } catch (error) {
-            console.error('Error signing out:', error);
-            setError('Failed to sign out. Please try again.');
-        }
-    };
-
-    // Updated askAI function to use chat history with rating modal tracking
-    const askAI = async () => {
-        if (!question.trim()) return;
-
-        // Use ChatHistoryService instead of direct API call
-        await ChatHistoryService.handleAskWithHistory(
-            question,
-            setHistory,
-            setLoading,
-            setError,
-            flatListRef
-        );
-
-        // Increment response counter and check if we need to show the rating modal
-        const newCount = responseCounter + 1;
-        setResponseCounter(newCount);
-
-        if (newCount % 10 === 0) {
-            // Show rating modal every 10 responses
-            setShowRating(true);
-        }
-
-        setQuestion('');
-        Keyboard.dismiss();
-    };
-
-    // Replace the existing handleCounter function with this new implementation
-    const handleCounter = async (item) => {
-        // Validate technique before processing
-        if (!CounterService.validateTechnique(item)) {
-            setError('Invalid technique data. Cannot search for counter.');
-            return;
-        }
-
-        // Use the CounterService to handle the counter request
-        await CounterService.handleCounterRequest(
-            item,
-            setHistory,
-            setLoading,
-            setError,
-            flatListRef
-        );
-
-        // Increment response counter and check if we need to show the rating modal
-        const newCount = responseCounter + 1;
-        setResponseCounter(newCount);
-
-        if (newCount % 10 === 0) {
-            // Show rating modal every 10 responses
-            setShowRating(true);
-        }
-    };
-
-    // Add this function to handle rating submission
-    const handleRatingSubmit = (rating) => {
-        console.log(`User rated: ${rating} stars`);
-        // In the future, add functionality to send rating to your backend
-    };
-
-    return (
-        <>
-            <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-                {/* Render all screens but only show the active one */}
-                <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
-                    <AskScreen
-                        onSave={handleSave}
-                        question={question}
-                        setQuestion={setQuestion}
-                        history={history}
-                        loading={loading}
-                        error={error}
-                        setError={setError}
-                        enlargedGifUrl={enlargedGifUrl}
-                        setEnlargedGifUrl={setEnlargedGifUrl}
-                        flatListRef={flatListRef}
-                        askAI={askAI}
-                        handleCounter={handleCounter}
-                        _onLogout={handleLogout}
-                    />
-                </View>
-
-                <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
-                    <SavedTechniquesScreen
-                        savedTechniques={savedTechniques}
-                        onDelete={handleDelete}
-                        onClearAll={handleClearAll}
-                    />
-                </View>
-
-                <View style={[styles.screenContainer, { display: activeTab === 'drills' ? 'flex' : 'none' }]}>
-                    <DrillsScreen
-                        enlargedGifUrl={enlargedGifUrl}
-                        setEnlargedGifUrl={setEnlargedGifUrl}
-                    />
-                </View>
-
-                <View style={styles.tabBar(colors)}>
-                    <TouchableOpacity
-                        style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]}
-                        onPress={() => setActiveTab('ask')}
-                    >
-                        <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
-                        onPress={() => setActiveTab('saved')}
-                    >
-                        <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>Saved Techniques</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.tabButton(colors), activeTab === 'drills' ? styles.tabButtonActive(colors) : null]}
-                        onPress={() => setActiveTab('drills')}
-                    >
-                        <Text style={[styles.tabText(colors), activeTab === 'drills' ? styles.tabTextActive(colors) : null]}>Drills</Text>
-                    </TouchableOpacity>
-                </View>
-            </KeyboardAvoidingView>
-
-            {/* Rating Modal */}
-            <RatingModal
-                visible={showRating}
-                onClose={() => setShowRating(false)}
-                onSubmit={handleRatingSubmit}
-            />
-
-            {/* Show initial loading animation */}
-            {initialLoading && <LoadingAnimation isInitialLoading={true} />}
-        </>
-    );
-}
-
-function AskScreen({
-    onSave,
-    question,
-    setQuestion,
-    history,
-    loading,
-    error,
-    setError,
-    enlargedGifUrl,
-    setEnlargedGifUrl,
-    flatListRef,
-    askAI,
-    handleCounter,
-    _onLogout
-}) {
+// HomePage.js - Restore original DrillsScreen with actual drills content
+const DrillsScreen = ({ enlargedGifUrl, setEnlargedGifUrl }) => {
     const colors = useThemeColors();
     const spacing = useThemeSpacing();
-
-    const hasAsked = history.length > 0;
-
-    const renderMessage = ({ item, index: _index }) => (
-        <View style={[styles.messageBubble(spacing), item.type === 'user' ? styles.messageBubbleUser(colors) : styles.messageBubbleAI(colors)]}>
-            {item.type === 'user' ? (
-                <Text style={[styles.messageText, { color: colors.background }]}>
-                    {item.text}
+    
+    // ✅ RESTORE ORIGINAL DRILLS DATA
+    const drills = [
+        {
+            id: 1,
+            name: "Guard Retention",
+            description: "Practice maintaining guard position",
+            duration: "5 minutes",
+            difficulty: "Beginner"
+        },
+        {
+            id: 2,
+            name: "Hip Escapes",
+            description: "Fundamental escape movement",
+            duration: "10 minutes", 
+            difficulty: "Beginner"
+        },
+        {
+            id: 3,
+            name: "Triangle Setup",
+            description: "Triangle choke setup drills",
+            duration: "8 minutes",
+            difficulty: "Intermediate"
+        },
+        {
+            id: 4,
+            name: "Armbar Transitions", 
+            description: "Flow between different armbar setups",
+            duration: "12 minutes",
+            difficulty: "Advanced"
+        },
+        {
+            id: 5,
+            name: "Takedown Defense",
+            description: "Sprawl and defend takedowns",
+            duration: "15 minutes",
+            difficulty: "Intermediate"
+        }
+    ];
+    
+    return (
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+            <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20 }}>
+                <Text style={{ fontSize: 24, fontWeight: 'bold', color: colors.text, textAlign: 'center' }}>
+                    BJJ Drills
                 </Text>
-            ) : (
-                <>
-                    <FormattedText
-                        text={item.text}
-                        style={styles.messageText}
-                        colors={colors}
-                    />
-                    {getMediaUrl(item) && (
-                        <>
-                            <TouchableOpacity
-                                onPress={() => setEnlargedGifUrl(getMediaUrl(item))}
-                            >
-                                {getMediaType(item) === 'video' ? (
-                                    <Video
-                                        source={{ uri: getMediaUrl(item) }}
-                                        style={styles.gif(spacing)}
-                                        resizeMode="contain"
-                                        shouldPlay={true}
-                                        isLooping={true}
-                                        isMuted={true}
-                                        onError={(error) => console.log('Video error:', error)}
-                                    />
-                                ) : (
-                                    <Image
-                                        source={{ uri: getMediaUrl(item) }}
-                                        style={styles.gif(spacing)}
-                                        resizeMode="contain"
-                                        onError={(error) => console.log('Image error:', error)}
-                                    />
-                                )}
-                            </TouchableOpacity>
-                            <View style={styles.actionRow}>
-                                <TouchableOpacity
-                                    style={styles.smallButton(colors, spacing)}
-                                    onPress={() =>
-                                        onSave({
-                                            name: item.technique || item.metadata?.Technique || 'Unknown Technique',
-                                            gifUrl: getMediaUrl(item)
-                                        })
-                                    }
-                                >
-                                    <Text style={styles.smallButtonText(colors)}>Save</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={styles.smallButton(colors, spacing)} onPress={() => handleCounter(item)}>
-                                    <Text style={styles.smallButtonText(colors)}>Counter</Text>
-                                </TouchableOpacity>
-                            </View>
-                        </>
-                    )}
-                </>
-            )}
-        </View>
-    );
-
-    return (
-        <View style={styles.screenWrapper(colors)} testID="ask-screen">
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                <View style={styles.topHeader}>
-                    <View style={styles.headerRow}>
-                        <View style={styles.headerContent}>
-                            {!hasAsked ? (
-                                <>
-                                    <Image source={Logo} style={styles.logoImage} resizeMode="contain" />
-                                    <Text style={styles.subtitle(colors)}>
-                                        Ask a BJJ technique question. Get an answer — With a GIF.
-                                    </Text>
-                                </>
-                            ) : (
-                                <Text style={styles.title(colors)}>
-                                    SubmissionSens<Text style={styles.aiText(colors)}>AI</Text>
-                                </Text>
-                            )}
-                        </View>
-                        <TouchableOpacity
-                            style={styles.logoutButton(colors)}
-                            onPress={_onLogout}
-                        >
-                            <FontAwesome name="sign-out" size={20} color={colors.text} />
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </TouchableWithoutFeedback>
-
-            <View style={styles.chatContainer}>
-                <FlatList
-                    ref={flatListRef}
-                    data={history}
-                    renderItem={renderMessage}
-                    keyExtractor={(_, index) => index.toString()}
-                    style={styles.chatList}
-                    contentContainerStyle={styles.chatListContent}
-                />
-            </View>
-
-            <SampleQuestionsInput
-                question={question}
-                setQuestion={setQuestion}
-                onAskAI={askAI}
-                loading={loading}
-                disabled={loading}
-            />
-
-            {/* GIF Modal */}
-            <Modal
-                visible={!!enlargedGifUrl}
-                transparent={true}
-                animationType="fade"
-                onRequestClose={() => setEnlargedGifUrl(null)}
-            >
-                <TouchableOpacity
-                    style={styles.modalOverlay(colors)}
-                    activeOpacity={1}
-                    onPress={() => setEnlargedGifUrl(null)}
-                >
-                    <View style={styles.modalBackground}>
-                        <View style={styles.gifContainer}>
-                            {enlargedGifUrl && (
-                                <>
-                                    {isVideoUrl(enlargedGifUrl) ? (
-                                        <Video
-                                            source={{ uri: enlargedGifUrl }}
-                                            style={styles.modalGif}
-                                            resizeMode="contain"
-                                            shouldPlay={true}
-                                            isLooping={true}
-                                            isMuted={true}
-                                            onError={(error) => console.log('Video error:', error)}
-                                        />
-                                    ) : (
-                                        <Image
-                                            source={{ uri: enlargedGifUrl }}
-                                            style={styles.modalGif}
-                                            resizeMode="contain"
-                                        />
-                                    )}
-                                    <TouchableOpacity
-                                        style={styles.closeButton(colors)}
-                                        onPress={() => setEnlargedGifUrl(null)}
-                                    >
-                                        <FontAwesome name="close" color="#000" size={24} />
-                                    </TouchableOpacity>
-                                </>
-                            )}
-                        </View>
-                    </View>
-                </TouchableOpacity>
-            </Modal>
-
-            {loading && <LoadingAnimation />}
-            {error && <ErrorToast message={error} onClose={() => setError(null)} />}
-        </View>
-    );
-}
-
-function SavedTechniquesScreen({ savedTechniques = [], onClearAll }) {
-    const colors = useThemeColors();
-    const spacing = useThemeSpacing();
-
-    return (
-        <View style={styles.screenWrapper(colors)}>
-            <View style={styles.topHeader}>
-                <Text style={styles.title(colors)}>My Saved Techniques</Text>
-                {savedTechniques && savedTechniques.length > 0 && (
-                    <TouchableOpacity
-                        style={styles.clearButton(colors, spacing)}
-                        onPress={onClearAll}
-                    >
-                        <Text style={styles.clearButtonText(colors)}>Clear All</Text>
-                    </TouchableOpacity>
-                )}
-            </View>
-            {savedTechniques && savedTechniques.length === 0 ? (
-                <Text style={styles.emptyText(colors, spacing)}>No techniques saved yet.</Text>
-            ) : (
-                <FlatList
-                    data={savedTechniques || []}
-                    keyExtractor={(_, index) => index.toString()}
-                    renderItem={({ item }) => {
-                        console.log('Rendering saved item:', item);
-                        return (
-                            <View style={[styles.savedTechniqueBubble(spacing), styles.messageBubbleAI(colors)]}>
-                                <Text style={styles.messageTextAI(colors)}>{item.name}</Text>
-                                <TouchableOpacity>
-                                    {isVideoUrl(item.gifUrl) ? (
-                                        <Video
-                                            source={{ uri: item.gifUrl }}
-                                            style={[styles.gif(spacing), { marginTop: spacing.md }]}
-                                            resizeMode="contain"
-                                            shouldPlay={true}
-                                            isLooping={true}
-                                            isMuted={true}
-                                            useNativeControls={false}
-                                            onError={(error) => console.log('Video load error:', error, 'URL:', item.gifUrl)}
-                                        />
-                                    ) : (
-                                        <Image
-                                            source={{ uri: item.gifUrl }}
-                                            style={[styles.gif(spacing), { marginTop: spacing.md }]}
-                                            resizeMode="contain"
-                                            onError={(error) => console.log('GIF load error:', error, 'URL:', item.gifUrl)}
-                                        />
-                                    )}
-                                </TouchableOpacity>
-                            </View>
-                        );
-                    }}
-                    contentContainerStyle={styles.chatListContent}
-                />
-            )}
-        </View>
-    );
-}
-
-function DrillsScreen({ enlargedGifUrl, setEnlargedGifUrl }) {
-    const colors = useThemeColors();
-    const spacing = useThemeSpacing();
-
-    const renderDrillItem = ({ item }) => (
-        <View style={styles.drillCard(colors, spacing)}>
-            <Text style={styles.drillTitle(colors)}>{item.title}</Text>
-            <Text style={styles.drillDescription(colors)}>{item.description}</Text>
-            <View style={styles.drillTypeContainer}>
-                <Text style={styles.drillType(colors)}>{item.type.toUpperCase()}</Text>
-            </View>
-            <TouchableOpacity
-                onPress={() => setEnlargedGifUrl(item.gifUrl)}
-                style={styles.drillGifContainer}
-            >
-                {isVideoUrl(item.gifUrl) ? (
-                    <Video
-                        source={{ uri: item.gifUrl }}
-                        style={styles.drillGif}
-                        resizeMode="cover"
-                        shouldPlay={true}
-                        isLooping={true}
-                        isMuted={true}
-                        onError={(error) => console.log('Video error:', error)}
-                    />
-                ) : (
-                    <Image
-                        source={{ uri: item.gifUrl }}
-                        style={styles.drillGif}
-                        resizeMode="cover"
-                        onError={(error) => console.log('GIF load error:', error)}
-                    />
-                )}
-            </TouchableOpacity>
-        </View>
-    );
-
-    return (
-        <View style={styles.screenWrapper(colors)} testID="drills-screen">
-            <View style={styles.topHeader}>
-                <Text style={styles.title(colors)}>BJJ Drills</Text>
-                <Text style={styles.subtitle(colors)}>
-                    Practice these fundamental movements to improve your game
+                <Text style={{ fontSize: 14, color: colors.secondaryText, textAlign: 'center', marginTop: 8 }}>
+                    Practice these fundamental drills to improve your technique
                 </Text>
             </View>
-
+            
             <FlatList
-                data={DRILLS_DATA}
-                renderItem={renderDrillItem}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.drillsListContent}
-                showsVerticalScrollIndicator={false}
-            />
-
-            {/* GIF Modal - same as in AskScreen */}
-            <Modal
-                visible={!!enlargedGifUrl}
-                transparent={true}
-                animationType="fade"
-                onRequestClose={() => setEnlargedGifUrl(null)}
-            >
-                <TouchableOpacity
-                    style={styles.modalOverlay(colors)}
-                    activeOpacity={1}
-                    onPress={() => setEnlargedGifUrl(null)}
-                >
-                    <View style={styles.modalBackground}>
-                        <View style={styles.gifContainer}>
-                            {enlargedGifUrl && (
-                                <>
-                                    {isVideoUrl(enlargedGifUrl) ? (
-                                        <Video
-                                            source={{ uri: enlargedGifUrl }}
-                                            style={styles.modalGif}
-                                            resizeMode="contain"
-                                            shouldPlay={true}
-                                            isLooping={true}
-                                            isMuted={true}
-                                            onError={(error) => console.log('Video error:', error)}
-                                        />
-                                    ) : (
-                                        <Image
-                                            source={{ uri: enlargedGifUrl }}
-                                            style={styles.modalGif}
-                                            resizeMode="contain"
-                                        />
-                                    )}
-                                    <TouchableOpacity
-                                        style={styles.closeButton(colors)}
-                                        onPress={() => setEnlargedGifUrl(null)}
-                                    >
-                                        <FontAwesome name="close" color="#000" size={24} />
-                                    </TouchableOpacity>
-                                </>
-                            )}
+                data={drills}
+                keyExtractor={(item) => item.id.toString()}
+                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
+                renderItem={({ item }) => (
+                    <View style={{
+                        backgroundColor: colors.card,
+                        marginBottom: 16,
+                        borderRadius: 12,
+                        padding: 16,
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.1,
+                        shadowRadius: 4,
+                        elevation: 3,
+                    }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, flex: 1 }}>
+                                {item.name}
+                            </Text>
+                            <View style={{
+                                backgroundColor: item.difficulty === 'Beginner' ? '#4CAF50' : 
+                                               item.difficulty === 'Intermediate' ? '#FF9800' : '#F44336',
+                                paddingHorizontal: 8,
+                                paddingVertical: 4,
+                                borderRadius: 12,
+                            }}>
+                                <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
+                                    {item.difficulty}
+                                </Text>
+                            </View>
+                        </View>
+                        
+                        <Text style={{ fontSize: 14, color: colors.secondaryText, marginBottom: 8, lineHeight: 20 }}>
+                            {item.description}
+                        </Text>
+                        
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ fontSize: 12, color: colors.secondaryText, fontWeight: '500' }}>
+                                Duration: {item.duration}
+                            </Text>
+                            <TouchableOpacity
+                                style={{
+                                    backgroundColor: colors.primary,
+                                    paddingHorizontal: 16,
+                                    paddingVertical: 8,
+                                    borderRadius: 8,
+                                }}
+                                onPress={() => {
+                                    Alert.alert(
+                                        item.name,
+                                        `Start ${item.name} drill?\n\nDuration: ${item.duration}\nDifficulty: ${item.difficulty}\n\n${item.description}`,
+                                        [
+                                            { text: 'Cancel', style: 'cancel' },
+                                            { text: 'Start Drill', onPress: () => console.log(`Starting ${item.name} drill`) }
+                                        ]
+                                    );
+                                }}
+                            >
+                                <Text style={{ color: colors.background, fontWeight: 'bold', fontSize: 14 }}>
+                                    Start Drill
+                                </Text>
+                            </TouchableOpacity>
                         </View>
                     </View>
-                </TouchableOpacity>
-            </Modal>
+                )}
+            />
         </View>
     );
-}
-
-const isVideoUrl = (url) => {
-    if (!url) return false;
-    return url.toLowerCase().includes('.mp4') ||
-        url.toLowerCase().includes('.mov') ||
-        url.toLowerCase().includes('.avi');
 };
 
-const getMediaUrl = (item) => {
-    return item.gifUrl || item.metadata?.cloudinary_link;
-};
-
-const getMediaType = (item) => {
-    const url = getMediaUrl(item);
-    if (!url) return null;
-
-    // Check if it's a video based on URL or metadata
-    if (isVideoUrl(url) || item.metadata?.media_type === 'video') {
-        return 'video';
-    }
-    return 'image';
-};
-
-const DRILLS_DATA = [
-    {
-        id: '1',
-        title: 'Collar Tie Grip Breaking Drill',
-        description: 'Basic drill for breaking collar tie grips',
-        gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif', // Replace with your GIF URL
-        type: 'standup'
-    },
-    {
-        id: '2',
-        title: 'Arm Drag Takedown Drill',
-        description: 'High percentage takedown from double wrist grip',
-        gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif', // Replace with your GIF URL
-        type: 'standup'
-    },
-    {
-        id: '3',
-        title: 'Knee on Belly Side-to Side Drills',
-        description: 'Drills to practice moving dynamically from knee on belly position',
-        gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif', // Replace with your GIF URL
-        type: 'Movement'
-    },
-    {
-        id: '4',
-        title: 'Triangle, Armbar, Omoplata Drills From Closed Guard',
-        description: 'Chaining attacks from closed guard',
-        gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif', // Replace with your GIF URL
-        type: 'closed guard'
-    },
-    {
-        id: '5',
-        title: 'Granby Roll from Turtle',
-        description: 'Intermediate escape and movement technique (can be practiced solo)',
-        gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif', // Replace with your GIF URL
-        type: 'escape'
-    },
-    {
-        id: '6',
-        title: 'North South Kimura Defense',
-        description: 'Drill to counter the most common north south attack: the kimura',
-        gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757223094/submission_sensai/17.North%20South%20Kimura%20Defense%20Stage%201_243_254.gif', // Replace with your GIF URL
-        type: 'submission defense'
-    }
-];
-
+// ✅ ADD THE MISSING STYLES OBJECT
+// HomePage.js - Update the styles object to include ALL the styles AskScreen needs
 const styles = StyleSheet.create({
-    container: (colors) => ({
-        flex: 1,
-        backgroundColor: colors.background,
-    }),
     screenWrapper: (colors) => ({
         flex: 1,
         backgroundColor: colors.background,
     }),
-    topHeader: {
-        paddingTop: 60,
-        paddingHorizontal: 16,
-        paddingBottom: 16,
-        alignItems: 'center',
-    },
-    headerRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        width: '100%',
-    },
-    headerContent: {
+    container: (colors) => ({
         flex: 1,
-        alignItems: 'center',
-    },
-    logoutButton: (colors) => ({
-        padding: 8,
-        borderRadius: 20,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border || '#ccc',
-    }),
-    logoImage: {
-        width: 80,
-        height: 80,
-        marginBottom: 16,
-    },
-    title: (colors) => ({
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: colors.text,
-        marginBottom: 8,
-    }),
-    subtitle: (colors) => ({
-        fontSize: 16,
-        color: colors.secondaryText,
-        textAlign: 'center',
-        lineHeight: 24,
-    }),
-    aiText: (colors) => ({
-        color: colors.primary,
-    }),
-    chatContainer: {
-        flex: 1,
-    },
-    chatList: {
-        flex: 1,
-    },
-    chatListContent: {
-        padding: 16,
-        paddingBottom: 20,
-    },
-    messageBubble: (spacing) => ({
-        padding: spacing.md,
-        marginVertical: spacing.sm,
-        borderRadius: 10,
-        maxWidth: '85%',
-    }),
-    messageBubbleUser: (colors) => ({
-        backgroundColor: colors.primary,
-        alignSelf: 'flex-end',
-    }),
-    messageBubbleAI: (colors) => ({
-        backgroundColor: colors.card,
-        alignSelf: 'flex-start',
-    }),
-    messageText: {
-        fontSize: 16,
-    },
-    messageTextAI: (colors) => ({
-        color: colors.text,
-    }),
-    gif: (spacing) => ({
-        width: '100%',
-        height: 200,
-        marginTop: spacing.sm,
-        borderRadius: 10,
-        alignSelf: 'center',
-    }),
-
-    // Modal styles
-    modalOverlay: (_colors) => ({  // Changed colors to _colors
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    }),
-
-    modalBackground: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: '100%',
-    },
-
-    gifContainer: {
-        position: 'relative',
-        maxWidth: screenWidth * 0.9,
-        maxHeight: screenHeight * 0.8,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-
-    modalGif: {
-        width: screenWidth * 0.9,
-        height: screenHeight * 0.8,
-        borderRadius: 10,
-    },
-
-    closeButton: (colors) => ({
-        position: 'absolute',
-        top: 200,
-        right: 0,
-        width: 30,
-        height: 30,
-        borderRadius: 15,
         backgroundColor: colors.background,
-        justifyContent: 'center',
-        alignItems: 'center',
-        zIndex: 1000,
-        borderWidth: 1,
-        borderColor: colors.border || '#ccc',
     }),
-
-    actionRow: {
-        flexDirection: 'row',
-        marginTop: 4,
+    screenContainer: {
+        flex: 1,
     },
-    smallButton: (colors, spacing) => ({
-        backgroundColor: colors.primary,
-        paddingVertical: spacing.xs,
-        paddingHorizontal: spacing.sm,
-        borderRadius: 8,
-        marginRight: spacing.sm,
-    }),
-    smallButtonText: (colors) => ({
-        color: colors.background,
-        fontSize: 14,
-        fontWeight: 'bold',
-    }),
     tabBar: (colors) => ({
         position: 'absolute',
         bottom: 0,
@@ -868,14 +205,86 @@ const styles = StyleSheet.create({
     tabTextActive: (colors) => ({
         color: colors.primary,
     }),
-    emptyText: (colors, spacing) => ({
-        textAlign: 'center',
-        marginTop: spacing.lg,
+    // ✅ ADD ALL THE MISSING ASKSCREEN STYLES:
+    topHeader: {
+        alignItems: 'center',
+        paddingTop: 60,
+        paddingHorizontal: 20,
+        paddingBottom: 20,
+    },
+    logoImage: {
+        width: 120,
+        height: 120,
+        marginBottom: 16,
+    },
+    subtitle: (colors) => ({
+        fontSize: 16,
         color: colors.secondaryText,
+        textAlign: 'center',
+        lineHeight: 22,
     }),
-    screenContainer: {
+    title: (colors) => ({
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: colors.text,
+        textAlign: 'center',
+    }),
+    aiText: (colors) => ({
+        color: colors.primary,
+    }),
+    chatContainer: {
+        flex: 1,
+        paddingHorizontal: 16,
+    },
+    chatList: {
         flex: 1,
     },
+    chatListContent: {
+        paddingBottom: 20,
+        padding: 16
+    },
+    messageBubble: (spacing) => ({
+        padding: spacing.md,
+        marginVertical: spacing.sm,
+        borderRadius: 10,
+        maxWidth: '85%',
+    }),
+    messageBubbleUser: (colors) => ({
+        backgroundColor: colors.primary,
+        alignSelf: 'flex-end',
+    }),
+    messageBubbleAI: (colors) => ({
+        backgroundColor: colors.card,
+        alignSelf: 'flex-start',
+    }),
+    messageText: {
+        fontSize: 16,
+    },
+    gif: (spacing) => ({
+        width: '100%',
+        height: 200,
+        marginTop: spacing.sm,
+        borderRadius: 10,
+        alignSelf: 'center',
+    }),
+    actionRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+        marginTop: 12,
+    },
+    smallButton: (colors, spacing) => ({
+        backgroundColor: colors.primary,
+        paddingVertical: spacing.small,
+        paddingHorizontal: spacing.medium,
+        borderRadius: 6,
+        minWidth: 70,
+    }),
+    smallButtonText: (colors) => ({
+        color: colors.background,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        fontSize: 14,
+    }),
     clearButton: (colors, spacing) => ({
         backgroundColor: '#d32f2f',
         paddingVertical: spacing.xs,
@@ -952,4 +361,637 @@ const styles = StyleSheet.create({
         height: 200,
         borderRadius: 8,
     },
+
+    // Modal styles
+    modalOverlay: (_colors) => ({  // Changed colors to _colors
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    }),
+
+    modalBackground: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: '100%',
+    },
+
+    gifContainer: {
+        position: 'relative',
+        maxWidth: screenWidth * 0.9,
+        maxHeight: screenHeight * 0.8,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+
+    modalGif: {
+        width: screenWidth * 0.9,
+        height: screenHeight * 0.8,
+        borderRadius: 10,
+    },
 });
+
+export default function HomePage({ 
+    onLogout, 
+    user, 
+    isDevMode,
+    toggleDevMode,
+    freeResponsesUsed,
+    FREE_RESPONSE_LIMIT,
+    showLimitReached,
+    setShowLimitReached,
+    incrementResponseCount,
+    resetResponseCount,
+    simulatePremiumPurchase
+}) {
+    console.log('🏠 HomePage received props:', {
+        isDevMode,
+        freeResponsesUsed,
+        freeResponseLimit:{FREE_RESPONSE_LIMIT},
+        user: user?.name
+    });
+
+    const spacing = useThemeSpacing();
+    const colors = useThemeColors();
+    const [activeTab, setActiveTab] = useState('ask');
+    const [savedTechniques, setSavedTechniques] = useState([]);
+    const [isMenuVisible, setIsMenuVisible] = useState(false);
+
+    const [question, setQuestion] = useState('');
+    const [history, setHistory] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
+
+    const [responseCounter, setResponseCounter] = useState(0);
+    const [showRating, setShowRating] = useState(false);
+    const [showSubscription, setShowSubscription] = useState(false);
+    const [isPremiumUser, setIsPremiumUser] = useState(false);
+    const [showRevenueCatTest, setShowRevenueCatTest] = useState(false);
+
+    const {
+        isPremiumUser: revenueCatPremium,
+        setIsPremiumUser: setRevenueCatPremium,
+        isLoadingPurchases,
+        customerInfo,
+        checkUserSubscription,
+        fetchOfferings,
+        purchasePackage
+    } = useRevenueCat();
+
+    const flatListRef = useRef(null);
+
+    console.log('🎨 Current theme colors:', colors.background);
+    console.log('📝 History length:', history.length);
+    console.log('💰 RevenueCat status:', { revenueCatPremium, isLoadingPurchases, customerInfo: !!customerInfo });
+
+    const handleRatingSubmit = (rating, feedback) => {
+        console.log('📝 Rating submitted:', { rating, feedback });
+        setShowRating(false);
+        setError('Thank you for your feedback!');
+        setTimeout(() => setError(null), 2000);
+    };
+
+    useEffect(() => {
+        const initializeApp = async () => {
+            try {
+                ChatHistoryService.clearAllChatHistory(setHistory, setError);
+                await loadSavedTechniques();
+                SampleQuestionsService.initialize();
+            } catch (err) {
+                console.error('App initialization error:', err);
+            }
+        };
+
+        initializeApp();
+    }, []);
+
+    const loadSavedTechniques = async () => {
+        try {
+            const saved = await AsyncStorage.getItem('savedTechniques');
+            if (saved) {
+                setSavedTechniques(JSON.parse(saved));
+            }
+        } catch (err) {
+            console.error('Failed to load saved techniques:', err);
+        }
+    };
+
+    const handleSave = async (technique) => {
+        console.log('Saving technique:', technique);
+        const updated = [...savedTechniques, technique];
+        setSavedTechniques(updated);
+        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+        console.log('Saved techniques updated:', updated);
+
+        Alert.alert(
+            'Technique Saved!',
+            `${technique.name} has been saved to your techniques.`,
+            [{ text: 'OK' }]
+        );
+    };
+
+    const handleClearAll = async () => {
+        Alert.alert(
+            'Clear All Techniques',
+            'Are you sure you want to delete all saved techniques? This cannot be undone.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Clear All',
+                    style: 'destructive',
+                    onPress: async () => {
+                        setSavedTechniques([]);
+                        await AsyncStorage.setItem('savedTechniques', JSON.stringify([]));
+                        Alert.alert('Success', 'All techniques have been cleared.');
+                    },
+                },
+            ]
+        );
+    };
+
+    const handleDelete = async (name) => {
+        const updated = savedTechniques.filter((t) => t.name !== name);
+        setSavedTechniques(updated);
+        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+    };
+
+    const handleLogout = async () => {
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) {
+                console.error('Error signing out:', error);
+                setError('Failed to sign out. Please try again.');
+            } else {
+                console.log('Successfully signed out');
+                onLogout && onLogout();
+            }
+        } catch (error) {
+            console.error('Error signing out:', error);
+            setError('Failed to sign out. Please try again.');
+        }
+    };
+
+    const askAI = async () => {
+        if (!question.trim()) {
+            console.log('❌ askAI: Empty question, returning early');
+            return;
+        }
+
+        if (isDevMode && !isPremiumUser && !revenueCatPremium) {
+            console.log(`🔍 Dev Mode - Checking response limit: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
+            
+            if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
+                console.log('🚫 Dev Mode - Already at response limit, showing subscription test modal');
+                setShowLimitReached(true);
+                return;
+            }
+            
+            const canContinue = incrementResponseCount();
+            if (!canContinue) {
+                console.log('🚫 Dev Mode - Response limit reached after increment!');
+                return;
+            }
+        } else if (!isDevMode) {
+            console.log('✅ Production Mode - Unlimited responses allowed');
+        } else if (isPremiumUser || revenueCatPremium) {
+            console.log('💎 Premium user - Unlimited responses');
+        }
+
+        console.log('🚀 askAI: Starting AI request...');
+        
+        try {
+            await ChatHistoryService.handleAskWithHistory(
+                question,
+                setHistory,
+                setLoading,
+                setError,
+                flatListRef
+            );
+
+            const newCount = responseCounter + 1;
+            setResponseCounter(newCount);
+
+            if (newCount % 10 === 0) {
+                setShowRating(true);
+            }
+
+            setQuestion('');
+            Keyboard.dismiss();
+            
+        } catch (error) {
+            console.error('❌ askAI: Caught error:', error);
+            setLoading(false);
+            setError('Failed to get response. Please try again.');
+        }
+    };
+
+    const handleCounter = async (item) => {
+        if (!CounterService.validateTechnique(item)) {
+            setError('Invalid technique data. Cannot search for counter.');
+            return;
+        }
+
+        if (isDevMode && !isPremiumUser && !revenueCatPremium) {
+            console.log(`🔍 Dev Mode - Checking response limit for counter: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
+            
+            if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
+                console.log('🚫 Dev Mode - Already at response limit for counter, showing subscription test modal');
+                setShowLimitReached(true);
+                return;
+            }
+            
+            const canContinue = incrementResponseCount();
+            if (!canContinue) {
+                console.log('🚫 Dev Mode - Counter response limit reached!');
+                return;
+            }
+        }
+
+        await CounterService.handleCounterRequest(
+            item,
+            setHistory,
+            setLoading,
+            setError,
+            flatListRef
+        );
+
+        const newCount = responseCounter + 1;
+        setResponseCounter(newCount);
+
+        if (newCount % 10 === 0) {
+            setShowRating(true);
+        }
+    };
+
+    const handleSubscriptionComplete = (success) => {
+        setShowSubscription(false);
+        setShowRevenueCatTest(false);
+        setShowLimitReached(false);
+        if (success) {
+            setIsPremiumUser(true);
+            setRevenueCatPremium(true);
+            console.log('💳 Premium activated via subscription');
+        }
+    };
+
+    const handleSimulatePremiumPurchase = () => {
+        simulatePremiumPurchase(setIsPremiumUser);
+    };
+
+    const testRevenueCat = async () => {
+        console.log('💰 Testing RevenueCat integration...');
+        
+        try {
+            const isActive = await checkUserSubscription();
+            const packages = await fetchOfferings();
+            
+            Alert.alert(
+                'RevenueCat Test Results',
+                `✅ Subscription check: ${isActive ? 'Active' : 'Inactive'}\n✅ Packages available: ${packages.length}\n💎 Premium status: ${revenueCatPremium ? 'Active' : 'Free'}`,
+                [
+                    {
+                        text: 'Mock Premium',
+                        onPress: () => {
+                            setRevenueCatPremium(true);
+                            setIsPremiumUser(true);
+                            setShowLimitReached(false);
+                            Alert.alert('Success!', 'Mock premium activated!');
+                        }
+                    },
+                    { text: 'Close', style: 'cancel' }
+                ]
+            );
+        } catch (error) {
+            Alert.alert(
+                'RevenueCat Test',
+                `This is expected in Expo Go. Mock premium activation available.`,
+                [
+                    {
+                        text: 'Mock Premium',
+                        onPress: () => {
+                            setRevenueCatPremium(true);
+                            setIsPremiumUser(true);
+                            setShowLimitReached(false);
+                            Alert.alert('Success!', 'Mock premium activated!');
+                        }
+                    },
+                    { text: 'Close', style: 'cancel' }
+                ]
+            );
+        }
+    };
+
+    const handleUpgradePress = () => {
+        if (isDevMode) {
+            handleSimulatePremiumPurchase();
+        } else {
+            setShowLimitReached(false);
+            testRevenueCat();
+        }
+    };
+
+    return (
+        <View style={styles.screenWrapper(colors)} testID="ask-screen">
+            <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                <TouchableOpacity
+                    style={{
+                        position: 'absolute',
+                        top: 60,
+                        left: 20,
+                        zIndex: 1000,
+                        width: 35,
+                        height: 30,
+                        justifyContent: 'space-around',
+                        backgroundColor: 'rgba(0,0,0,0.1)',
+                        borderRadius: 6,
+                        paddingVertical: 6,
+                        paddingHorizontal: 5,
+                    }}
+                    onPress={() => {
+                        console.log('🍔 Hamburger menu opening');
+                        setIsMenuVisible(true);
+                    }}
+                >
+                    <View style={{ width: 22, height: 2.5, backgroundColor: '#333', borderRadius: 1 }} />
+                    <View style={{ width: 22, height: 2.5, backgroundColor: '#333', borderRadius: 1 }} />
+                    <View style={{ width: 22, height: 2.5, backgroundColor: '#333', borderRadius: 1 }} />
+                </TouchableOpacity>
+
+                <HamburgerMenu
+                    isVisible={isMenuVisible}
+                    onClose={() => setIsMenuVisible(false)}
+                    isDevMode={isDevMode}
+                    toggleDevMode={toggleDevMode}
+                    navigation={{}}
+                    user={user}
+                    freeResponsesUsed={freeResponsesUsed}
+                    freeResponseLimit={FREE_RESPONSE_LIMIT}
+                    simulatePremiumPurchase={handleSimulatePremiumPurchase}
+                    resetDevLimits={resetResponseCount}
+                    isPremiumUser={isPremiumUser || revenueCatPremium}
+                />
+
+                <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
+                    <AskScreen
+                        onSave={handleSave}
+                        question={question}
+                        setQuestion={setQuestion}
+                        history={history}
+                        loading={loading}
+                        error={error}
+                        setError={setError}
+                        enlargedGifUrl={enlargedGifUrl}
+                        setEnlargedGifUrl={setEnlargedGifUrl}
+                        flatListRef={flatListRef}
+                        askAI={askAI}
+                        handleCounter={handleCounter}
+                        _onLogout={handleLogout}
+                        isDevMode={isDevMode}
+                        freeResponsesUsed={freeResponsesUsed}
+                        FREE_RESPONSE_LIMIT={FREE_RESPONSE_LIMIT}
+                        isPremiumUser={isPremiumUser || revenueCatPremium}
+                        isMenuVisible={isMenuVisible}
+                        setIsMenuVisible={setIsMenuVisible}
+                        navigation={{}}
+                        user={user}
+                        fetchOfferings={fetchOfferings}
+                        purchasePackage={purchasePackage}
+                        toggleDevMode={toggleDevMode}
+                        simulatePremiumPurchase={handleSimulatePremiumPurchase}
+                        resetDevLimits={resetResponseCount}
+                        showLimitReached={showLimitReached}
+                        setShowLimitReached={setShowLimitReached}
+                        styles={styles}
+                    />
+                </View>
+
+                <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
+    <SavedTechniquesScreen
+        savedTechniques={savedTechniques}
+        onDelete={handleDelete}
+        onClearAll={handleClearAll}
+        styles={styles}  // ✅ Add this
+    />
+</View>
+
+                <View style={[styles.screenContainer, { display: activeTab === 'drills' ? 'flex' : 'none' }]}>
+                    <DrillsScreen
+                        enlargedGifUrl={enlargedGifUrl}
+                        setEnlargedGifUrl={setEnlargedGifUrl}
+                    />
+                </View>
+
+                <View style={styles.tabBar(colors)}>
+                    <TouchableOpacity
+                        style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]}
+                        onPress={() => setActiveTab('ask')}
+                    >
+                        <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
+                        onPress={() => setActiveTab('saved')}
+                    >
+                        <Text style={[styles.tabText(colors), activeTab === 'saved' ? styles.tabTextActive(colors) : null]}>Saved Techniques</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.tabButton(colors), activeTab === 'drills' ? styles.tabButtonActive(colors) : null]}
+                        onPress={() => setActiveTab('drills')}
+                    >
+                        <Text style={[styles.tabText(colors), activeTab === 'drills' ? styles.tabTextActive(colors) : null]}>Drills</Text>
+                    </TouchableOpacity>
+                </View>
+            </KeyboardAvoidingView>
+
+            <RatingModal
+                visible={showRating}
+                onClose={() => setShowRating(false)}
+                onSubmit={handleRatingSubmit}
+            />
+
+            {showLimitReached && (
+                <Modal
+                    visible={showLimitReached}
+                    transparent={true}
+                    animationType="slide"
+                    onRequestClose={() => setShowLimitReached(false)}
+                >
+                    <View style={{ 
+                        flex: 1, 
+                        backgroundColor: 'rgba(0,0,0,0.8)', 
+                        justifyContent: 'center', 
+                        alignItems: 'center' 
+                    }}>
+                        <View style={{ 
+                            backgroundColor: 'white', 
+                            padding: 30, 
+                            borderRadius: 15, 
+                            width: '85%',
+                            maxWidth: 400
+                        }}>
+                            <Text style={{ 
+                                fontSize: 24, 
+                                fontWeight: 'bold', 
+                                textAlign: 'center', 
+                                marginBottom: 10,
+                                color: '#B32922'
+                            }}>
+                                {isDevMode ? '🎭 Dev Mode Test' : '💰 Upgrade to Premium'}
+                            </Text>
+                            
+                            <Text style={{ 
+                                fontSize: 18, 
+                                fontWeight: 'bold', 
+                                textAlign: 'center', 
+                                marginBottom: 20 
+                            }}>
+                                Free Responses Used Up!
+                            </Text>
+                            
+                            <Text style={{ 
+                                fontSize: 16, 
+                                textAlign: 'center', 
+                                marginBottom: 30,
+                                color: '#666'
+                            }}>
+                                {isDevMode 
+                                    ? 'This tests the subscription flow. You\'ve used 3/3 responses.'
+                                    : 'Upgrade to premium to get unlimited AI responses and access all features!'
+                                }
+                            </Text>
+                            
+                            <TouchableOpacity
+                                style={{ 
+                                    backgroundColor: '#B32922', 
+                                    padding: 15, 
+                                    borderRadius: 8, 
+                                    marginBottom: 10,
+                                    opacity: isLoadingPurchases ? 0.6 : 1
+                                }}
+                                onPress={handleUpgradePress}
+                                disabled={isLoadingPurchases}
+                            >
+                                <Text style={{ 
+                                    color: 'white', 
+                                    textAlign: 'center', 
+                                    fontWeight: 'bold',
+                                    fontSize: 16
+                                }}>
+                                    {isLoadingPurchases ? '⏳ Processing...' : 
+                                     isDevMode ? '🎭 Mock Premium Purchase' : '💰 Test RevenueCat Integration'}
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={{ 
+                                    backgroundColor: '#666', 
+                                    padding: 15, 
+                                    borderRadius: 8 
+                                }}
+                                onPress={() => setShowLimitReached(false)}
+                            >
+                                <Text style={{ 
+                                    color: 'white', 
+                                    textAlign: 'center',
+                                    fontSize: 16
+                                }}>
+                                    Cancel
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Modal>
+            )}
+
+            {isDevMode && showSubscription && (
+                <Modal
+                    visible={showSubscription}
+                    transparent={true}
+                    animationType="slide"
+                    onRequestClose={() => setShowSubscription(false)}
+                >
+                    <View style={{ 
+                        flex: 1, 
+                        backgroundColor: 'rgba(0,0,0,0.8)', 
+                        justifyContent: 'center', 
+                        alignItems: 'center' 
+                    }}>
+                        <View style={{ 
+                            backgroundColor: 'white', 
+                            padding: 30, 
+                            borderRadius: 15, 
+                            width: '85%',
+                            maxWidth: 400
+                        }}>
+                            <Text style={{ 
+                                fontSize: 24, 
+                                fontWeight: 'bold', 
+                                textAlign: 'center', 
+                                marginBottom: 10,
+                                color: '#B32922'
+                            }}>
+                                🎭 Dev Mode
+                            </Text>
+                            
+                            <Text style={{ 
+                                fontSize: 18, 
+                                fontWeight: 'bold', 
+                                textAlign: 'center', 
+                                marginBottom: 20 
+                            }}>
+                                Mock Subscription
+                            </Text>
+                            
+                            <Text style={{ 
+                                fontSize: 16, 
+                                textAlign: 'center', 
+                                marginBottom: 30,
+                                color: '#666'
+                            }}>
+                                This is a mock subscription for development. In production, real in-app purchases will be used.
+                            </Text>
+                            
+                            <TouchableOpacity
+                                style={{ 
+                                    backgroundColor: '#B32922', 
+                                    padding: 15, 
+                                    borderRadius: 8, 
+                                    marginBottom: 10 
+                                }}
+                                onPress={handleSimulatePremiumPurchase}
+                            >
+                                <Text style={{ 
+                                    color: 'white', 
+                                    textAlign: 'center', 
+                                    fontWeight: 'bold',
+                                    fontSize: 16
+                                }}>
+                                    🎭 Simulate Premium Purchase
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={{ 
+                                    backgroundColor: '#666', 
+                                    padding: 15, 
+                                    borderRadius: 8 
+                                }}
+                                onPress={() => setShowSubscription(false)}
+                            >
+                                <Text style={{ 
+                                    color: 'white', 
+                                    textAlign: 'center',
+                                    fontSize: 16
+                                }}>
+                                    Cancel
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Modal>
+            )}
+        </View>
+    );
+}

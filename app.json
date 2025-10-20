@@ -4,56 +4,18 @@
     "slug": "subsensai-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo.png",
-    "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/images/logo.png",
-      "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "platforms": ["ios", "android", "web"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.sensai.submission",
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "NSAppTransportSecurity": {
-          "NSAllowsArbitraryLoads": true
-        }
-      },
-      "usesAppleSignIn": true
+      "bundleIdentifier": "com.sensai.submission"
     },
     "android": {
-      "package": "com.sensai.submission",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true,
-      "usesCleartextTraffic": true,
-      "permissions": [
-        "INTERNET",
-        "ACCESS_NETWORK_STATE"
-      ]
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "c32d9365-99c3-4c48-ae4b-8fefdb600af0"
-      }
-    },
-    "owner": "submissionsensai",
-    "plugins": [
-      "expo-font",
-      "expo-apple-authentication",
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.454536589323-8jnklfkk8f8nelk421cln0q9j43rl7m3"
-        }
-      ]
-    ]
-  }
+      "package": "com.sensai.submission"
+    }
+  },
+  "main": "index.js"
 }
