@@ -18,8 +18,9 @@ const LoadingAnimation = ({ style, message, isInitialLoading = false }) => {
     };
   }, []);
 
-  // Add different rendering for initial app loading vs regular loading
+  // ✅ FIX: Show fullscreen animation for app startup
   if (isInitialLoading) {
+    console.log('🎬 LoadingAnimation showing initial loading animation');
     return (
       <View style={[styles.fullscreenContainer, style]}>
         <Image
@@ -31,7 +32,9 @@ const LoadingAnimation = ({ style, message, isInitialLoading = false }) => {
     );
   }
 
-  // Regular loading animation (during API calls)
+  // ✅ FIX: Show regular loading animation for AI responses (when isInitialLoading is false)
+  console.log('🎬 LoadingAnimation showing regular loading animation');
+  
   try {
     const quoteData = message ? { text: message } : getRandomQuote();
     
