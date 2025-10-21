@@ -1,7 +1,7 @@
 // App.js - Use mock login buttons, comment out real components
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Image, Modal } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+// import AsyncStorage from '@react-native-async-storage/async-storage';
 import Logo from './assets/images/logo.png';
 import { useDevMode } from './components/hooks/useDevMode';
 import LoadingAnimation from './components/LoadingAnimation';
@@ -10,7 +10,7 @@ import HomePage from './components/HomePage';
 // ✅ COMMENT OUT REAL LOGIN COMPONENTS FOR NOW
 // import AppleLogin from './components/AppleLogin';
 // import GoogleLogin from './components/GoogleLogin';
-import SubscriptionScreen from './components/SubscriptionScreen';
+// import SubscriptionScreen from './components/SubscriptionScreen';
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);

@@ -6,30 +6,28 @@ import {
     TouchableOpacity,
     View,
     Text,
-    Image,
-    KeyboardAvoidingView,
     StyleSheet,
     Modal,
     Dimensions,
     Alert,
-    TouchableWithoutFeedback
+    KeyboardAvoidingView
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Video } from 'expo-av';
-import { FontAwesome } from '@expo/vector-icons';
-import ErrorToast from './ErrorToast';
-import FormattedText from './FormattedText';
-import SampleQuestionsInput from './SampleQuestionsInput';
-import { useThemeColors, useThemeSpacing } from '../theme/Colors';
+// import { Video } from 'expo-av';
+// import { FontAwesome } from '@expo/vector-icons';
+// import ErrorToast from './ErrorToast';
+// import FormattedText from './FormattedText';
+// import SampleQuestionsInput from './SampleQuestionsInput';
+import { useThemeColors } from '../theme/Colors';
 import CounterService from './CounterService';
 import ChatHistoryService from './ChatHistoryService';
 import { SampleQuestionsService } from './SampleQuestionsService';
-import Logo from '../assets/images/logo.png';
+// import Logo from '../assets/images/logo.png';
 import { supabase } from '../utils/supabase';
-import LoadingAnimation from './LoadingAnimation';
+// import LoadingAnimation from './LoadingAnimation';
 import RatingModal from './RatingModal';
 import HamburgerMenu from './HamburgerMenu';
-import SubscriptionScreen from './SubscriptionScreen';
+// import SubscriptionScreen from './SubscriptionScreen';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import AskScreen from './AskScreen';
 import SavedTechniquesScreen from './SavedTechniquesScreen';
@@ -38,9 +36,9 @@ const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 // HomePage.js - Restore original DrillsScreen with actual drills content
-const DrillsScreen = ({ enlargedGifUrl, setEnlargedGifUrl }) => {
+const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
     const colors = useThemeColors();
-    const spacing = useThemeSpacing();
+    // const _spacing = useThemeSpacing();
     
     // ✅ RESTORE ORIGINAL DRILLS DATA
     const drills = [
@@ -412,7 +410,7 @@ export default function HomePage({
         user: user?.name
     });
 
-    const spacing = useThemeSpacing();
+    // const _spacing = useThemeSpacing();
     const colors = useThemeColors();
     const [activeTab, setActiveTab] = useState('ask');
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -428,7 +426,7 @@ export default function HomePage({
     const [showRating, setShowRating] = useState(false);
     const [showSubscription, setShowSubscription] = useState(false);
     const [isPremiumUser, setIsPremiumUser] = useState(false);
-    const [showRevenueCatTest, setShowRevenueCatTest] = useState(false);
+    // const [_showRevenueCatTest, _setShowRevenueCatTest] = useState(false);
 
     const {
         isPremiumUser: revenueCatPremium,
@@ -625,16 +623,16 @@ export default function HomePage({
         }
     };
 
-    const handleSubscriptionComplete = (success) => {
-        setShowSubscription(false);
-        setShowRevenueCatTest(false);
-        setShowLimitReached(false);
-        if (success) {
-            setIsPremiumUser(true);
-            setRevenueCatPremium(true);
-            console.log('💳 Premium activated via subscription');
-        }
-    };
+    // const _handleSubscriptionComplete = (_success) => {
+    //     setShowSubscription(false);
+    //     setShowRevenueCatTest(false);
+    //     setShowLimitReached(false);
+    //     if (_success) {
+    //         setIsPremiumUser(true);
+    //         setRevenueCatPremium(true);
+    //         console.log('💳 Premium activated via subscription');
+    //     }
+    // };
 
     const handleSimulatePremiumPurchase = () => {
         simulatePremiumPurchase(setIsPremiumUser);

@@ -1,18 +1,18 @@
 // components/SavedTechniquesScreen.js
 import React from 'react';
-import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, FlatList, Image, TouchableOpacity } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 
 const SavedTechniquesScreen = ({ savedTechniques = [], onDelete, onClearAll, styles }) => {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-  const fallbackStyles = StyleSheet.create({
-    screenWrapper: (colors) => ({
-      flex: 1,
-      backgroundColor: colors.background,
-    })
-  });
-  const currentStyles = styles || fallbackStyles;
+  // const fallbackStyles = StyleSheet.create({
+  //   screenWrapper: (colors) => ({
+  //     flex: 1,
+  //     backgroundColor: colors.background,
+  //   })
+  // });
+  // const _currentStyles = styles || fallbackStyles;
 
   return (
     <View style={styles.screenWrapper(colors)}>
@@ -54,7 +54,7 @@ const SavedTechniquesScreen = ({ savedTechniques = [], onDelete, onClearAll, sty
           <FlatList
             data={savedTechniques || []}
             keyExtractor={(_, index) => index.toString()}
-            renderItem={({ item, index }) => (
+            renderItem={({ item, _index }) => (
               <View style={{
                 marginVertical: spacing.small,
                 marginHorizontal: 16,

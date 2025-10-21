@@ -1,14 +1,11 @@
 // components/AskScreen.js
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { 
   View, 
   Text, 
   TouchableOpacity, 
   Image, 
-  TextInput, 
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Keyboard,
   Dimensions
 } from 'react-native';
@@ -28,25 +25,25 @@ const AskScreen = ({
   loading,
   error,
   setError,
-  enlargedGifUrl,
-  setEnlargedGifUrl,
+  _enlargedGifUrl,
+  _setEnlargedGifUrl,
   flatListRef,
   askAI,
   handleCounter,
   // ✅ REMOVE - AskScreen shouldn't manage menu visibility
   // isMenuVisible,
   // setIsMenuVisible,
-  navigation,
-  user,
+  _navigation,
+  _user,
   isPremiumUser,
-  fetchOfferings,
-  purchasePackage,
+  _fetchOfferings,
+  _purchasePackage,
   isDevMode,
-  toggleDevMode,
+  _toggleDevMode,
   freeResponsesUsed,
   freeResponseLimit,
   simulatePremiumPurchase,
-  resetDevLimits,
+  _resetDevLimits,
   showLimitReached,
   setShowLimitReached,
   styles // ✅ RESTORE - use styles prop like original
@@ -55,7 +52,7 @@ const AskScreen = ({
   const spacing = useThemeSpacing();
   const hasAsked = history.length > 0;
 
-  const renderMessage = ({ item, index }) => (
+  const renderMessage = ({ item, _index }) => (
     <View style={[
       styles.messageBubble(spacing),
       item.type === 'user' 
@@ -89,7 +86,7 @@ const AskScreen = ({
       )}
       {item.gifUrl && (
         <>
-          <TouchableOpacity onPress={() => setEnlargedGifUrl(item.gifUrl)}>
+          <TouchableOpacity onPress={() => _setEnlargedGifUrl(item.gifUrl)}>
             <Image
               source={{ uri: item.gifUrl }}
               style={styles.gif(spacing)}
@@ -197,7 +194,7 @@ const AskScreen = ({
       />
 
       {/* ✅ RESTORE original enlarged GIF modal */}
-      {enlargedGifUrl && (
+      {_enlargedGifUrl && (
         <View style={{
           position: 'absolute',
           top: 0,
@@ -217,7 +214,7 @@ const AskScreen = ({
               right: 0,
               bottom: 0,
             }}
-            onPress={() => setEnlargedGifUrl(null)}
+            onPress={() => _setEnlargedGifUrl(null)}
             activeOpacity={1}
           />
           <View style={{
@@ -228,7 +225,7 @@ const AskScreen = ({
             alignItems: 'center',
           }}>
             <Image
-              source={{ uri: enlargedGifUrl }}
+              source={{ uri: _enlargedGifUrl }}
               style={{
                 width: screenWidth * 0.9,
                 height: screenHeight * 0.8,
@@ -249,7 +246,7 @@ const AskScreen = ({
                 alignItems: 'center',
                 zIndex: 1000,
               }}
-              onPress={() => setEnlargedGifUrl(null)}
+              onPress={() => _setEnlargedGifUrl(null)}
             >
               <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#000' }}>×</Text>
             </TouchableOpacity>

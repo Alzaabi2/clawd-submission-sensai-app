@@ -6,7 +6,6 @@ import {
   TouchableOpacity, 
   Modal,
   ScrollView,
-  Image,
   Dimensions,
   Animated,
   Alert,
@@ -79,20 +78,20 @@ const HamburgerMenu = ({
   }, [isVisible, user]);
 
   // Mock implementation for subscription status
-  const fetchSubscriptionStatus = async () => {
-    try {
-      // Simulate API delay
-      setTimeout(() => {
-        // For testing, you can toggle this to simulate different states
-        // In real app, this would get data from RevenueCat
-        const hasSubscription = user?.isPremium || false;
-        setSubscriptionStatus(hasSubscription ? 'active' : 'inactive');
-      }, 500);
-    } catch (error) {
-      console.error('Error fetching subscription status:', error);
-      setSubscriptionStatus('error');
-    }
-  };
+  // const _fetchSubscriptionStatus = async () => {
+  //   try {
+  //     // Simulate API delay
+  //     setTimeout(() => {
+  //       // For testing, you can toggle this to simulate different states
+  //       // In real app, this would get data from RevenueCat
+  //       const hasSubscription = user?.isPremium || false;
+  //       setSubscriptionStatus(hasSubscription ? 'active' : 'inactive');
+  //     }, 500);
+  //   } catch (error) {
+  //     console.error('Error fetching subscription status:', error);
+  //     setSubscriptionStatus('error');
+  //   }
+  // };
 
   // Regular navigation handler
   const handleNavigation = (screen) => {
@@ -364,7 +363,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  menuContainer: (colors, spacing) => ({
+  menuContainer: (colors, _spacing) => ({
     width: screenWidth * 0.75,
     height: '100%', // Add this line
     backgroundColor: colors.background,
@@ -424,7 +423,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 15,
   }),
-  avatarText: (colors) => ({
+  avatarText: (_colors) => ({
     fontSize: 22,
     fontWeight: 'bold',
     color: '#fff',
@@ -449,7 +448,7 @@ const styles = StyleSheet.create({
     backgroundColor: status === 'active' ? '#4CAF50' : colors.muted,
     alignItems: 'center',
   }),
-  subscriptionText: (colors) => ({
+  subscriptionText: (_colors) => ({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
@@ -471,7 +470,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 59, 48, 0.1)',
     alignItems: 'center',
   }),
-  signOutText: (colors) => ({
+  signOutText: (_colors) => ({
     color: '#FF3B30',
     fontWeight: '600',
   }),
