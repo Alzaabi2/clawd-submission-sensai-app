@@ -729,6 +729,7 @@ export default function HomePage({
                     simulatePremiumPurchase={handleSimulatePremiumPurchase}
                     resetDevLimits={resetResponseCount}
                     isPremiumUser={isPremiumUser || revenueCatPremium}
+                    onLogout={handleLogout}
                 />
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
@@ -745,7 +746,6 @@ export default function HomePage({
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}
-                        _onLogout={handleLogout}
                         isDevMode={isDevMode}
                         freeResponsesUsed={freeResponsesUsed}
                         FREE_RESPONSE_LIMIT={FREE_RESPONSE_LIMIT}
