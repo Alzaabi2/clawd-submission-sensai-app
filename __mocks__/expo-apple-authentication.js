@@ -1,4 +1,4 @@
-export const AppleAuthentication = {
+const AppleAuthentication = {
   isAvailableAsync: jest.fn(() => Promise.resolve(true)),
   signInAsync: jest.fn(() => Promise.resolve({
     user: 'test-user',
@@ -21,4 +21,6 @@ export const AppleAuthentication = {
   },
 };
 
-export default AppleAuthentication;
+module.exports = AppleAuthentication;
+module.exports.AppleAuthentication = AppleAuthentication;
+module.exports.default = AppleAuthentication;
