@@ -1,8 +1,6 @@
-// App.js - Use mock login buttons, comment out real components
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Image, Modal, StyleSheet } from 'react-native';
 import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
-// import AsyncStorage from '@react-native-async-storage/async-storage';
 import Logo from './assets/images/logo.png';
 import { useDevMode } from './components/hooks/useDevMode';
 import LoadingAnimation from './components/LoadingAnimation';
@@ -11,7 +9,7 @@ import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
 import GoogleAuth from './components/GoogleLogin';
-import SubscriptionScreen from './components/SubscriptionScreen';
+//import SubscriptionScreen from './components/SubscriptionScreen';
 
 const BackgroundElement = () => (
   <Svg
@@ -114,9 +112,6 @@ export default function App() {
     <View style={{ flex: 1 }} >
       <HamburgerButton user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
       <View style={{
-        flex: 1,
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
         flex: 1,
         backgroundColor: 'rgba(0,0,0,0.5)',
         justifyContent: 'center',
