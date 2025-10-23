@@ -1,8 +1,8 @@
-import React from 'react';
-import { Text } from 'react-native';
+const React = require('react');
+const { Text } = require('react-native');
 
 const Markdown = ({ children, ...props }) => {
-  return <Text {...props}>{children}</Text>;
+  return React.createElement(Text, props, children);
 };
-
-export default Markdown;
+module.exports = Markdown;
+module.exports.default = Markdown;

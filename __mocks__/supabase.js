@@ -1,4 +1,4 @@
-export const supabase = {
+const supabase = {
   auth: {
     signInWithPassword: jest.fn(() => Promise.resolve({ data: { user: null }, error: null })),
     signUp: jest.fn(() => Promise.resolve({ data: { user: null }, error: null })),
@@ -13,6 +13,6 @@ export const supabase = {
     delete: jest.fn(() => Promise.resolve({ data: [], error: null })),
   })),
 };
-
-// Ensure the mock is properly exported
-export default supabase;
+module.exports = supabase;
+module.exports.supabase = supabase;
+module.exports.default = supabase;
