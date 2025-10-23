@@ -8,6 +8,17 @@ export const AppleAuthentication = {
     authorizationCode: 'mock-code',
   })),
   getCredentialStateAsync: jest.fn(() => Promise.resolve('authorized')),
+  AppleAuthenticationButton: jest.fn(() => null),
+  AppleAuthenticationButtonType: {
+    SIGN_IN: 'SIGN_IN',
+    SIGN_UP: 'SIGN_UP',
+    CONTINUE: 'CONTINUE',
+  },
+  AppleAuthenticationButtonStyle: {
+    BLACK: 'BLACK',
+    WHITE: 'WHITE',
+    WHITE_OUTLINE: 'WHITE_OUTLINE',
+  },
 };
 
 export default AppleAuthentication;
