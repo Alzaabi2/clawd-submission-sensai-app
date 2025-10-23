@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Image, Modal, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Logo from './assets/images/logo.png';
 import { useDevMode } from './components/hooks/useDevMode';
