@@ -7,7 +7,8 @@ import {
   Image, 
   FlatList,
   Keyboard,
-  Dimensions
+  Dimensions,
+  Pressable
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import Markdown from 'react-native-markdown-display';
@@ -25,8 +26,8 @@ const AskScreen = ({
   loading,
   error,
   setError,
-  _enlargedGifUrl,
-  _setEnlargedGifUrl,
+  enlargedGifUrl,
+  setEnlargedGifUrl,
   flatListRef,
   askAI,
   handleCounter,
@@ -86,7 +87,7 @@ const AskScreen = ({
       )}
       {item.gifUrl && (
         <>
-          <TouchableOpacity onPress={() => _setEnlargedGifUrl(item.gifUrl)}>
+          <TouchableOpacity onPress={() => setEnlargedGifUrl(item.gifUrl)}>
             <Image
               source={{ uri: item.gifUrl }}
               style={styles.gif(spacing)}
@@ -134,7 +135,7 @@ const AskScreen = ({
   return (
     <View style={styles.screenWrapper(colors)}>
       {/* ✅ RESTORE original header structure */}
-      <View style={styles.topHeader}>
+      <Pressable style={styles.topHeader} onPress={() => Keyboard.dismiss()} accessibilityRole="none" accessible={false}>
         {!hasAsked ? (
           <>
             <Image 
@@ -164,10 +165,10 @@ const AskScreen = ({
             )}
           </Text>
         )}
-      </View>
+      </Pressable>
 
       {/* ✅ RESTORE original chat container */}
-      <View style={styles.chatContainer}>
+      <Pressable style={styles.chatContainer} onPress={() => Keyboard.dismiss()} accessibilityRole="none" accessible={false}>
         <FlatList
           ref={flatListRef}
           data={history}
@@ -176,7 +177,7 @@ const AskScreen = ({
           style={styles.chatList}
           contentContainerStyle={styles.chatListContent}
         />
-      </View>
+      </Pressable>
 
       {/* ✅ RESTORE original SampleQuestionsInput component */}
       <SampleQuestionsInput
@@ -194,7 +195,7 @@ const AskScreen = ({
       />
 
       {/* ✅ RESTORE original enlarged GIF modal */}
-      {_enlargedGifUrl && (
+      {enlargedGifUrl && (
         <View style={{
           position: 'absolute',
           top: 0,
@@ -214,7 +215,7 @@ const AskScreen = ({
               right: 0,
               bottom: 0,
             }}
-            onPress={() => _setEnlargedGifUrl(null)}
+            onPress={() => setEnlargedGifUrl(null)}
             activeOpacity={1}
           />
           <View style={{
@@ -225,7 +226,7 @@ const AskScreen = ({
             alignItems: 'center',
           }}>
             <Image
-              source={{ uri: _enlargedGifUrl }}
+              source={{ uri: enlargedGifUrl }}
               style={{
                 width: screenWidth * 0.9,
                 height: screenHeight * 0.8,
@@ -236,7 +237,7 @@ const AskScreen = ({
             <TouchableOpacity 
               style={{
                 position: 'absolute',
-                top: -40,
+                top: 200,
                 right: 0,
                 width: 30,
                 height: 30,
@@ -246,7 +247,7 @@ const AskScreen = ({
                 alignItems: 'center',
                 zIndex: 1000,
               }}
-              onPress={() => _setEnlargedGifUrl(null)}
+              onPress={() => setEnlargedGifUrl(null)}
             >
               <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#000' }}>×</Text>
             </TouchableOpacity>

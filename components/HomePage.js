@@ -743,6 +743,8 @@ export default function HomePage({
                         setError={setError}
                         enlargedGifUrl={enlargedGifUrl}
                         setEnlargedGifUrl={setEnlargedGifUrl}
+                        _enlargedGifUrl={enlargedGifUrl}
+                        _setEnlargedGifUrl={setEnlargedGifUrl}
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}
@@ -776,8 +778,8 @@ export default function HomePage({
 
                 <View style={[styles.screenContainer, { display: activeTab === 'drills' ? 'flex' : 'none' }]}>
                     <DrillsScreen
-                        enlargedGifUrl={enlargedGifUrl}
-                        setEnlargedGifUrl={setEnlargedGifUrl}
+                        _enlargedGifUrl={enlargedGifUrl}
+                        _setEnlargedGifUrl={setEnlargedGifUrl}
                     />
                 </View>
 

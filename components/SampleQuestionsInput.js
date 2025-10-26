@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, TextInput, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import { useThemeColors } from '../theme/Colors';
 import { FontAwesome } from '@expo/vector-icons';
@@ -21,14 +21,31 @@ export default function SampleQuestionsInput({
   disabled = false
 }) {
   const colors = useThemeColors();
+  const inputRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
 
-  // Show random questions when input is focused
+  // Only show suggestions when input is focused and there's text
   const handleInputFocus = () => {
-    const randomQuestions = SampleQuestionsService.getRandomSampleQuestions(3);
-    setSuggestions(randomQuestions);
-    setShowSuggestions(true);
+    // Do not show suggestions while loading or disabled
+    if (loading || disabled) {
+      setShowSuggestions(false);
+      return;
+    }
+
+    if (question.trim().length > 0) {
+      const allQuestions = SampleQuestionsService.getAllSampleQuestions();
+      const filtered = allQuestions
+        .filter(q => q.toLowerCase().includes(question.toLowerCase()))
+        .slice(0, 3);
+      setSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
+    } else {
+      // Show a few random suggestions on focus when empty
+      const randomQuestions = SampleQuestionsService.getRandomSampleQuestions(3);
+      setSuggestions(randomQuestions);
+      setShowSuggestions(true);
+    }
   };
 
   // Handle text change
@@ -37,21 +54,13 @@ export default function SampleQuestionsInput({
     
     if (text.trim().length > 0) {
       const allQuestions = SampleQuestionsService.getAllSampleQuestions();
-      const filtered = allQuestions.filter(q => 
-        q.toLowerCase().includes(text.toLowerCase())
-      ).slice(0, 3);
-      
-      if (filtered.length > 0) {
-        setSuggestions(filtered);
-        setShowSuggestions(true);
-      } else {
-        setShowSuggestions(false);
-      }
+      const filtered = allQuestions
+        .filter(q => q.toLowerCase().includes(text.toLowerCase()))
+        .slice(0, 3);
+      setSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
     } else {
-      // Show random questions when empty
-      const randomQuestions = SampleQuestionsService.getRandomSampleQuestions(3);
-      setSuggestions(randomQuestions);
-      setShowSuggestions(true);
+      setShowSuggestions(false);
     }
   };
 
@@ -60,13 +69,24 @@ export default function SampleQuestionsInput({
     console.log('SELECTING QUESTION:', selectedQuestion);
     setQuestion(selectedQuestion);
     setShowSuggestions(false);
+    // Blur input to ensure suggestions hide immediately
+    inputRef.current?.blur();
   };
 
   const handleAskAIClick = () => {
     if (question.trim()) {
+      // Hide suggestions once user submits the question
+      setShowSuggestions(false);
       onAskAI();
     }
   };
+
+  // Hide suggestions when an answer is being fetched (and keep hidden after)
+  useEffect(() => {
+    if (loading) {
+      setShowSuggestions(false);
+    }
+  }, [loading]);
 
   return (
     <View style={styles.container(colors)}>
@@ -89,6 +109,7 @@ export default function SampleQuestionsInput({
         )}
         
         <TextInput
+          ref={inputRef}
           style={styles.input(colors)}
           placeholder="Ask a BJJ question..."
           placeholderTextColor={colors.secondaryText}
@@ -137,6 +158,15 @@ const styles = StyleSheet.create({
   inputContainer: {
     position: 'relative',
   },
+
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1,
+  },
   
   input: (colors) => ({
     width: '100%',
@@ -166,6 +196,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
+    position: 'relative',
+    zIndex: 2,
   }),
   
   suggestionItem: (colors) => ({
