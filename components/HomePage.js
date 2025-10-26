@@ -32,182 +32,12 @@ import HamburgerMenu from './HamburgerMenu';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import AskScreen from './AskScreen';
 import SavedTechniquesScreen from './SavedTechniquesScreen';
+import DrillsScreen from './DrillsScreen';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-// HomePage.js - Restore original DrillsScreen with actual drills content
-const DrillsScreen = memo(({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
-    const colors = useThemeColors();
-    // const _spacing = useThemeSpacing();
-    
-    // ✅ Keep original structure (duration/difficulty) but update name/description and add gifUrl
-    const drills = [
-        {
-            id: 1,
-            name: 'Collar Tie Grip Breaking Drill',
-            description: 'Basic drill for breaking collar tie grips',
-            duration: '5 minutes',
-            difficulty: 'Beginner',
-            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif'
-        },
-        {
-            id: 2,
-            name: 'Arm Drag Takedown Drill',
-            description: 'High percentage takedown from double wrist grip',
-            duration: '10 minutes',
-            difficulty: 'Beginner',
-            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif'
-        },
-        {
-            id: 3,
-            name: 'Knee on Belly Side-to Side Drills',
-            description: 'Drills to practice moving dynamically from knee on belly position',
-            duration: '8 minutes',
-            difficulty: 'Intermediate',
-            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif'
-        },
-        {
-            id: 4,
-            name: 'Triangle, Armbar, Omoplata Drills From Closed Guard',
-            description: 'Chaining attacks from closed guard',
-            duration: '12 minutes',
-            difficulty: 'Advanced',
-            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif'
-        },
-        {
-            id: 5,
-            name: 'Granby Roll from Turtle',
-            description: 'Intermediate escape and movement technique (can be practiced solo)',
-            duration: '15 minutes',
-            difficulty: 'Intermediate',
-            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif'
-        }
-    ];
-    
-    // Preload images for faster loading
-    useEffect(() => {
-        drills.forEach(drill => {
-            if (drill.gifUrl) {
-                Image.prefetch(drill.gifUrl).catch(err => 
-                    console.log('Failed to preload image:', drill.gifUrl, err)
-                );
-            }
-        });
-    }, []);
-    
-    return (
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
-            <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20 }}>
-                <Text style={{ fontSize: 24, fontWeight: 'bold', color: colors.text, textAlign: 'center' }}>
-                    BJJ Drills
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.secondaryText, textAlign: 'center', marginTop: 8 }}>
-                    Practice these fundamental drills to improve your technique
-                </Text>
-            </View>
-            
-            <FlatList
-                data={drills}
-                keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
-                removeClippedSubviews={true}
-                maxToRenderPerBatch={3}
-                windowSize={8}
-                initialNumToRender={3}
-                updateCellsBatchingPeriod={100}
-                renderItem={({ item }) => (
-                    <View style={{
-                        backgroundColor: colors.card,
-                        marginBottom: 16,
-                        borderRadius: 12,
-                        padding: 16,
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 4,
-                        elevation: 3,
-                    }}>
-                        <View style={{ marginBottom: 12 }}>
-                            <Image
-                                source={
-                                    item.gifUrl
-                                        ? { uri: item.gifUrl }
-                                        : require('../assets/images/loading-animation.aep_AME/logo_2.gif')
-                                }
-                                style={styles.drillGif}
-                                resizeMode="contain"
-                            />
-                        </View>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, flex: 1 }}>
-                                {item.name}
-                            </Text>
-                            {item.difficulty ? (
-                                <View style={{
-                                    backgroundColor: item.difficulty === 'Beginner' ? '#4CAF50' : 
-                                                   item.difficulty === 'Intermediate' ? '#FF9800' : '#F44336',
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 4,
-                                    borderRadius: 12,
-                                }}>
-                                    <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
-                                        {item.difficulty}
-                                    </Text>
-                                </View>
-                            ) : item.type ? (
-                                <View style={{
-                                    backgroundColor: colors.primary,
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 4,
-                                    borderRadius: 12,
-                                }}>
-                                    <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
-                                        {item.type}
-                                    </Text>
-                                </View>
-                            ) : null}
-                        </View>
-                        
-                        <Text style={{ fontSize: 14, color: colors.secondaryText, marginBottom: 8, lineHeight: 20 }}>
-                            {item.description}
-                        </Text>
-                        
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            {item.duration ? (
-                                <Text style={{ fontSize: 12, color: colors.secondaryText, fontWeight: '500' }}>
-                                    Duration: {item.duration}
-                                </Text>
-                            ) : <View />}
-                            <TouchableOpacity
-                                style={{
-                                    backgroundColor: colors.primary,
-                                    paddingHorizontal: 16,
-                                    paddingVertical: 8,
-                                    borderRadius: 8,
-                                }}
-                                onPress={() => {
-                                    Alert.alert(
-                                        item.name,
-                                        `Start ${item.name} drill?\n\nDuration: ${item.duration}\nDifficulty: ${item.difficulty}\n\n${item.description}`,
-                                        [
-                                            { text: 'Cancel', style: 'cancel' },
-                                            { text: 'Start Drill', onPress: () => console.log(`Starting ${item.name} drill`) }
-                                        ]
-                                    );
-                                }}
-                            >
-                                <Text style={{ color: colors.background, fontWeight: 'bold', fontSize: 14 }}>
-                                    Start Drill
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                )}
-            />
-        </View>
-    );
-});
+// DrillsScreen is now imported from separate component
 
 // ✅ ADD THE MISSING STYLES OBJECT
 // HomePage.js - Update the styles object to include ALL the styles AskScreen needs
@@ -397,15 +227,6 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         overflow: 'hidden',
     }),
-    drillGifContainer: {
-        borderRadius: 8,
-        overflow: 'hidden',
-    },
-    drillGif: {
-        width: '100%',
-        height: 200,
-        borderRadius: 8,
-    },
 
     // Modal styles
     modalOverlay: (_colors) => ({  // Changed colors to _colors
@@ -797,8 +618,8 @@ export default function HomePage({
 
                 <View style={[styles.screenContainer, { display: activeTab === 'drills' ? 'flex' : 'none' }]}>
                     <DrillsScreen
-                        _enlargedGifUrl={enlargedGifUrl}
-                        _setEnlargedGifUrl={setEnlargedGifUrl}
+                        enlargedGifUrl={enlargedGifUrl}
+                        setEnlargedGifUrl={setEnlargedGifUrl}
                     />
                 </View>
 
