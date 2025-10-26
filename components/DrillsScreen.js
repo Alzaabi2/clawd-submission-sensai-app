@@ -2,7 +2,7 @@ import React, { memo, useEffect } from 'react';
 import { View, Text, FlatList, Image, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useThemeColors } from '../theme/Colors';
 
-const DrillsScreen = memo(({ enlargedGifUrl, setEnlargedGifUrl }) => {
+const DrillsScreen = memo(({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
     const colors = useThemeColors();
     
     // Drill data with GIFs

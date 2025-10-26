@@ -7,8 +7,7 @@ import {
   Image, 
   FlatList,
   Keyboard,
-  Dimensions,
-  Pressable
+  Dimensions
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import Markdown from 'react-native-markdown-display';

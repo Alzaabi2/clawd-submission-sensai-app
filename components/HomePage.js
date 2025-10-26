@@ -1,6 +1,5 @@
-import React, { useState, useRef, useEffect, memo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-    FlatList,
     Keyboard,
     Platform,
     TouchableOpacity,
@@ -10,8 +9,7 @@ import {
     Modal,
     Dimensions,
     Alert,
-    KeyboardAvoidingView,
-    Image
+    KeyboardAvoidingView
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // import { Video } from 'expo-av';
@@ -137,7 +135,7 @@ const styles = StyleSheet.create({
     messageText: {
         fontSize: 16,
     },
-    gif: (spacing) => ({
+    gif: (_spacing) => ({
         width: '100%',
         height: 200,
         borderRadius: 10,
@@ -272,7 +270,6 @@ export default function HomePage({
     simulatePremiumPurchase
 }) {
 
-    // const _spacing = useThemeSpacing();
     const colors = useThemeColors();
     const [activeTab, setActiveTab] = useState('ask');
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -294,7 +291,6 @@ export default function HomePage({
         isPremiumUser: revenueCatPremium,
         setIsPremiumUser: setRevenueCatPremium,
         isLoadingPurchases,
-        customerInfo,
         checkUserSubscription,
         fetchOfferings,
         purchasePackage
@@ -303,7 +299,7 @@ export default function HomePage({
     const flatListRef = useRef(null);
 
 
-    const handleRatingSubmit = (rating, feedback) => {
+    const handleRatingSubmit = (_rating, _feedback) => {
         setShowRating(false);
         setError('Thank you for your feedback!');
         setTimeout(() => setError(null), 2000);
