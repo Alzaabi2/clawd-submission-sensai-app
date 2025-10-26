@@ -10,7 +10,8 @@ import {
     Modal,
     Dimensions,
     Alert,
-    KeyboardAvoidingView
+    KeyboardAvoidingView,
+    Image
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // import { Video } from 'expo-av';
@@ -40,42 +41,47 @@ const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
     const colors = useThemeColors();
     // const _spacing = useThemeSpacing();
     
-    // ✅ RESTORE ORIGINAL DRILLS DATA
+    // ✅ Keep original structure (duration/difficulty) but update name/description and add gifUrl
     const drills = [
         {
             id: 1,
-            name: "Guard Retention",
-            description: "Practice maintaining guard position",
-            duration: "5 minutes",
-            difficulty: "Beginner"
+            name: 'Collar Tie Grip Breaking Drill',
+            description: 'Basic drill for breaking collar tie grips',
+            duration: '5 minutes',
+            difficulty: 'Beginner',
+            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif'
         },
         {
             id: 2,
-            name: "Hip Escapes",
-            description: "Fundamental escape movement",
-            duration: "10 minutes", 
-            difficulty: "Beginner"
+            name: 'Arm Drag Takedown Drill',
+            description: 'High percentage takedown from double wrist grip',
+            duration: '10 minutes',
+            difficulty: 'Beginner',
+            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif'
         },
         {
             id: 3,
-            name: "Triangle Setup",
-            description: "Triangle choke setup drills",
-            duration: "8 minutes",
-            difficulty: "Intermediate"
+            name: 'Knee on Belly Side-to Side Drills',
+            description: 'Drills to practice moving dynamically from knee on belly position',
+            duration: '8 minutes',
+            difficulty: 'Intermediate',
+            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif'
         },
         {
             id: 4,
-            name: "Armbar Transitions", 
-            description: "Flow between different armbar setups",
-            duration: "12 minutes",
-            difficulty: "Advanced"
+            name: 'Triangle, Armbar, Omoplata Drills From Closed Guard',
+            description: 'Chaining attacks from closed guard',
+            duration: '12 minutes',
+            difficulty: 'Advanced',
+            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif'
         },
         {
             id: 5,
-            name: "Takedown Defense",
-            description: "Sprawl and defend takedowns",
-            duration: "15 minutes",
-            difficulty: "Intermediate"
+            name: 'Granby Roll from Turtle',
+            description: 'Intermediate escape and movement technique (can be practiced solo)',
+            duration: '15 minutes',
+            difficulty: 'Intermediate',
+            gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif'
         }
     ];
     
@@ -106,21 +112,45 @@ const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
                         shadowRadius: 4,
                         elevation: 3,
                     }}>
+                        <View style={{ marginBottom: 12 }}>
+                            <Image
+                                source={
+                                    item.gifUrl
+                                        ? { uri: item.gifUrl }
+                                        : require('../assets/images/loading-animation.aep_AME/logo_2.gif')
+                                }
+                                style={styles.drillGif}
+                                resizeMode="contain"
+                            />
+                        </View>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                             <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, flex: 1 }}>
                                 {item.name}
                             </Text>
-                            <View style={{
-                                backgroundColor: item.difficulty === 'Beginner' ? '#4CAF50' : 
-                                               item.difficulty === 'Intermediate' ? '#FF9800' : '#F44336',
-                                paddingHorizontal: 8,
-                                paddingVertical: 4,
-                                borderRadius: 12,
-                            }}>
-                                <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
-                                    {item.difficulty}
-                                </Text>
-                            </View>
+                            {item.difficulty ? (
+                                <View style={{
+                                    backgroundColor: item.difficulty === 'Beginner' ? '#4CAF50' : 
+                                                   item.difficulty === 'Intermediate' ? '#FF9800' : '#F44336',
+                                    paddingHorizontal: 8,
+                                    paddingVertical: 4,
+                                    borderRadius: 12,
+                                }}>
+                                    <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
+                                        {item.difficulty}
+                                    </Text>
+                                </View>
+                            ) : item.type ? (
+                                <View style={{
+                                    backgroundColor: colors.primary,
+                                    paddingHorizontal: 8,
+                                    paddingVertical: 4,
+                                    borderRadius: 12,
+                                }}>
+                                    <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
+                                        {item.type}
+                                    </Text>
+                                </View>
+                            ) : null}
                         </View>
                         
                         <Text style={{ fontSize: 14, color: colors.secondaryText, marginBottom: 8, lineHeight: 20 }}>
@@ -128,9 +158,11 @@ const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
                         </Text>
                         
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 12, color: colors.secondaryText, fontWeight: '500' }}>
-                                Duration: {item.duration}
-                            </Text>
+                            {item.duration ? (
+                                <Text style={{ fontSize: 12, color: colors.secondaryText, fontWeight: '500' }}>
+                                    Duration: {item.duration}
+                                </Text>
+                            ) : <View />}
                             <TouchableOpacity
                                 style={{
                                     backgroundColor: colors.primary,

@@ -40,6 +40,8 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [user, setUser] = useState(null);
+  const [splashElapsed, setSplashElapsed] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
 
   // ✅ ADD DEBUG LOGGING FOR useDevMode
   console.log('🔍 About to call useDevMode...');
@@ -48,7 +50,7 @@ export default function App() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setIsLoading(false);
+      setSplashElapsed(true);
     }, 3000);
 
     return () => clearTimeout(timer);
@@ -68,7 +70,7 @@ export default function App() {
       } catch (error) {
         console.error('Error checking session:', error);
       } finally {
-        setIsLoading(false);
+        setSessionChecked(true);
       }
     };
 
@@ -86,6 +88,15 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Keep loading true until both: 3s splash elapsed AND session check finished
+  useEffect(() => {
+    if (splashElapsed && sessionChecked) {
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+  }, [splashElapsed, sessionChecked]);
 
   const handleLogout = () => {
     console.log('👋 User logged out');
