@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     },
     chatListContent: {
         paddingBottom: 20,
-        padding: 16
+        paddingHorizontal: 16,
     },
     messageBubble: (spacing) => ({
         padding: spacing.md,
@@ -724,7 +724,11 @@ export default function HomePage({
 
     return (
         <View style={styles.screenWrapper(colors)} testID="ask-screen">
-            <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardAvoidingView 
+                style={styles.container(colors)} 
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+            >
                 <TouchableOpacity
                     style={{
                         position: 'absolute',

@@ -135,7 +135,7 @@ const AskScreen = ({
   return (
     <View style={styles.screenWrapper(colors)}>
       {/* ✅ RESTORE original header structure */}
-      <Pressable style={styles.topHeader} onPress={() => Keyboard.dismiss()} accessibilityRole="none" accessible={false}>
+      <View style={styles.topHeader}>
         {!hasAsked ? (
           <>
             <Image 
@@ -165,10 +165,10 @@ const AskScreen = ({
             )}
           </Text>
         )}
-      </Pressable>
+      </View>
 
       {/* ✅ RESTORE original chat container */}
-      <Pressable style={styles.chatContainer} onPress={() => Keyboard.dismiss()} accessibilityRole="none" accessible={false}>
+      <View style={styles.chatContainer}>
         <FlatList
           ref={flatListRef}
           data={history}
@@ -176,8 +176,12 @@ const AskScreen = ({
           keyExtractor={(_, index) => index.toString()}
           style={styles.chatList}
           contentContainerStyle={styles.chatListContent}
+          showsVerticalScrollIndicator={true}
+          scrollEnabled={true}
+          nestedScrollEnabled={true}
+          removeClippedSubviews={false}
         />
-      </Pressable>
+      </View>
 
       {/* ✅ RESTORE original SampleQuestionsInput component */}
       <SampleQuestionsInput

@@ -93,19 +93,26 @@ export default function SampleQuestionsInput({
       <View style={styles.inputContainer}>
         {/* DROPDOWN ABOVE INPUT */}
         {showSuggestions && (
-          <View style={styles.suggestionsContainer(colors)}>
-            {suggestions.map((item, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.suggestionItem(colors)}
-                onPress={() => handleSuggestionPress(item)}
-                activeOpacity={0.7}
-              >
-                <FontAwesome name="lightbulb-o" size={14} color={colors.primary} />
-                <Text style={styles.suggestionText(colors)}>{item}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <>
+            <TouchableOpacity 
+              style={styles.backdrop}
+              onPress={() => setShowSuggestions(false)}
+              activeOpacity={1}
+            />
+            <View style={styles.suggestionsContainer(colors)}>
+              {suggestions.map((item, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.suggestionItem(colors)}
+                  onPress={() => handleSuggestionPress(item)}
+                  activeOpacity={0.7}
+                >
+                  <FontAwesome name="lightbulb-o" size={14} color={colors.primary} />
+                  <Text style={styles.suggestionText(colors)}>{item}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
         )}
         
         <TextInput
@@ -161,10 +168,10 @@ const styles = StyleSheet.create({
 
   backdrop: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: -1000,
+    left: -1000,
+    right: -1000,
+    bottom: 60,
     zIndex: 1,
   },
   
