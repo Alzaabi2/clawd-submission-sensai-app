@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ChatHistoryService, clearCache } from '../../components/ChatHistoryService';
+import { ChatHistoryService } from '../../components/ChatHistoryService';
 
 // Mock AsyncStorage
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -8,11 +8,20 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 describe('ChatHistoryService', () => {
+  beforeAll(() => {
+    // Use fake timers to prevent setTimeout from running after tests
+    jest.useFakeTimers();
+  });
+
   beforeEach(() => {
     fetch.mockClear();
     jest.clearAllMocks();
-    // Clear the request cache before each test
-    clearCache();
+    // Clear any cached results by using different session IDs for each test
+  });
+
+  afterAll(() => {
+    // Restore real timers
+    jest.useRealTimers();
   });
 
   describe('getOrCreateSessionId', () => {
@@ -74,7 +83,7 @@ describe('ChatHistoryService', () => {
     it('handles API errors', async () => {
       fetch.mockRejectedValueOnce(new Error('Network error'));
 
-      const result = await ChatHistoryService.askQuestionWithHistory('Test question', 'session_123');
+      const result = await ChatHistoryService.askQuestionWithHistory('Test error question', 'error_session_456');
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Network error');
@@ -88,7 +97,7 @@ describe('ChatHistoryService', () => {
           { type: 'user', message: 'Hello' },
           { type: 'ai', message: 'Hi there!' }
         ],
-        sessionId: 'session_123'
+        sessionId: 'history_session_789'
       };
 
       fetch.mockResolvedValueOnce({
@@ -96,11 +105,11 @@ describe('ChatHistoryService', () => {
         json: async () => mockResponse,
       });
 
-      const result = await ChatHistoryService.getChatHistory('session_123');
+      const result = await ChatHistoryService.getChatHistory('history_session_789');
 
       expect(result.success).toBe(true);
       expect(result.data.history).toHaveLength(2);
-      expect(fetch).toHaveBeenCalledWith('https://subsensai-api.onrender.com/chat-history/session_123');
+      expect(fetch).toHaveBeenCalledWith('https://subsensai-api.onrender.com/chat-history/history_session_789');
     });
   });
 
@@ -108,7 +117,7 @@ describe('ChatHistoryService', () => {
     it('successfully clears chat history', async () => {
       const mockResponse = {
         message: 'Chat history cleared successfully',
-        sessionId: 'session_123'
+        sessionId: 'clear_session_999'
       };
 
       fetch.mockResolvedValueOnce({
@@ -116,11 +125,11 @@ describe('ChatHistoryService', () => {
         json: async () => mockResponse,
       });
 
-      const result = await ChatHistoryService.clearChatHistory('session_123');
+      const result = await ChatHistoryService.clearChatHistory('clear_session_999');
 
       expect(result.success).toBe(true);
       expect(result.data.message).toBe('Chat history cleared successfully');
-      expect(fetch).toHaveBeenCalledWith('https://subsensai-api.onrender.com/chat-history/session_123', {
+      expect(fetch).toHaveBeenCalledWith('https://subsensai-api.onrender.com/chat-history/clear_session_999', {
         method: 'DELETE'
       });
     });

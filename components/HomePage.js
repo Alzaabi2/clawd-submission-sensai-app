@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     tabTextActive: (colors) => ({
         color: colors.primary,
     }),
-    // ✅ ADD ALL THE MISSING ASKSCREEN STYLES:
+ 
     topHeader: {
         alignItems: 'center',
         paddingTop: 60,
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
         padding: spacing.md,
         marginVertical: spacing.sm,
         borderRadius: 10,
-        maxWidth: '85%',
+        width: '85%',
         flexDirection: 'column',
     }),
     messageBubbleUser: (colors) => ({
