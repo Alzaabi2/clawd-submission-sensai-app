@@ -11,6 +11,9 @@ const SESSION_ID_KEY = 'chatSessionId';
 // Simple request cache to avoid duplicate calls
 const requestCache = new Map();
 
+// Expose cache for testing
+export const clearCache = () => requestCache.clear();
+
 export class ChatHistoryService {
   /**
    * Generates a unique session ID for the user

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ChatHistoryService } from '../../components/ChatHistoryService';
+import { ChatHistoryService, clearCache } from '../../components/ChatHistoryService';
 
 // Mock AsyncStorage
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -11,6 +11,8 @@ describe('ChatHistoryService', () => {
   beforeEach(() => {
     fetch.mockClear();
     jest.clearAllMocks();
+    // Clear the request cache before each test
+    clearCache();
   });
 
   describe('getOrCreateSessionId', () => {
@@ -54,11 +56,18 @@ describe('ChatHistoryService', () => {
       expect(result.data.answer).toBe('Test answer');
       expect(fetch).toHaveBeenCalledWith('https://subsensai-api.onrender.com/ask', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
+          'Accept-Encoding': 'gzip, deflate, br'
+        },
         body: JSON.stringify({
           question: 'Test question',
           sessionId: 'session_123'
-        })
+        }),
+        signal: expect.any(AbortSignal)
       });
     });
 
