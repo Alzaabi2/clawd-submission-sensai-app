@@ -8,6 +8,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
 const SESSION_ID_KEY = 'chatSessionId';
 
+// Simple request cache to avoid duplicate calls
+const requestCache = new Map();
+
 export class ChatHistoryService {
   /**
    * Generates a unique session ID for the user
@@ -39,16 +42,33 @@ export class ChatHistoryService {
    */
   static async askQuestionWithHistory(question, sessionId) {
     try {
+      // Check cache first to avoid duplicate requests
+      const cacheKey = `${question}-${sessionId}`;
+      if (requestCache.has(cacheKey)) {
+        return requestCache.get(cacheKey);
+      }
+      
+      // Add timeout and abort controller for faster failure handling
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
       const response = await fetch(`${API_BASE_URL}/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
+          'Accept-Encoding': 'gzip, deflate, br'
         },
         body: JSON.stringify({
           question: question,
           sessionId: sessionId
-        })
+        }),
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -56,7 +76,7 @@ export class ChatHistoryService {
 
       const data = await response.json();
       
-      return {
+      const result = {
         success: true,
         data: {
           answer: data.answer,
@@ -65,6 +85,12 @@ export class ChatHistoryService {
           metadata: data.metadata
         }
       };
+      
+      // Cache the result for 5 minutes
+      requestCache.set(cacheKey, result);
+      setTimeout(() => requestCache.delete(cacheKey), 5 * 60 * 1000);
+      
+      return result;
     } catch (error) {
       console.error('ChatHistoryService: Error asking question with history:', error);
       return {
@@ -148,7 +174,6 @@ export class ChatHistoryService {
       const result = await this.getChatHistory(sessionId);
       
       if (!result.success) {
-        console.warn('ChatHistoryService: Could not load chat history from server:', result.error);
         return [];
       }
 
@@ -240,39 +265,32 @@ export class ChatHistoryService {
    */
   // ChatHistoryService.js - Add debugging to handleAskWithHistory
 static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
-  console.log('🔄 ChatHistoryService: Setting loading to true');
   setLoading(true);
   setError(null);
 
   try {
-      console.log('🆔 ChatHistoryService: Getting session ID...');
       const sessionId = await this.getOrCreateSessionId();
-      console.log('🆔 ChatHistoryService: Session ID:', sessionId);
       
-      console.log('🌐 ChatHistoryService: Making API call...');
       const chatResult = await this.askQuestionWithHistory(question, sessionId);
-      console.log('🌐 ChatHistoryService: API call completed:', chatResult.success);
       
       const chatMessages = this.formatChatResponse(chatResult, question);
-      console.log('💬 ChatHistoryService: Formatted messages:', chatMessages.length);
       
       // Add messages to chat history
       setHistory((prevHistory) => {
-          console.log('📝 ChatHistoryService: Updating history from', prevHistory.length, 'to', prevHistory.length + chatMessages.length, 'messages');
           return [...prevHistory, ...chatMessages];
       });
 
-      // Scroll to bottom after messages are added
+      // Wait for everything to load, then scroll once
       setTimeout(() => {
-          flatListRef.current?.scrollToEnd({ animated: true });
-      }, 200);
+        if (flatListRef.current) {
+          flatListRef.current.scrollToEnd({ animated: true });
+        }
+      }, 400);
 
       if (!chatResult.success) {
-          console.log('❌ ChatHistoryService: Setting error:', chatResult.error);
           setError(chatResult.error);
       }
   } catch (error) {
-      console.error('❌ ChatHistoryService: Caught error:', error);
       setError('An unexpected error occurred while asking the question.');
       
       // Still add user question to show what was attempted
@@ -284,7 +302,6 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
           }
       ]);
   } finally {
-      console.log('🔄 ChatHistoryService: Setting loading to false in finally block');
       setLoading(false);
   }
 }
@@ -302,7 +319,6 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
       
       if (history.length > 0) {
         setHistory(history);
-        console.log('ChatHistoryService: Loaded', history.length, 'messages from server');
       }
     } catch (error) {
       console.error('ChatHistoryService: Error initializing chat history:', error);
@@ -323,7 +339,6 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
       
       if (result.success) {
         setHistory([]);
-        console.log('ChatHistoryService: Chat history cleared successfully');
       } else {
         setError(result.error);
       }

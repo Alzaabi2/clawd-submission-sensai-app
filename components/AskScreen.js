@@ -1,5 +1,5 @@
 // components/AskScreen.js
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -53,7 +53,7 @@ const AskScreen = ({
   const spacing = useThemeSpacing();
   const hasAsked = history.length > 0;
 
-  const renderMessage = ({ item, _index }) => (
+  const renderMessage = useCallback(({ item, _index }) => (
     <View style={[
       styles.messageBubble(spacing),
       item.type === 'user' 
@@ -86,7 +86,7 @@ const AskScreen = ({
         </Markdown>
       )}
       {item.gifUrl && (
-        <>
+        <View style={{ marginTop: 16 }}>
           <TouchableOpacity onPress={() => setEnlargedGifUrl(item.gifUrl)}>
             <Image
               source={{ uri: item.gifUrl }}
@@ -112,10 +112,10 @@ const AskScreen = ({
               </Text>
             </TouchableOpacity>
           </View>
-        </>
+        </View>
       )}
     </View>
-  );
+  ), [colors, spacing, setEnlargedGifUrl, onSave, handleCounter]);
 
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {

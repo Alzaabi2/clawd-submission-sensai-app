@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, memo } from 'react';
 import {
     FlatList,
     Keyboard,
@@ -37,7 +37,7 @@ const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 // HomePage.js - Restore original DrillsScreen with actual drills content
-const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
+const DrillsScreen = memo(({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
     const colors = useThemeColors();
     // const _spacing = useThemeSpacing();
     
@@ -85,6 +85,17 @@ const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
         }
     ];
     
+    // Preload images for faster loading
+    useEffect(() => {
+        drills.forEach(drill => {
+            if (drill.gifUrl) {
+                Image.prefetch(drill.gifUrl).catch(err => 
+                    console.log('Failed to preload image:', drill.gifUrl, err)
+                );
+            }
+        });
+    }, []);
+    
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
             <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20 }}>
@@ -100,6 +111,11 @@ const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
                 data={drills}
                 keyExtractor={(item) => item.id.toString()}
                 contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
+                removeClippedSubviews={true}
+                maxToRenderPerBatch={3}
+                windowSize={8}
+                initialNumToRender={3}
+                updateCellsBatchingPeriod={100}
                 renderItem={({ item }) => (
                     <View style={{
                         backgroundColor: colors.card,
@@ -191,7 +207,7 @@ const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
             />
         </View>
     );
-};
+});
 
 // ✅ ADD THE MISSING STYLES OBJECT
 // HomePage.js - Update the styles object to include ALL the styles AskScreen needs
@@ -278,6 +294,7 @@ const styles = StyleSheet.create({
         marginVertical: spacing.sm,
         borderRadius: 10,
         maxWidth: '85%',
+        flexDirection: 'column',
     }),
     messageBubbleUser: (colors) => ({
         backgroundColor: colors.primary,
@@ -293,9 +310,7 @@ const styles = StyleSheet.create({
     gif: (spacing) => ({
         width: '100%',
         height: 200,
-        marginTop: spacing.sm,
         borderRadius: 10,
-        alignSelf: 'center',
     }),
     actionRow: {
         flexDirection: 'row',
@@ -435,12 +450,6 @@ export default function HomePage({
     resetResponseCount,
     simulatePremiumPurchase
 }) {
-    console.log('🏠 HomePage received props:', {
-        isDevMode,
-        freeResponsesUsed,
-        freeResponseLimit:{FREE_RESPONSE_LIMIT},
-        user: user?.name
-    });
 
     // const _spacing = useThemeSpacing();
     const colors = useThemeColors();
@@ -472,12 +481,8 @@ export default function HomePage({
 
     const flatListRef = useRef(null);
 
-    console.log('🎨 Current theme colors:', colors.background);
-    console.log('📝 History length:', history.length);
-    console.log('💰 RevenueCat status:', { revenueCatPremium, isLoadingPurchases, customerInfo: !!customerInfo });
 
     const handleRatingSubmit = (rating, feedback) => {
-        console.log('📝 Rating submitted:', { rating, feedback });
         setShowRating(false);
         setError('Thank you for your feedback!');
         setTimeout(() => setError(null), 2000);
@@ -509,11 +514,9 @@ export default function HomePage({
     };
 
     const handleSave = async (technique) => {
-        console.log('Saving technique:', technique);
         const updated = [...savedTechniques, technique];
         setSavedTechniques(updated);
         await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-        console.log('Saved techniques updated:', updated);
 
         Alert.alert(
             'Technique Saved!',
@@ -551,45 +554,31 @@ export default function HomePage({
         try {
             const { error } = await supabase.auth.signOut();
             if (error) {
-                console.error('Error signing out:', error);
                 setError('Failed to sign out. Please try again.');
             } else {
-                console.log('Successfully signed out');
                 onLogout && onLogout();
             }
         } catch (error) {
-            console.error('Error signing out:', error);
             setError('Failed to sign out. Please try again.');
         }
     };
 
     const askAI = async () => {
         if (!question.trim()) {
-            console.log('❌ askAI: Empty question, returning early');
             return;
         }
 
         if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            console.log(`🔍 Dev Mode - Checking response limit: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
-            
             if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                console.log('🚫 Dev Mode - Already at response limit, showing subscription test modal');
                 setShowLimitReached(true);
                 return;
             }
             
             const canContinue = incrementResponseCount();
             if (!canContinue) {
-                console.log('🚫 Dev Mode - Response limit reached after increment!');
                 return;
             }
-        } else if (!isDevMode) {
-            console.log('✅ Production Mode - Unlimited responses allowed');
-        } else if (isPremiumUser || revenueCatPremium) {
-            console.log('💎 Premium user - Unlimited responses');
         }
-
-        console.log('🚀 askAI: Starting AI request...');
         
         try {
             await ChatHistoryService.handleAskWithHistory(
@@ -611,7 +600,7 @@ export default function HomePage({
             Keyboard.dismiss();
             
         } catch (error) {
-            console.error('❌ askAI: Caught error:', error);
+            console.error('askAI error:', error);
             setLoading(false);
             setError('Failed to get response. Please try again.');
         }
@@ -624,17 +613,13 @@ export default function HomePage({
         }
 
         if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            console.log(`🔍 Dev Mode - Checking response limit for counter: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
-            
             if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                console.log('🚫 Dev Mode - Already at response limit for counter, showing subscription test modal');
                 setShowLimitReached(true);
                 return;
             }
             
             const canContinue = incrementResponseCount();
             if (!canContinue) {
-                console.log('🚫 Dev Mode - Counter response limit reached!');
                 return;
             }
         }
@@ -671,7 +656,6 @@ export default function HomePage({
     };
 
     const testRevenueCat = async () => {
-        console.log('💰 Testing RevenueCat integration...');
         
         try {
             const isActive = await checkUserSubscription();
@@ -744,7 +728,6 @@ export default function HomePage({
                         paddingHorizontal: 5,
                     }}
                     onPress={() => {
-                        console.log('🍔 Hamburger menu opening');
                         setIsMenuVisible(true);
                     }}
                 >

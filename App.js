@@ -43,10 +43,7 @@ export default function App() {
   const [splashElapsed, setSplashElapsed] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
 
-  // ✅ ADD DEBUG LOGGING FOR useDevMode
-  console.log('🔍 About to call useDevMode...');
   const devModeValues = useDevMode();
-  console.log('✅ useDevMode returned:', Object.keys(devModeValues));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -64,7 +61,6 @@ export default function App() {
         if (error) {
           console.error('Error checking session:', error);
         } else if (session) {
-          console.log('Existing session found:', session.user.email);
           setIsAuthenticated(true);
         }
       } catch (error) {
@@ -78,7 +74,6 @@ export default function App() {
 
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Auth state changed:', event, session?.user?.email);
       if (event === 'SIGNED_IN' && session) {
         setIsAuthenticated(true);
       } else if (event === 'SIGNED_OUT') {
@@ -99,7 +94,6 @@ export default function App() {
   }, [splashElapsed, sessionChecked]);
 
   const handleLogout = () => {
-    console.log('👋 User logged out');
     setUser(null);
     setIsAuthenticated(false);
   };
@@ -109,7 +103,6 @@ export default function App() {
   }
 
   if (isAuthenticated) {
-    console.log('🏠 Rendering HomePage with props:', Object.keys(devModeValues));
     return (
       <HomePage
         onLogout={handleLogout}
