@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    FlatList,
     Keyboard,
     Platform,
     TouchableOpacity,
@@ -31,135 +30,12 @@ import HamburgerMenu from './HamburgerMenu';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import AskScreen from './AskScreen';
 import SavedTechniquesScreen from './SavedTechniquesScreen';
+import DrillsScreen from './DrillsScreen';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-// HomePage.js - Restore original DrillsScreen with actual drills content
-const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
-    const colors = useThemeColors();
-    // const _spacing = useThemeSpacing();
-    
-    // ✅ RESTORE ORIGINAL DRILLS DATA
-    const drills = [
-        {
-            id: 1,
-            name: "Guard Retention",
-            description: "Practice maintaining guard position",
-            duration: "5 minutes",
-            difficulty: "Beginner"
-        },
-        {
-            id: 2,
-            name: "Hip Escapes",
-            description: "Fundamental escape movement",
-            duration: "10 minutes", 
-            difficulty: "Beginner"
-        },
-        {
-            id: 3,
-            name: "Triangle Setup",
-            description: "Triangle choke setup drills",
-            duration: "8 minutes",
-            difficulty: "Intermediate"
-        },
-        {
-            id: 4,
-            name: "Armbar Transitions", 
-            description: "Flow between different armbar setups",
-            duration: "12 minutes",
-            difficulty: "Advanced"
-        },
-        {
-            id: 5,
-            name: "Takedown Defense",
-            description: "Sprawl and defend takedowns",
-            duration: "15 minutes",
-            difficulty: "Intermediate"
-        }
-    ];
-    
-    return (
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
-            <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20 }}>
-                <Text style={{ fontSize: 24, fontWeight: 'bold', color: colors.text, textAlign: 'center' }}>
-                    BJJ Drills
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.secondaryText, textAlign: 'center', marginTop: 8 }}>
-                    Practice these fundamental drills to improve your technique
-                </Text>
-            </View>
-            
-            <FlatList
-                data={drills}
-                keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
-                renderItem={({ item }) => (
-                    <View style={{
-                        backgroundColor: colors.card,
-                        marginBottom: 16,
-                        borderRadius: 12,
-                        padding: 16,
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 4,
-                        elevation: 3,
-                    }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, flex: 1 }}>
-                                {item.name}
-                            </Text>
-                            <View style={{
-                                backgroundColor: item.difficulty === 'Beginner' ? '#4CAF50' : 
-                                               item.difficulty === 'Intermediate' ? '#FF9800' : '#F44336',
-                                paddingHorizontal: 8,
-                                paddingVertical: 4,
-                                borderRadius: 12,
-                            }}>
-                                <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
-                                    {item.difficulty}
-                                </Text>
-                            </View>
-                        </View>
-                        
-                        <Text style={{ fontSize: 14, color: colors.secondaryText, marginBottom: 8, lineHeight: 20 }}>
-                            {item.description}
-                        </Text>
-                        
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 12, color: colors.secondaryText, fontWeight: '500' }}>
-                                Duration: {item.duration}
-                            </Text>
-                            <TouchableOpacity
-                                style={{
-                                    backgroundColor: colors.primary,
-                                    paddingHorizontal: 16,
-                                    paddingVertical: 8,
-                                    borderRadius: 8,
-                                }}
-                                onPress={() => {
-                                    Alert.alert(
-                                        item.name,
-                                        `Start ${item.name} drill?\n\nDuration: ${item.duration}\nDifficulty: ${item.difficulty}\n\n${item.description}`,
-                                        [
-                                            { text: 'Cancel', style: 'cancel' },
-                                            { text: 'Start Drill', onPress: () => console.log(`Starting ${item.name} drill`) }
-                                        ]
-                                    );
-                                }}
-                            >
-                                <Text style={{ color: colors.background, fontWeight: 'bold', fontSize: 14 }}>
-                                    Start Drill
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                )}
-            />
-        </View>
-    );
-};
+// DrillsScreen is now imported from separate component
 
 // ✅ ADD THE MISSING STYLES OBJECT
 // HomePage.js - Update the styles object to include ALL the styles AskScreen needs
@@ -203,7 +79,7 @@ const styles = StyleSheet.create({
     tabTextActive: (colors) => ({
         color: colors.primary,
     }),
-    // ✅ ADD ALL THE MISSING ASKSCREEN STYLES:
+ 
     topHeader: {
         alignItems: 'center',
         paddingTop: 60,
@@ -239,13 +115,14 @@ const styles = StyleSheet.create({
     },
     chatListContent: {
         paddingBottom: 20,
-        padding: 16
+        paddingHorizontal: 16,
     },
     messageBubble: (spacing) => ({
         padding: spacing.md,
         marginVertical: spacing.sm,
         borderRadius: 10,
-        maxWidth: '85%',
+        width: '85%',
+        flexDirection: 'column',
     }),
     messageBubbleUser: (colors) => ({
         backgroundColor: colors.primary,
@@ -258,12 +135,10 @@ const styles = StyleSheet.create({
     messageText: {
         fontSize: 16,
     },
-    gif: (spacing) => ({
+    gif: (_spacing) => ({
         width: '100%',
         height: 200,
-        marginTop: spacing.sm,
         borderRadius: 10,
-        alignSelf: 'center',
     }),
     actionRow: {
         flexDirection: 'row',
@@ -350,15 +225,6 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         overflow: 'hidden',
     }),
-    drillGifContainer: {
-        borderRadius: 8,
-        overflow: 'hidden',
-    },
-    drillGif: {
-        width: '100%',
-        height: 200,
-        borderRadius: 8,
-    },
 
     // Modal styles
     modalOverlay: (_colors) => ({  // Changed colors to _colors
@@ -403,14 +269,7 @@ export default function HomePage({
     resetResponseCount,
     simulatePremiumPurchase
 }) {
-    console.log('🏠 HomePage received props:', {
-        isDevMode,
-        freeResponsesUsed,
-        freeResponseLimit:{FREE_RESPONSE_LIMIT},
-        user: user?.name
-    });
 
-    // const _spacing = useThemeSpacing();
     const colors = useThemeColors();
     const [activeTab, setActiveTab] = useState('ask');
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -432,7 +291,6 @@ export default function HomePage({
         isPremiumUser: revenueCatPremium,
         setIsPremiumUser: setRevenueCatPremium,
         isLoadingPurchases,
-        customerInfo,
         checkUserSubscription,
         fetchOfferings,
         purchasePackage
@@ -440,12 +298,8 @@ export default function HomePage({
 
     const flatListRef = useRef(null);
 
-    console.log('🎨 Current theme colors:', colors.background);
-    console.log('📝 History length:', history.length);
-    console.log('💰 RevenueCat status:', { revenueCatPremium, isLoadingPurchases, customerInfo: !!customerInfo });
 
-    const handleRatingSubmit = (rating, feedback) => {
-        console.log('📝 Rating submitted:', { rating, feedback });
+    const handleRatingSubmit = (_rating, _feedback) => {
         setShowRating(false);
         setError('Thank you for your feedback!');
         setTimeout(() => setError(null), 2000);
@@ -477,11 +331,9 @@ export default function HomePage({
     };
 
     const handleSave = async (technique) => {
-        console.log('Saving technique:', technique);
         const updated = [...savedTechniques, technique];
         setSavedTechniques(updated);
         await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-        console.log('Saved techniques updated:', updated);
 
         Alert.alert(
             'Technique Saved!',
@@ -519,45 +371,31 @@ export default function HomePage({
         try {
             const { error } = await supabase.auth.signOut();
             if (error) {
-                console.error('Error signing out:', error);
                 setError('Failed to sign out. Please try again.');
             } else {
-                console.log('Successfully signed out');
                 onLogout && onLogout();
             }
         } catch (error) {
-            console.error('Error signing out:', error);
             setError('Failed to sign out. Please try again.');
         }
     };
 
     const askAI = async () => {
         if (!question.trim()) {
-            console.log('❌ askAI: Empty question, returning early');
             return;
         }
 
         if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            console.log(`🔍 Dev Mode - Checking response limit: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
-            
             if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                console.log('🚫 Dev Mode - Already at response limit, showing subscription test modal');
                 setShowLimitReached(true);
                 return;
             }
             
             const canContinue = incrementResponseCount();
             if (!canContinue) {
-                console.log('🚫 Dev Mode - Response limit reached after increment!');
                 return;
             }
-        } else if (!isDevMode) {
-            console.log('✅ Production Mode - Unlimited responses allowed');
-        } else if (isPremiumUser || revenueCatPremium) {
-            console.log('💎 Premium user - Unlimited responses');
         }
-
-        console.log('🚀 askAI: Starting AI request...');
         
         try {
             await ChatHistoryService.handleAskWithHistory(
@@ -579,7 +417,7 @@ export default function HomePage({
             Keyboard.dismiss();
             
         } catch (error) {
-            console.error('❌ askAI: Caught error:', error);
+            console.error('askAI error:', error);
             setLoading(false);
             setError('Failed to get response. Please try again.');
         }
@@ -592,17 +430,13 @@ export default function HomePage({
         }
 
         if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            console.log(`🔍 Dev Mode - Checking response limit for counter: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
-            
             if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                console.log('🚫 Dev Mode - Already at response limit for counter, showing subscription test modal');
                 setShowLimitReached(true);
                 return;
             }
             
             const canContinue = incrementResponseCount();
             if (!canContinue) {
-                console.log('🚫 Dev Mode - Counter response limit reached!');
                 return;
             }
         }
@@ -639,7 +473,6 @@ export default function HomePage({
     };
 
     const testRevenueCat = async () => {
-        console.log('💰 Testing RevenueCat integration...');
         
         try {
             const isActive = await checkUserSubscription();
@@ -692,7 +525,11 @@ export default function HomePage({
 
     return (
         <View style={styles.screenWrapper(colors)} testID="ask-screen">
-            <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardAvoidingView 
+                style={styles.container(colors)} 
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+            >
                 <TouchableOpacity
                     style={{
                         position: 'absolute',
@@ -708,7 +545,6 @@ export default function HomePage({
                         paddingHorizontal: 5,
                     }}
                     onPress={() => {
-                        console.log('🍔 Hamburger menu opening');
                         setIsMenuVisible(true);
                     }}
                 >
@@ -743,6 +579,8 @@ export default function HomePage({
                         setError={setError}
                         enlargedGifUrl={enlargedGifUrl}
                         setEnlargedGifUrl={setEnlargedGifUrl}
+                        _enlargedGifUrl={enlargedGifUrl}
+                        _setEnlargedGifUrl={setEnlargedGifUrl}
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}

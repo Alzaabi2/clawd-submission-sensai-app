@@ -1,5 +1,5 @@
 // components/AskScreen.js
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -25,8 +25,8 @@ const AskScreen = ({
   loading,
   error,
   setError,
-  _enlargedGifUrl,
-  _setEnlargedGifUrl,
+  enlargedGifUrl,
+  setEnlargedGifUrl,
   flatListRef,
   askAI,
   handleCounter,
@@ -52,7 +52,7 @@ const AskScreen = ({
   const spacing = useThemeSpacing();
   const hasAsked = history.length > 0;
 
-  const renderMessage = ({ item, _index }) => (
+  const renderMessage = useCallback(({ item, _index }) => (
     <View style={[
       styles.messageBubble(spacing),
       item.type === 'user' 
@@ -85,8 +85,8 @@ const AskScreen = ({
         </Markdown>
       )}
       {item.gifUrl && (
-        <>
-          <TouchableOpacity onPress={() => _setEnlargedGifUrl(item.gifUrl)}>
+        <View style={{ marginTop: 16 }}>
+          <TouchableOpacity onPress={() => setEnlargedGifUrl(item.gifUrl)}>
             <Image
               source={{ uri: item.gifUrl }}
               style={styles.gif(spacing)}
@@ -111,10 +111,10 @@ const AskScreen = ({
               </Text>
             </TouchableOpacity>
           </View>
-        </>
+        </View>
       )}
     </View>
-  );
+  ), [colors, spacing, setEnlargedGifUrl, onSave, handleCounter]);
 
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
@@ -175,6 +175,10 @@ const AskScreen = ({
           keyExtractor={(_, index) => index.toString()}
           style={styles.chatList}
           contentContainerStyle={styles.chatListContent}
+          showsVerticalScrollIndicator={true}
+          scrollEnabled={true}
+          nestedScrollEnabled={true}
+          removeClippedSubviews={false}
         />
       </View>
 
@@ -194,7 +198,7 @@ const AskScreen = ({
       />
 
       {/* ✅ RESTORE original enlarged GIF modal */}
-      {_enlargedGifUrl && (
+      {enlargedGifUrl && (
         <View style={{
           position: 'absolute',
           top: 0,
@@ -214,7 +218,7 @@ const AskScreen = ({
               right: 0,
               bottom: 0,
             }}
-            onPress={() => _setEnlargedGifUrl(null)}
+            onPress={() => setEnlargedGifUrl(null)}
             activeOpacity={1}
           />
           <View style={{
@@ -225,7 +229,7 @@ const AskScreen = ({
             alignItems: 'center',
           }}>
             <Image
-              source={{ uri: _enlargedGifUrl }}
+              source={{ uri: enlargedGifUrl }}
               style={{
                 width: screenWidth * 0.9,
                 height: screenHeight * 0.8,
@@ -236,7 +240,7 @@ const AskScreen = ({
             <TouchableOpacity 
               style={{
                 position: 'absolute',
-                top: -40,
+                top: 200,
                 right: 0,
                 width: 30,
                 height: 30,
@@ -246,7 +250,7 @@ const AskScreen = ({
                 alignItems: 'center',
                 zIndex: 1000,
               }}
-              onPress={() => _setEnlargedGifUrl(null)}
+              onPress={() => setEnlargedGifUrl(null)}
             >
               <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#000' }}>×</Text>
             </TouchableOpacity>

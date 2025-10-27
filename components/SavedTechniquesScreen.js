@@ -56,7 +56,7 @@ const SavedTechniquesScreen = ({ savedTechniques = [], onDelete, onClearAll, sty
             keyExtractor={(_, index) => index.toString()}
             renderItem={({ item, _index }) => (
               <View style={{
-                marginVertical: spacing.small,
+                marginVertical: 16,
                 marginHorizontal: 16,
                 padding: spacing.medium,
                 borderRadius: 12,
