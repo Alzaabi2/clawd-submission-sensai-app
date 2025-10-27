@@ -56,6 +56,7 @@ export default function App() {
   useEffect(() => {
     // Check for existing session on app startup
     const checkSession = async () => {
+      console.log("hello")
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
@@ -77,7 +78,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
         setIsAuthenticated(true);
-
+        setUser(session["user"])
       } else if (event === 'SIGNED_OUT') {
         setIsAuthenticated(false);
       }
