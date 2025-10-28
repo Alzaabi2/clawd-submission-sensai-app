@@ -56,12 +56,14 @@ export default function App() {
   useEffect(() => {
     // Check for existing session on app startup
     const checkSession = async () => {
+      console.log("hello")
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
           console.error('Error checking session:', error);
         } else if (session) {
           setIsAuthenticated(true);
+          setUser(session["user"])
         }
       } catch (error) {
         console.error('Error checking session:', error);
@@ -76,6 +78,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
         setIsAuthenticated(true);
+        setUser(session["user"])
       } else if (event === 'SIGNED_OUT') {
         setIsAuthenticated(false);
       }
@@ -114,10 +117,9 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }} >
-      <HamburgerButton user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
+      <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
       <View style={{
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
         justifyContent: 'center',
         alignItems: 'center'
       }}>
