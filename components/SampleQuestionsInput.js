@@ -24,6 +24,7 @@ export default function SampleQuestionsInput({
   const inputRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
+  const [justSelected, setJustSelected] = useState(false);
 
   // Only show suggestions when input is focused and there's text
   const handleInputFocus = () => {
@@ -52,6 +53,12 @@ export default function SampleQuestionsInput({
   const handleTextChange = (text) => {
     setQuestion(text);
     
+    // Don't show suggestions if we just selected one
+    if (justSelected) {
+      setJustSelected(false);
+      return;
+    }
+    
     if (text.trim().length > 0) {
       const allQuestions = SampleQuestionsService.getAllSampleQuestions();
       const filtered = allQuestions
@@ -67,7 +74,9 @@ export default function SampleQuestionsInput({
   // Handle suggestion selection
   const handleSuggestionPress = (selectedQuestion) => {
     console.log('SELECTING QUESTION:', selectedQuestion);
+    setJustSelected(true); // Set flag to prevent showing suggestions
     setQuestion(selectedQuestion);
+    setSuggestions([]); // Clear suggestions array
     setShowSuggestions(false);
     // Blur input to ensure suggestions hide immediately
     inputRef.current?.blur();

@@ -5,6 +5,7 @@
 
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
 
+
 // Simple request cache to avoid duplicate calls
 const requestCache = new Map();
 
@@ -143,6 +144,7 @@ export class CounterService {
         type: 'ai',
         text: data.answer,
         gifUrl: data.gifUrl,
+        topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
         // Store the full metadata object
         metadata: data.metadata,
         // Keep backward compatibility with individual fields

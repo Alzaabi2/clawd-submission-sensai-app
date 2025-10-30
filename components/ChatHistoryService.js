@@ -5,6 +5,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// For iOS Simulator, localhost points to your Mac
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
 const SESSION_ID_KEY = 'chatSessionId';
 
@@ -79,13 +80,21 @@ export class ChatHistoryService {
 
       const data = await response.json();
       
+      // Log the full API response for debugging
+      console.log('🔍 FULL API RESPONSE:', JSON.stringify(data, null, 2));
+      console.log('📊 Response Status:', response.status);
+      console.log('📋 Response Headers:', Object.fromEntries(response.headers.entries()));
+      
       const result = {
         success: true,
         data: {
           answer: data.answer,
           gifUrl: data.gifUrl,
+          topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
           chatHistory: data.chatHistory,
-          metadata: data.metadata
+          metadata: data.metadata,
+          // Include full raw response for debugging
+          rawResponse: data
         }
       };
       
@@ -243,6 +252,8 @@ export class ChatHistoryService {
         type: 'ai',
         text: data.answer,
         gifUrl: data.gifUrl,
+        // Provide up to three matches for the static GIF carousel
+        topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
         // Store the full metadata object
         metadata: data.metadata,
         // Keep backward compatibility with individual fields
@@ -273,10 +284,14 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
 
   try {
       const sessionId = await this.getOrCreateSessionId();
+      console.log('🆔 Session ID:', sessionId);
+      console.log('❓ Question:', question);
       
       const chatResult = await this.askQuestionWithHistory(question, sessionId);
+      console.log('📨 Chat Result:', JSON.stringify(chatResult, null, 2));
       
       const chatMessages = this.formatChatResponse(chatResult, question);
+      console.log('💬 Formatted Messages:', JSON.stringify(chatMessages, null, 2));
       
       // Add messages to chat history
       setHistory((prevHistory) => {
