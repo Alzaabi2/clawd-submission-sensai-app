@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ChatHistoryService } from '../../components/ChatHistoryService';
+import { ChatHistoryService, clearCache } from '../../components/ChatHistoryService';
 
 // Mock AsyncStorage
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -16,7 +16,8 @@ describe('ChatHistoryService', () => {
   beforeEach(() => {
     fetch.mockClear();
     jest.clearAllMocks();
-    // Clear any cached results by using different session IDs for each test
+    // Clear the request cache to prevent cached results from affecting tests
+    clearCache();
   });
 
   afterAll(() => {
@@ -57,6 +58,7 @@ describe('ChatHistoryService', () => {
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => mockResponse,
+        headers: new Headers(),
       });
 
       const result = await ChatHistoryService.askQuestionWithHistory('Test question', 'session_123');
