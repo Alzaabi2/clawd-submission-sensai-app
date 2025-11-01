@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
         padding: spacing.md,
         marginVertical: spacing.sm,
         borderRadius: 10,
-        width: '85%',
+        width: '95%',
         flexDirection: 'column',
     }),
     messageBubbleUser: (colors) => ({
@@ -254,6 +254,56 @@ const styles = StyleSheet.create({
         height: screenHeight * 0.8,
         borderRadius: 10,
     },
+
+    // Static header styles
+    staticHeader: (colors) => ({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 85, // Increased height
+        backgroundColor: colors.background,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 40, // Increased to push content below status bar
+        paddingBottom: 5, // Added bottom padding
+        zIndex: 1000,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 5,
+    }),
+    headerLeft: {
+        width: 60,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+    },
+    headerCenter: {
+        flex: 1,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    headerRight: {
+        width: 60,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+    },
+    headerTitle: (colors) => ({
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: colors.text,
+        textAlign: 'center',
+    }),
+    headerAiText: (colors) => ({
+        color: colors.primary,
+    }),
 });
 
 export default function HomePage({ 
@@ -533,13 +583,13 @@ export default function HomePage({
                 <TouchableOpacity
                     style={{
                         position: 'absolute',
-                        top: 60,
+                        top: history.length > 0 ? 50 : 60, // Adjust based on whether static header is visible
                         left: 20,
                         zIndex: 1000,
                         width: 35,
                         height: 30,
                         justifyContent: 'space-around',
-                        backgroundColor: 'rgba(0,0,0,0.1)',
+                        backgroundColor: history.length > 0 ? 'transparent' : 'rgba(0,0,0,0.1)', // No background when in header
                         borderRadius: 6,
                         paddingVertical: 6,
                         paddingHorizontal: 5,
