@@ -80,8 +80,12 @@ const DrillsScreen = memo(({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
         }
     };
 
-    const renderDrillItem = ({ item }) => (
-        <View style={styles.drillCard(colors)}>
+    const EXTRA_BOTTOM_SPACE = 60;
+
+    const renderDrillItem = ({ item, index }) => {
+        const isLast = index === drills.length - 1;
+        return (
+        <View style={[styles.drillCard(colors), isLast && { marginBottom: EXTRA_BOTTOM_SPACE }]}>
             <View style={styles.gifContainer}>
                 <Image
                     source={
@@ -128,6 +132,7 @@ const DrillsScreen = memo(({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
             </View>
         </View>
     );
+};
 
     return (
         <View style={styles.container(colors)}>

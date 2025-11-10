@@ -57,9 +57,49 @@ const AskScreen = ({
   const [currentGifUrl, setCurrentGifUrl] = useState(null);
   const [visibleMessageIndex, setVisibleMessageIndex] = useState(null);
   const [currentTopMatches, setCurrentTopMatches] = useState([]);
+  const [currentMedia, setCurrentMedia] = useState(null);
 
   const renderMessage = useCallback(({ item, index }) => {
     const isCurrentGifMessage = visibleMessageIndex === index && item.gifUrl;
+    const handleSavePress = () => {
+      let selectedGifUrl = item.gifUrl;
+      let selectedTechnique =
+        item.technique ||
+        item?.metadata?.Technique ||
+        'Technique';
+
+      if (isCurrentGifMessage && currentMedia?.uri) {
+        selectedGifUrl =
+          currentMedia.uri ||
+          currentMedia?.match?.gifUrl ||
+          currentMedia?.match?.metadata?.cloudinary_link ||
+          item.gifUrl;
+        selectedTechnique =
+          currentMedia?.match?.technique ||
+          currentMedia?.match?.metadata?.Technique ||
+          selectedTechnique;
+      } else if (!selectedGifUrl) {
+        const match = Array.isArray(item.topMatches) ? item.topMatches[0] : null;
+        selectedGifUrl =
+          match?.gifUrl ||
+          match?.metadata?.cloudinary_link ||
+          currentGifUrl ||
+          selectedGifUrl;
+        selectedTechnique =
+          match?.technique ||
+          match?.metadata?.Technique ||
+          selectedTechnique;
+      }
+
+      if (!selectedGifUrl) {
+        return;
+      }
+
+      onSave({
+        name: selectedTechnique || 'Technique',
+        gifUrl: selectedGifUrl,
+      });
+    };
     
     return (
       <View style={[
@@ -98,7 +138,7 @@ const AskScreen = ({
         <View style={styles.actionRow}>
           <TouchableOpacity
             style={styles.smallButton(colors, spacing)}
-            onPress={() => onSave({ name: item.technique, gifUrl: item.gifUrl })}
+            onPress={handleSavePress}
           >
             <Text style={styles.smallButtonText(colors)}>
               Save
@@ -116,7 +156,7 @@ const AskScreen = ({
       )}
     </View>
     );
-  }, [colors, spacing, setEnlargedGifUrl, onSave, handleCounter, visibleMessageIndex]);
+  }, [colors, spacing, onSave, handleCounter, visibleMessageIndex, currentMedia, currentGifUrl]);
 
   // Update current GIF based on visible message
   const updateGifForVisibleMessage = useCallback(() => {
@@ -196,6 +236,14 @@ const AskScreen = ({
         isVisible={hasAsked}
         style="split"
         onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
+        onActiveMediaChange={(media) => {
+          if (media?.uri) {
+            setCurrentGifUrl(media.uri);
+          } else {
+            setCurrentGifUrl(null);
+          }
+          setCurrentMedia(media);
+        }}
       />
 
       {/* Header - only show when no GIF is displayed */}
