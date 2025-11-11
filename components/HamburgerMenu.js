@@ -12,6 +12,7 @@ import {
   Easing
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
+import EmbeddingService, { EMBEDDING_SYSTEMS } from '../utils/EmbeddingService';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -34,6 +35,8 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
+  const [currentEmbeddingSystem, setCurrentEmbeddingSystem] = useState('openai');
+  const [showEmbeddingDropdown, setShowEmbeddingDropdown] = useState(false);
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -43,6 +46,9 @@ export default function HamburgerMenu({
     // Set initial values
     slideAnim.setValue(-screenWidth);
     opacityAnim.setValue(0);
+    
+    // Load current embedding system
+    EmbeddingService.getEmbeddingSystem().then(setCurrentEmbeddingSystem);
   }, []);
 
   // Fetch user subscription info and handle animation
@@ -98,6 +104,23 @@ export default function HamburgerMenu({
   const handleNavigation = (screen) => {
     onClose();
     navigation.navigate(screen);
+  };
+
+  // Handle embedding system selection
+  const handleEmbeddingSystemChange = async (embeddingSystem) => {
+    try {
+      await EmbeddingService.setEmbeddingSystem(embeddingSystem);
+      setCurrentEmbeddingSystem(embeddingSystem);
+      setShowEmbeddingDropdown(false);
+      Alert.alert(
+        'Embedding System Changed',
+        `Switched to ${EMBEDDING_SYSTEMS.find(e => e === embeddingSystem) || embeddingSystem}`,
+        [{ text: 'OK' }]
+      );
+    } catch (error) {
+      console.error('Error changing embedding system:', error);
+      Alert.alert('Error', 'Failed to change embedding system');
+    }
   };
 
   // Mock implementation for subscription paywall
@@ -259,6 +282,55 @@ export default function HamburgerMenu({
             >
               <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
             </TouchableOpacity>
+
+            {/* Embedding System Section */}
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
+                Embedding System
+              </Text>
+
+              <TouchableOpacity
+                style={[
+                  styles.menuItem(colors, spacing),
+                  { backgroundColor: colors.card }
+                ]}
+                onPress={() => setShowEmbeddingDropdown(!showEmbeddingDropdown)}
+              >
+                <View style={styles.embeddingRow}>
+                  <Text style={styles.menuItemText(colors)}>
+                    {EMBEDDING_SYSTEMS.find(e => e === currentEmbeddingSystem) || currentEmbeddingSystem}
+                  </Text>
+                  <Text style={[styles.menuItemText(colors), { fontSize: 12 }]}>
+                    {showEmbeddingDropdown ? '▲' : '▼'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              {showEmbeddingDropdown && (
+                <View style={[styles.dropdownContainer, { backgroundColor: colors.card }]}>
+                  {EMBEDDING_SYSTEMS.map((system) => (
+                    <TouchableOpacity
+                      key={system.value}
+                      style={[
+                        styles.dropdownItem(colors, spacing),
+                        currentEmbeddingSystem === system && styles.dropdownItemSelected(colors)
+                      ]}
+                      onPress={() => handleEmbeddingSystemChange(system)}
+                    >
+                      <Text style={[
+                        styles.dropdownItemText(colors),
+                        currentEmbeddingSystem === system && styles.dropdownItemTextSelected
+                      ]}>
+                        {system}
+                      </Text>
+                      {currentEmbeddingSystem === system && (
+                        <Text style={styles.checkmark}>✓</Text>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </View>
 
             {/* Dev Mode Section */}
             <View style={styles.section}>
@@ -591,6 +663,42 @@ const styles = StyleSheet.create({
   devButtonText: {
     color: 'white',
     fontSize: 12,
+    fontWeight: 'bold',
+  },
+  embeddingRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dropdownContainer: {
+    marginHorizontal: 15,
+    marginBottom: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  dropdownItem: (colors, spacing) => ({
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.muted,
+  }),
+  dropdownItemSelected: (colors) => ({
+    backgroundColor: colors.primary + '20',
+  }),
+  dropdownItemText: (colors) => ({
+    fontSize: 14,
+    color: colors.text,
+  }),
+  dropdownItemTextSelected: {
+    fontWeight: '600',
+  },
+  checkmark: {
+    fontSize: 16,
+    color: '#4CAF50',
     fontWeight: 'bold',
   },
 });
