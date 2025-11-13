@@ -6,11 +6,13 @@ import {
     TouchableOpacity,
     View,
     Text,
+    Image,
     StyleSheet,
     Modal,
     Dimensions,
     Alert,
-    KeyboardAvoidingView
+    KeyboardAvoidingView,
+    TouchableWithoutFeedback
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // import { Video } from 'expo-av';
@@ -31,135 +33,162 @@ import HamburgerMenu from './HamburgerMenu';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import AskScreen from './AskScreen';
 import SavedTechniquesScreen from './SavedTechniquesScreen';
+import { useThemeSpacing } from '../theme/Colors';
+
+import JournalingScreen from './JournalingScreen';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-// HomePage.js - Restore original DrillsScreen with actual drills content
-const DrillsScreen = ({ _enlargedGifUrl, _setEnlargedGifUrl }) => {
+const DRILLS_DATA = [
+    {
+      id: '1',
+      title: 'Collar Tie Grip Breaking Drill',
+      description: 'Basic drill for breaking collar tie grips',
+      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif',
+      type: 'standup'
+    },
+    {
+      id: '2', 
+      title: 'Arm Drag Takedown Drill',
+      description: 'High percentage takedown from double wrist grip',
+      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif',
+      type: 'standup'
+    },
+    {
+      id: '3',
+      title: 'Knee on Belly Side-to Side Drills',
+      description: 'Drills to practice moving dynamically from knee on belly position',
+      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif',
+      type: 'Movement'
+    },
+    {
+      id: '4',
+      title: 'Triangle, Armbar, Omoplata Drills From Closed Guard',
+      description: 'Chaining attacks from closed guard',
+      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif',
+      type: 'closed guard'
+    },
+    {
+      id: '5',
+      title: 'Granby Roll from Turtle',
+      description: 'Intermediate escape and movement technique (can be practiced solo)',
+      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif',
+      type: 'escape'
+    },
+    {
+      id: '6',
+      title: 'North South Kimura Defense',
+      description: 'Drill to counter the most common north south attack: the kimura',
+      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757223094/submission_sensai/17.North%20South%20Kimura%20Defense%20Stage%201_243_254.gif',
+      type: 'submission defense'
+    }
+  ];
+  
+  // ✅ REPLACE THE ENTIRE DrillsScreen COMPONENT WITH THIS:
+  const DrillsScreen = ({ enlargedGifUrl, setEnlargedGifUrl }) => {
     const colors = useThemeColors();
-    // const _spacing = useThemeSpacing();
-    
-    // ✅ RESTORE ORIGINAL DRILLS DATA
-    const drills = [
-        {
-            id: 1,
-            name: "Guard Retention",
-            description: "Practice maintaining guard position",
-            duration: "5 minutes",
-            difficulty: "Beginner"
-        },
-        {
-            id: 2,
-            name: "Hip Escapes",
-            description: "Fundamental escape movement",
-            duration: "10 minutes", 
-            difficulty: "Beginner"
-        },
-        {
-            id: 3,
-            name: "Triangle Setup",
-            description: "Triangle choke setup drills",
-            duration: "8 minutes",
-            difficulty: "Intermediate"
-        },
-        {
-            id: 4,
-            name: "Armbar Transitions", 
-            description: "Flow between different armbar setups",
-            duration: "12 minutes",
-            difficulty: "Advanced"
-        },
-        {
-            id: 5,
-            name: "Takedown Defense",
-            description: "Sprawl and defend takedowns",
-            duration: "15 minutes",
-            difficulty: "Intermediate"
-        }
-    ];
-    
-    return (
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
-            <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20 }}>
-                <Text style={{ fontSize: 24, fontWeight: 'bold', color: colors.text, textAlign: 'center' }}>
-                    BJJ Drills
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.secondaryText, textAlign: 'center', marginTop: 8 }}>
-                    Practice these fundamental drills to improve your technique
-                </Text>
-            </View>
-            
-            <FlatList
-                data={drills}
-                keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
-                renderItem={({ item }) => (
-                    <View style={{
-                        backgroundColor: colors.card,
-                        marginBottom: 16,
-                        borderRadius: 12,
-                        padding: 16,
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 4,
-                        elevation: 3,
-                    }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, flex: 1 }}>
-                                {item.name}
-                            </Text>
-                            <View style={{
-                                backgroundColor: item.difficulty === 'Beginner' ? '#4CAF50' : 
-                                               item.difficulty === 'Intermediate' ? '#FF9800' : '#F44336',
-                                paddingHorizontal: 8,
-                                paddingVertical: 4,
-                                borderRadius: 12,
-                            }}>
-                                <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
-                                    {item.difficulty}
-                                </Text>
-                            </View>
-                        </View>
-                        
-                        <Text style={{ fontSize: 14, color: colors.secondaryText, marginBottom: 8, lineHeight: 20 }}>
-                            {item.description}
-                        </Text>
-                        
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 12, color: colors.secondaryText, fontWeight: '500' }}>
-                                Duration: {item.duration}
-                            </Text>
-                            <TouchableOpacity
-                                style={{
-                                    backgroundColor: colors.primary,
-                                    paddingHorizontal: 16,
-                                    paddingVertical: 8,
-                                    borderRadius: 8,
-                                }}
-                                onPress={() => {
-                                    Alert.alert(
-                                        item.name,
-                                        `Start ${item.name} drill?\n\nDuration: ${item.duration}\nDifficulty: ${item.difficulty}\n\n${item.description}`,
-                                        [
-                                            { text: 'Cancel', style: 'cancel' },
-                                            { text: 'Start Drill', onPress: () => console.log(`Starting ${item.name} drill`) }
-                                        ]
-                                    );
-                                }}
-                            >
-                                <Text style={{ color: colors.background, fontWeight: 'bold', fontSize: 14 }}>
-                                    Start Drill
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                )}
-            />
+    const spacing = useThemeSpacing();
+  
+    // Helper function to check if URL is a video
+    const isVideoUrl = (url) => {
+      return url && (url.includes('.mp4') || url.includes('.mov') || url.includes('.avi'));
+    };
+  
+    const renderDrillItem = ({ item }) => (
+      <View style={styles.drillCard(colors, spacing)}>
+        <Text style={styles.drillTitle(colors)}>{item.title}</Text>
+        <Text style={styles.drillDescription(colors)}>{item.description}</Text>
+        <View style={styles.drillTypeContainer}>
+          <Text style={styles.drillType(colors)}>{item.type.toUpperCase()}</Text>
         </View>
+        <TouchableOpacity
+          onPress={() => setEnlargedGifUrl(item.gifUrl)}
+          style={styles.drillGifContainer}
+        >
+          <Image
+            source={{ uri: item.gifUrl }}
+            style={styles.drillGif}
+            resizeMode="cover"
+            onError={(error) => console.log('GIF load error:', error)}
+          />
+        </TouchableOpacity>
+      </View>
     );
-};
+  
+    return (
+      <View style={styles.screenWrapper(colors)} testID="drills-screen">
+        <View style={styles.topHeader}>
+          <Text style={styles.title(colors)}>BJJ Drills</Text>
+          <Text style={styles.subtitle(colors)}>
+            Practice these fundamental movements to improve your game
+          </Text>
+        </View>
+        
+        <FlatList
+          data={DRILLS_DATA}
+          renderItem={renderDrillItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.drillsListContent}
+          showsVerticalScrollIndicator={false}
+        />
+  
+
+<Modal
+  visible={!!enlargedGifUrl}
+  transparent={true}
+  animationType="fade"
+  onRequestClose={() => setEnlargedGifUrl(null)}
+>
+  <View style={styles.modalOverlay(colors)}>
+    <View style={styles.modalBackground}>
+      <View style={styles.gifContainer}>
+        {enlargedGifUrl && (
+          <>
+            <Image
+              source={{ uri: enlargedGifUrl }}
+              style={styles.modalGif}
+              resizeMode="contain"
+            />
+            {/* Close button */}
+            <TouchableOpacity
+              style={{
+                position: 'absolute',
+                top: 20,
+                right: 20,
+                backgroundColor: 'rgba(255,255,255,0.8)',
+                borderRadius: 20,
+                width: 40,
+                height: 40,
+                justifyContent: 'center',
+                alignItems: 'center',
+                zIndex: 1000,
+              }}
+              onPress={() => setEnlargedGifUrl(null)}
+            >
+              <Text style={{ fontSize: 18, fontWeight: 'bold' }}>✕</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+      {/* Optional: Add a transparent overlay to close by tapping outside the GIF */}
+      <TouchableOpacity
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 1,
+        }}
+        onPress={() => setEnlargedGifUrl(null)}
+      />
+    </View>
+  </View>
+</Modal>
+      </View>
+    );
+  };
 
 // ✅ ADD THE MISSING STYLES OBJECT
 // HomePage.js - Update the styles object to include ALL the styles AskScreen needs
@@ -420,13 +449,15 @@ export default function HomePage({
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-    const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
+    const [askEnlargedGifUrl, setAskEnlargedGifUrl] = useState(null);
+    const [drillsEnlargedGifUrl, setDrillsEnlargedGifUrl] = useState(null);
 
     const [responseCounter, setResponseCounter] = useState(0);
     const [showRating, setShowRating] = useState(false);
     const [showSubscription, setShowSubscription] = useState(false);
     const [isPremiumUser, setIsPremiumUser] = useState(false);
     // const [_showRevenueCatTest, _setShowRevenueCatTest] = useState(false);
+
 
     const {
         isPremiumUser: revenueCatPremium,
@@ -450,6 +481,11 @@ export default function HomePage({
         setError('Thank you for your feedback!');
         setTimeout(() => setError(null), 2000);
     };
+
+    const handleNavigateToJournaling = () => {
+        setActiveTab('journaling');
+      };
+      
 
     useEffect(() => {
         const initializeApp = async () => {
@@ -729,6 +765,7 @@ export default function HomePage({
                     simulatePremiumPurchase={handleSimulatePremiumPurchase}
                     resetDevLimits={resetResponseCount}
                     isPremiumUser={isPremiumUser || revenueCatPremium}
+                    onNavigateToJournaling={handleNavigateToJournaling}
                 />
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
@@ -740,8 +777,8 @@ export default function HomePage({
                         loading={loading}
                         error={error}
                         setError={setError}
-                        enlargedGifUrl={enlargedGifUrl}
-                        setEnlargedGifUrl={setEnlargedGifUrl}
+                        _enlargedGifUrl={askEnlargedGifUrl}
+                        _setEnlargedGifUrl={setAskEnlargedGifUrl}
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}
@@ -776,12 +813,18 @@ export default function HomePage({
 
                 <View style={[styles.screenContainer, { display: activeTab === 'drills' ? 'flex' : 'none' }]}>
                     <DrillsScreen
-                        enlargedGifUrl={enlargedGifUrl}
-                        setEnlargedGifUrl={setEnlargedGifUrl}
+                        enlargedGifUrl={drillsEnlargedGifUrl}
+                        setEnlargedGifUrl={setAskEnlargedGifUrl}
                     />
                 </View>
-
-                <View style={styles.tabBar(colors)}>
+                <View style={[styles.screenContainer, { display: activeTab === 'journaling' ? 'flex' : 'none' }]}>
+  <JournalingScreen />
+</View>
+{activeTab !== 'journaling' && (
+                <View style={[
+  styles.tabBar(colors),
+  { display: activeTab === 'journaling' ? 'none' : 'flex' } // ✅ Hide main tabs
+]}>
                     <TouchableOpacity
                         style={[styles.tabButton(colors), activeTab === 'ask' ? styles.tabButtonActive(colors) : null]}
                         onPress={() => setActiveTab('ask')}
@@ -801,6 +844,7 @@ export default function HomePage({
                         <Text style={[styles.tabText(colors), activeTab === 'drills' ? styles.tabTextActive(colors) : null]}>Drills</Text>
                     </TouchableOpacity>
                 </View>
+)}
             </KeyboardAvoidingView>
 
             <RatingModal
@@ -993,3 +1037,34 @@ export default function HomePage({
         </View>
     );
 }
+
+export const tabBarStyles = {
+    tabBar: (colors) => ({
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: 60,
+      flexDirection: 'row',
+      borderTopWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    }),
+    tabButton: (colors) => ({
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.background,
+    }),
+    tabButtonActive: (colors) => ({
+      backgroundColor: colors.card,
+    }),
+    tabText: (colors) => ({
+      color: colors.text,
+      fontWeight: 'bold',
+      fontSize: 12,
+    }),
+    tabTextActive: (colors) => ({
+      color: colors.primary,
+    }),
+  };

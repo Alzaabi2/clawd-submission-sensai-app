@@ -7,7 +7,8 @@ import {
   Image, 
   FlatList,
   Keyboard,
-  Dimensions
+  Dimensions,
+  Modal
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import Markdown from 'react-native-markdown-display';
@@ -193,66 +194,60 @@ const AskScreen = ({
         simulatePremiumPurchase={simulatePremiumPurchase}
       />
 
-      {/* ✅ RESTORE original enlarged GIF modal */}
-      {_enlargedGifUrl && (
-        <View style={{
+
+<Modal
+  visible={!!_enlargedGifUrl}
+  transparent={true}
+  animationType="fade"
+  onRequestClose={() => _setEnlargedGifUrl(null)}
+>
+  <TouchableOpacity
+    style={{
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    }}
+    activeOpacity={1}
+    onPress={() => _setEnlargedGifUrl(null)}
+  >
+    <View style={{
+      position: 'relative',
+      maxWidth: screenWidth * 0.9,
+      maxHeight: screenHeight * 0.8,
+      justifyContent: 'center',
+      alignItems: 'center',
+    }}>
+      <Image
+        source={{ uri: _enlargedGifUrl }}
+        style={{
+          width: screenWidth * 0.9,
+          height: screenHeight * 0.8,
+          borderRadius: 10,
+        }}
+        resizeMode="contain"
+      />
+      <TouchableOpacity
+        style={{
           position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          top: 16,
+          right: 16,
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: 'rgba(255,255,255,0.85)',
           justifyContent: 'center',
           alignItems: 'center',
-          zIndex: 9998,
-        }}>
-          <TouchableOpacity 
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-            }}
-            onPress={() => _setEnlargedGifUrl(null)}
-            activeOpacity={1}
-          />
-          <View style={{
-            position: 'relative',
-            maxWidth: screenWidth * 0.9,
-            maxHeight: screenHeight * 0.8,
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}>
-            <Image
-              source={{ uri: _enlargedGifUrl }}
-              style={{
-                width: screenWidth * 0.9,
-                height: screenHeight * 0.8,
-                borderRadius: 10,
-              }}
-              resizeMode="contain"
-            />
-            <TouchableOpacity 
-              style={{
-                position: 'absolute',
-                top: -40,
-                right: 0,
-                width: 30,
-                height: 30,
-                borderRadius: 15,
-                backgroundColor: colors.background,
-                justifyContent: 'center',
-                alignItems: 'center',
-                zIndex: 1000,
-              }}
-              onPress={() => _setEnlargedGifUrl(null)}
-            >
-              <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#000' }}>×</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
+          zIndex: 1000,
+        }}
+        onPress={() => _setEnlargedGifUrl(null)}
+        activeOpacity={0.7}
+      >
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#000' }}>×</Text>
+      </TouchableOpacity>
+    </View>
+  </TouchableOpacity>
+</Modal>
 
       {loading && <LoadingAnimation />}
       

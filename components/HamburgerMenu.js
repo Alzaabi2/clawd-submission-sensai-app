@@ -26,7 +26,8 @@ const HamburgerMenu = ({
   freeResponseLimit,
   simulatePremiumPurchase,
   resetDevLimits,
-  isPremiumUser
+  isPremiumUser,
+  onNavigateToJournaling
 }) => {
 
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
@@ -169,6 +170,11 @@ const HamburgerMenu = ({
     );
   };
 
+  const handleJournalingNavigation = () => {
+    onClose();
+    onNavigateToJournaling(); // Call the function passed from HomePage
+  };
+
   return (
     <Modal
       transparent={true}
@@ -258,6 +264,13 @@ const HamburgerMenu = ({
             >
               <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+    style={styles.menuItem(colors, spacing)}
+    onPress={handleJournalingNavigation}
+  >
+    <Text style={styles.menuItemText(colors)}>Journaling</Text>
+  </TouchableOpacity>
             
             {/* Dev Mode Section */}
             <View style={styles.section}>
