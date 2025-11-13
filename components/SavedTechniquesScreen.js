@@ -1,11 +1,19 @@
 // components/SavedTechniquesScreen.js
 import React from 'react';
 import { View, Text, FlatList, Image, TouchableOpacity } from 'react-native';
+import { Video } from 'expo-av';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
+
+const EXTRA_BOTTOM_SPACE = 60;
 
 const SavedTechniquesScreen = ({ savedTechniques = [], onDelete, onClearAll, styles }) => {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
+  const isVideoUri = (uri) => {
+    if (typeof uri !== 'string') return false;
+    const normalized = uri.split('?')[0].toLowerCase();
+    return normalized.endsWith('.mp4') || normalized.endsWith('.mov') || normalized.endsWith('.m4v');
+  };
   // const fallbackStyles = StyleSheet.create({
   //   screenWrapper: (colors) => ({
   //     flex: 1,
@@ -54,13 +62,16 @@ const SavedTechniquesScreen = ({ savedTechniques = [], onDelete, onClearAll, sty
           <FlatList
             data={savedTechniques || []}
             keyExtractor={(_, index) => index.toString()}
-            renderItem={({ item, _index }) => (
+            renderItem={({ item, index }) => {
+              const isLast = index === (savedTechniques?.length || 0) - 1;
+              return (
               <View style={{
-                marginVertical: spacing.small,
+                marginVertical: 16,
                 marginHorizontal: 16,
                 padding: spacing.medium,
                 borderRadius: 12,
-                backgroundColor: colors.card
+                backgroundColor: colors.card,
+                marginBottom: isLast ? EXTRA_BOTTOM_SPACE : 16
               }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <Text style={{ 
@@ -87,19 +98,36 @@ const SavedTechniquesScreen = ({ savedTechniques = [], onDelete, onClearAll, sty
                 </View>
                 
                 {item.gifUrl && (
-                  <Image 
-                    source={{ uri: item.gifUrl }} 
-                    style={{
-                      width: '100%',
-                      height: 200,
-                      marginTop: spacing.small,
-                      borderRadius: 8
-                    }} 
-                    resizeMode="contain" 
-                  />
+                  isVideoUri(item.gifUrl) ? (
+                    <Video
+                      source={{ uri: item.gifUrl }}
+                      style={{
+                        width: '100%',
+                        height: 200,
+                        marginTop: spacing.small,
+                        borderRadius: 8
+                      }}
+                      resizeMode="contain"
+                      shouldPlay
+                      isLooping
+                      isMuted
+                    />
+                  ) : (
+                    <Image 
+                      source={{ uri: item.gifUrl }} 
+                      style={{
+                        width: '100%',
+                        height: 200,
+                        marginTop: spacing.small,
+                        borderRadius: 8
+                      }} 
+                      resizeMode="contain" 
+                    />
+                  )
                 )}
               </View>
-            )}
+            );
+          }}
             contentContainerStyle={{ paddingBottom: 16 }}
           />
         </>

@@ -1,4 +1,4 @@
-export default {
+const Constants = {
   expoVersion: '1.0.0',
   appVersion: '1.0.0',
   appBuildVersion: '1',
@@ -41,3 +41,5 @@ export default {
   nativeAppVersion: '1.0.0',
   nativeBuildVersion: '1',
 };
+module.exports = Constants;
+module.exports.default = Constants;

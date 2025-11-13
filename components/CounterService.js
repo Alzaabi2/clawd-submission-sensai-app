@@ -5,6 +5,10 @@
 
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
 
+
+// Simple request cache to avoid duplicate calls
+const requestCache = new Map();
+
 export class CounterService {
   /**
    * Determines the appropriate counter search strategy based on technique metadata
@@ -54,13 +58,30 @@ export class CounterService {
         originalTechnique: technique
       };
 
+      // Check cache first to avoid duplicate requests
+      const cacheKey = `counter-${JSON.stringify(requestBody)}`;
+      if (requestCache.has(cacheKey)) {
+        return requestCache.get(cacheKey);
+      }
+      
+      // Add timeout and abort controller for faster failure handling
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
       const response = await fetch(`${API_BASE_URL}/ask`, {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json' 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
+          'Accept-Encoding': 'gzip, deflate, br'
         },
         body: JSON.stringify(requestBody),
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -68,7 +89,7 @@ export class CounterService {
 
       const data = await response.json();
       
-      return {
+      const result = {
         success: true,
         data: {
           ...data,
@@ -77,6 +98,12 @@ export class CounterService {
           originalTechnique: technique.technique || technique.metadata?.Technique
         }
       };
+      
+      // Cache the result for 5 minutes
+      requestCache.set(cacheKey, result);
+      setTimeout(() => requestCache.delete(cacheKey), 5 * 60 * 1000);
+      
+      return result;
     } catch (error) {
       console.error('CounterService: Error searching for counter:', error);
       return {
@@ -117,6 +144,7 @@ export class CounterService {
         type: 'ai',
         text: data.answer,
         gifUrl: data.gifUrl,
+        topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
         // Store the full metadata object
         metadata: data.metadata,
         // Keep backward compatibility with individual fields
@@ -153,10 +181,12 @@ export class CounterService {
         ...chatMessages
       ]);
 
-      // Scroll to bottom after messages are added
+      // Wait for everything to load, then scroll once
       setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 200);
+        if (flatListRef.current) {
+          flatListRef.current.scrollToEnd({ animated: true });
+        }
+      }, 400);
 
       if (!counterResult.success) {
         setError(counterResult.error);

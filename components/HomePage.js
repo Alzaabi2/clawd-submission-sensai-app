@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    FlatList,
     Keyboard,
     Platform,
     TouchableOpacity,
@@ -36,159 +35,12 @@ import SavedTechniquesScreen from './SavedTechniquesScreen';
 import { useThemeSpacing } from '../theme/Colors';
 
 import JournalingScreen from './JournalingScreen';
+import DrillsScreen from './DrillsScreen';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-const DRILLS_DATA = [
-    {
-      id: '1',
-      title: 'Collar Tie Grip Breaking Drill',
-      description: 'Basic drill for breaking collar tie grips',
-      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif',
-      type: 'standup'
-    },
-    {
-      id: '2', 
-      title: 'Arm Drag Takedown Drill',
-      description: 'High percentage takedown from double wrist grip',
-      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif',
-      type: 'standup'
-    },
-    {
-      id: '3',
-      title: 'Knee on Belly Side-to Side Drills',
-      description: 'Drills to practice moving dynamically from knee on belly position',
-      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif',
-      type: 'Movement'
-    },
-    {
-      id: '4',
-      title: 'Triangle, Armbar, Omoplata Drills From Closed Guard',
-      description: 'Chaining attacks from closed guard',
-      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif',
-      type: 'closed guard'
-    },
-    {
-      id: '5',
-      title: 'Granby Roll from Turtle',
-      description: 'Intermediate escape and movement technique (can be practiced solo)',
-      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif',
-      type: 'escape'
-    },
-    {
-      id: '6',
-      title: 'North South Kimura Defense',
-      description: 'Drill to counter the most common north south attack: the kimura',
-      gifUrl: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757223094/submission_sensai/17.North%20South%20Kimura%20Defense%20Stage%201_243_254.gif',
-      type: 'submission defense'
-    }
-  ];
-  
-  // ✅ REPLACE THE ENTIRE DrillsScreen COMPONENT WITH THIS:
-  const DrillsScreen = ({ enlargedGifUrl, setEnlargedGifUrl }) => {
-    const colors = useThemeColors();
-    const spacing = useThemeSpacing();
-  
-    // Helper function to check if URL is a video
-    const isVideoUrl = (url) => {
-      return url && (url.includes('.mp4') || url.includes('.mov') || url.includes('.avi'));
-    };
-  
-    const renderDrillItem = ({ item }) => (
-      <View style={styles.drillCard(colors, spacing)}>
-        <Text style={styles.drillTitle(colors)}>{item.title}</Text>
-        <Text style={styles.drillDescription(colors)}>{item.description}</Text>
-        <View style={styles.drillTypeContainer}>
-          <Text style={styles.drillType(colors)}>{item.type.toUpperCase()}</Text>
-        </View>
-        <TouchableOpacity
-          onPress={() => setEnlargedGifUrl(item.gifUrl)}
-          style={styles.drillGifContainer}
-        >
-          <Image
-            source={{ uri: item.gifUrl }}
-            style={styles.drillGif}
-            resizeMode="cover"
-            onError={(error) => console.log('GIF load error:', error)}
-          />
-        </TouchableOpacity>
-      </View>
-    );
-  
-    return (
-      <View style={styles.screenWrapper(colors)} testID="drills-screen">
-        <View style={styles.topHeader}>
-          <Text style={styles.title(colors)}>BJJ Drills</Text>
-          <Text style={styles.subtitle(colors)}>
-            Practice these fundamental movements to improve your game
-          </Text>
-        </View>
-        
-        <FlatList
-          data={DRILLS_DATA}
-          renderItem={renderDrillItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.drillsListContent}
-          showsVerticalScrollIndicator={false}
-        />
-  
-
-<Modal
-  visible={!!enlargedGifUrl}
-  transparent={true}
-  animationType="fade"
-  onRequestClose={() => setEnlargedGifUrl(null)}
->
-  <View style={styles.modalOverlay(colors)}>
-    <View style={styles.modalBackground}>
-      <View style={styles.gifContainer}>
-        {enlargedGifUrl && (
-          <>
-            <Image
-              source={{ uri: enlargedGifUrl }}
-              style={styles.modalGif}
-              resizeMode="contain"
-            />
-            {/* Close button */}
-            <TouchableOpacity
-              style={{
-                position: 'absolute',
-                top: 20,
-                right: 20,
-                backgroundColor: 'rgba(255,255,255,0.8)',
-                borderRadius: 20,
-                width: 40,
-                height: 40,
-                justifyContent: 'center',
-                alignItems: 'center',
-                zIndex: 1000,
-              }}
-              onPress={() => setEnlargedGifUrl(null)}
-            >
-              <Text style={{ fontSize: 18, fontWeight: 'bold' }}>✕</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </View>
-      {/* Optional: Add a transparent overlay to close by tapping outside the GIF */}
-      <TouchableOpacity
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 1,
-        }}
-        onPress={() => setEnlargedGifUrl(null)}
-      />
-    </View>
-  </View>
-</Modal>
-      </View>
-    );
-  };
+// DrillsScreen is now imported from separate component
 
 // ✅ ADD THE MISSING STYLES OBJECT
 // HomePage.js - Update the styles object to include ALL the styles AskScreen needs
@@ -232,7 +84,7 @@ const styles = StyleSheet.create({
     tabTextActive: (colors) => ({
         color: colors.primary,
     }),
-    // ✅ ADD ALL THE MISSING ASKSCREEN STYLES:
+ 
     topHeader: {
         alignItems: 'center',
         paddingTop: 60,
@@ -268,13 +120,14 @@ const styles = StyleSheet.create({
     },
     chatListContent: {
         paddingBottom: 20,
-        padding: 16
+        paddingHorizontal: 16,
     },
     messageBubble: (spacing) => ({
         padding: spacing.md,
         marginVertical: spacing.sm,
         borderRadius: 10,
-        maxWidth: '85%',
+        width: '95%',
+        flexDirection: 'column',
     }),
     messageBubbleUser: (colors) => ({
         backgroundColor: colors.primary,
@@ -287,12 +140,10 @@ const styles = StyleSheet.create({
     messageText: {
         fontSize: 16,
     },
-    gif: (spacing) => ({
+    gif: (_spacing) => ({
         width: '100%',
         height: 200,
-        marginTop: spacing.sm,
         borderRadius: 10,
-        alignSelf: 'center',
     }),
     actionRow: {
         flexDirection: 'row',
@@ -379,15 +230,6 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         overflow: 'hidden',
     }),
-    drillGifContainer: {
-        borderRadius: 8,
-        overflow: 'hidden',
-    },
-    drillGif: {
-        width: '100%',
-        height: 200,
-        borderRadius: 8,
-    },
 
     // Modal styles
     modalOverlay: (_colors) => ({  // Changed colors to _colors
@@ -417,6 +259,56 @@ const styles = StyleSheet.create({
         height: screenHeight * 0.8,
         borderRadius: 10,
     },
+
+    // Static header styles
+    staticHeader: (colors) => ({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 85, // Increased height
+        backgroundColor: colors.background,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 40, // Increased to push content below status bar
+        paddingBottom: 5, // Added bottom padding
+        zIndex: 1000,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 5,
+    }),
+    headerLeft: {
+        width: 60,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+    },
+    headerCenter: {
+        flex: 1,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    headerRight: {
+        width: 60,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+    },
+    headerTitle: (colors) => ({
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: colors.text,
+        textAlign: 'center',
+    }),
+    headerAiText: (colors) => ({
+        color: colors.primary,
+    }),
 });
 
 export default function HomePage({ 
@@ -432,14 +324,7 @@ export default function HomePage({
     resetResponseCount,
     simulatePremiumPurchase
 }) {
-    console.log('🏠 HomePage received props:', {
-        isDevMode,
-        freeResponsesUsed,
-        freeResponseLimit:{FREE_RESPONSE_LIMIT},
-        user: user?.name
-    });
 
-    // const _spacing = useThemeSpacing();
     const colors = useThemeColors();
     const [activeTab, setActiveTab] = useState('ask');
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -463,7 +348,6 @@ export default function HomePage({
         isPremiumUser: revenueCatPremium,
         setIsPremiumUser: setRevenueCatPremium,
         isLoadingPurchases,
-        customerInfo,
         checkUserSubscription,
         fetchOfferings,
         purchasePackage
@@ -471,12 +355,8 @@ export default function HomePage({
 
     const flatListRef = useRef(null);
 
-    console.log('🎨 Current theme colors:', colors.background);
-    console.log('📝 History length:', history.length);
-    console.log('💰 RevenueCat status:', { revenueCatPremium, isLoadingPurchases, customerInfo: !!customerInfo });
 
-    const handleRatingSubmit = (rating, feedback) => {
-        console.log('📝 Rating submitted:', { rating, feedback });
+    const handleRatingSubmit = (_rating, _feedback) => {
         setShowRating(false);
         setError('Thank you for your feedback!');
         setTimeout(() => setError(null), 2000);
@@ -513,11 +393,9 @@ export default function HomePage({
     };
 
     const handleSave = async (technique) => {
-        console.log('Saving technique:', technique);
         const updated = [...savedTechniques, technique];
         setSavedTechniques(updated);
         await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-        console.log('Saved techniques updated:', updated);
 
         Alert.alert(
             'Technique Saved!',
@@ -555,45 +433,31 @@ export default function HomePage({
         try {
             const { error } = await supabase.auth.signOut();
             if (error) {
-                console.error('Error signing out:', error);
                 setError('Failed to sign out. Please try again.');
             } else {
-                console.log('Successfully signed out');
                 onLogout && onLogout();
             }
         } catch (error) {
-            console.error('Error signing out:', error);
             setError('Failed to sign out. Please try again.');
         }
     };
 
     const askAI = async () => {
         if (!question.trim()) {
-            console.log('❌ askAI: Empty question, returning early');
             return;
         }
 
         if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            console.log(`🔍 Dev Mode - Checking response limit: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
-            
             if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                console.log('🚫 Dev Mode - Already at response limit, showing subscription test modal');
                 setShowLimitReached(true);
                 return;
             }
             
             const canContinue = incrementResponseCount();
             if (!canContinue) {
-                console.log('🚫 Dev Mode - Response limit reached after increment!');
                 return;
             }
-        } else if (!isDevMode) {
-            console.log('✅ Production Mode - Unlimited responses allowed');
-        } else if (isPremiumUser || revenueCatPremium) {
-            console.log('💎 Premium user - Unlimited responses');
         }
-
-        console.log('🚀 askAI: Starting AI request...');
         
         try {
             await ChatHistoryService.handleAskWithHistory(
@@ -615,7 +479,7 @@ export default function HomePage({
             Keyboard.dismiss();
             
         } catch (error) {
-            console.error('❌ askAI: Caught error:', error);
+            console.error('askAI error:', error);
             setLoading(false);
             setError('Failed to get response. Please try again.');
         }
@@ -628,17 +492,13 @@ export default function HomePage({
         }
 
         if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            console.log(`🔍 Dev Mode - Checking response limit for counter: ${freeResponsesUsed}/${FREE_RESPONSE_LIMIT}`);
-            
             if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                console.log('🚫 Dev Mode - Already at response limit for counter, showing subscription test modal');
                 setShowLimitReached(true);
                 return;
             }
             
             const canContinue = incrementResponseCount();
             if (!canContinue) {
-                console.log('🚫 Dev Mode - Counter response limit reached!');
                 return;
             }
         }
@@ -675,7 +535,6 @@ export default function HomePage({
     };
 
     const testRevenueCat = async () => {
-        console.log('💰 Testing RevenueCat integration...');
         
         try {
             const isActive = await checkUserSubscription();
@@ -728,23 +587,26 @@ export default function HomePage({
 
     return (
         <View style={styles.screenWrapper(colors)} testID="ask-screen">
-            <KeyboardAvoidingView style={styles.container(colors)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardAvoidingView 
+                style={styles.container(colors)} 
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+            >
                 <TouchableOpacity
                     style={{
                         position: 'absolute',
-                        top: 60,
+                        top: history.length > 0 ? 50 : 60, // Adjust based on whether static header is visible
                         left: 20,
                         zIndex: 1000,
                         width: 35,
                         height: 30,
                         justifyContent: 'space-around',
-                        backgroundColor: 'rgba(0,0,0,0.1)',
+                        backgroundColor: history.length > 0 ? 'transparent' : 'rgba(0,0,0,0.1)', // No background when in header
                         borderRadius: 6,
                         paddingVertical: 6,
                         paddingHorizontal: 5,
                     }}
                     onPress={() => {
-                        console.log('🍔 Hamburger menu opening');
                         setIsMenuVisible(true);
                     }}
                 >
@@ -766,6 +628,7 @@ export default function HomePage({
                     resetDevLimits={resetResponseCount}
                     isPremiumUser={isPremiumUser || revenueCatPremium}
                     onNavigateToJournaling={handleNavigateToJournaling}
+                    onLogout={handleLogout}
                 />
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
@@ -777,12 +640,13 @@ export default function HomePage({
                         loading={loading}
                         error={error}
                         setError={setError}
-                        _enlargedGifUrl={askEnlargedGifUrl}
-                        _setEnlargedGifUrl={setAskEnlargedGifUrl}
+                        enlargedGifUrl={enlargedGifUrl}
+                        setEnlargedGifUrl={setEnlargedGifUrl}
+                        _enlargedGifUrl={enlargedGifUrl}
+                        _setEnlargedGifUrl={setEnlargedGifUrl}
                         flatListRef={flatListRef}
                         askAI={askAI}
                         handleCounter={handleCounter}
-                        _onLogout={handleLogout}
                         isDevMode={isDevMode}
                         freeResponsesUsed={freeResponsesUsed}
                         FREE_RESPONSE_LIMIT={FREE_RESPONSE_LIMIT}

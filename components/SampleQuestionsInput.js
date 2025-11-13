@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, TextInput, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import { useThemeColors } from '../theme/Colors';
 import { FontAwesome } from '@expo/vector-icons';
@@ -21,74 +21,111 @@ export default function SampleQuestionsInput({
   disabled = false
 }) {
   const colors = useThemeColors();
+  const inputRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
+  const [justSelected, setJustSelected] = useState(false);
 
-  // Show random questions when input is focused
+  // Only show suggestions when input is focused and there's text
   const handleInputFocus = () => {
-    const randomQuestions = SampleQuestionsService.getRandomSampleQuestions(3);
-    setSuggestions(randomQuestions);
-    setShowSuggestions(true);
-  };
+    // Do not show suggestions while loading or disabled
+    if (loading || disabled) {
+      setShowSuggestions(false);
+      return;
+    }
 
-  // Handle text change
-  const handleTextChange = (text) => {
-    setQuestion(text);
-    
-    if (text.trim().length > 0) {
+    if (question.trim().length > 0) {
       const allQuestions = SampleQuestionsService.getAllSampleQuestions();
-      const filtered = allQuestions.filter(q => 
-        q.toLowerCase().includes(text.toLowerCase())
-      ).slice(0, 3);
-      
-      if (filtered.length > 0) {
-        setSuggestions(filtered);
-        setShowSuggestions(true);
-      } else {
-        setShowSuggestions(false);
-      }
+      const filtered = allQuestions
+        .filter(q => q.toLowerCase().includes(question.toLowerCase()))
+        .slice(0, 3);
+      setSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
     } else {
-      // Show random questions when empty
+      // Show a few random suggestions on focus when empty
       const randomQuestions = SampleQuestionsService.getRandomSampleQuestions(3);
       setSuggestions(randomQuestions);
       setShowSuggestions(true);
     }
   };
 
+  // Handle text change
+  const handleTextChange = (text) => {
+    setQuestion(text);
+    
+    // Don't show suggestions if we just selected one
+    if (justSelected) {
+      setJustSelected(false);
+      return;
+    }
+    
+    if (text.trim().length > 0) {
+      const allQuestions = SampleQuestionsService.getAllSampleQuestions();
+      const filtered = allQuestions
+        .filter(q => q.toLowerCase().includes(text.toLowerCase()))
+        .slice(0, 3);
+      setSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
+    } else {
+      setShowSuggestions(false);
+    }
+  };
+
   // Handle suggestion selection
   const handleSuggestionPress = (selectedQuestion) => {
     console.log('SELECTING QUESTION:', selectedQuestion);
+    setJustSelected(true); // Set flag to prevent showing suggestions
     setQuestion(selectedQuestion);
+    setSuggestions([]); // Clear suggestions array
     setShowSuggestions(false);
+    // Blur input to ensure suggestions hide immediately
+    inputRef.current?.blur();
   };
 
   const handleAskAIClick = () => {
     if (question.trim()) {
+      // Hide suggestions once user submits the question
+      setShowSuggestions(false);
       onAskAI();
     }
   };
+
+  // Hide suggestions when an answer is being fetched (and keep hidden after)
+  useEffect(() => {
+    if (loading) {
+      setShowSuggestions(false);
+    }
+  }, [loading]);
 
   return (
     <View style={styles.container(colors)}>
       <View style={styles.inputContainer}>
         {/* DROPDOWN ABOVE INPUT */}
         {showSuggestions && (
-          <View style={styles.suggestionsContainer(colors)}>
-            {suggestions.map((item, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.suggestionItem(colors)}
-                onPress={() => handleSuggestionPress(item)}
-                activeOpacity={0.7}
-              >
-                <FontAwesome name="lightbulb-o" size={14} color={colors.primary} />
-                <Text style={styles.suggestionText(colors)}>{item}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <>
+            <TouchableOpacity 
+              style={styles.backdrop}
+              onPress={() => setShowSuggestions(false)}
+              activeOpacity={1}
+            />
+            <View style={styles.suggestionsContainer(colors)}>
+              {suggestions.map((item, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.suggestionItem(colors)}
+                  onPress={() => handleSuggestionPress(item)}
+                  activeOpacity={0.7}
+                >
+                  <FontAwesome name="lightbulb-o" size={14} color={colors.primary} />
+                  <Text style={styles.suggestionText(colors)}>{item}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
         )}
         
         <TextInput
+          ref={inputRef}
           style={styles.input(colors)}
           placeholder="Ask a BJJ question..."
           placeholderTextColor={colors.secondaryText}
@@ -137,6 +174,15 @@ const styles = StyleSheet.create({
   inputContainer: {
     position: 'relative',
   },
+
+  backdrop: {
+    position: 'absolute',
+    top: -1000,
+    left: -1000,
+    right: -1000,
+    bottom: 60,
+    zIndex: 1,
+  },
   
   input: (colors) => ({
     width: '100%',
@@ -166,6 +212,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
+    position: 'relative',
+    zIndex: 2,
   }),
   
   suggestionItem: (colors) => ({
