@@ -615,21 +615,23 @@ export default function HomePage({
                     <View style={{ width: 22, height: 2.5, backgroundColor: '#333', borderRadius: 1 }} />
                 </TouchableOpacity>
 
-                <HamburgerMenu
-                    isVisible={isMenuVisible}
-                    onClose={() => setIsMenuVisible(false)}
-                    isDevMode={isDevMode}
-                    toggleDevMode={toggleDevMode}
-                    navigation={{}}
-                    user={user}
-                    freeResponsesUsed={freeResponsesUsed}
-                    freeResponseLimit={FREE_RESPONSE_LIMIT}
-                    simulatePremiumPurchase={handleSimulatePremiumPurchase}
-                    resetDevLimits={resetResponseCount}
-                    isPremiumUser={isPremiumUser || revenueCatPremium}
-                    onNavigateToJournaling={handleNavigateToJournaling}
-                    onLogout={handleLogout}
-                />
+                {user && activeTab !== 'login' && (
+  <HamburgerMenu
+    isVisible={isMenuVisible}
+    onClose={() => setIsMenuVisible(false)}
+    isDevMode={isDevMode}
+    toggleDevMode={toggleDevMode}
+    navigation={{}}
+    user={user}
+    freeResponsesUsed={freeResponsesUsed}
+    freeResponseLimit={FREE_RESPONSE_LIMIT}
+    simulatePremiumPurchase={handleSimulatePremiumPurchase}
+    resetDevLimits={resetResponseCount}
+    isPremiumUser={isPremiumUser || revenueCatPremium}
+    onNavigateToJournaling={handleNavigateToJournaling}
+    onLogout={handleLogout}
+  />
+)}
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
                     <AskScreen
