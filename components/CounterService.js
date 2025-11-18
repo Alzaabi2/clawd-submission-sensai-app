@@ -3,6 +3,8 @@
  * Handles counter technique searches with intelligent metadata detection
  */
 
+import EmbeddingService from '../utils/EmbeddingService';
+
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
 
 
@@ -43,6 +45,9 @@ export class CounterService {
   static async searchCounter(technique) {
     try {
       const { searchQuery, userQuestion, searchType } = this.buildCounterQuery(technique);
+
+      // Get current embedding system
+      const embeddingSystem = await EmbeddingService.getEmbeddingSystem();
       
       const requestBody = {
         question: searchQuery,
@@ -55,9 +60,10 @@ export class CounterService {
         category: technique.category || technique.metadata?.Category,
         keywords: technique.keywords || technique.metadata?.Keywords,
         searchType: searchType,
-        originalTechnique: technique
+        originalTechnique: technique,
+        embeddingSystem: embeddingSystem
       };
-
+ 
       // Check cache first to avoid duplicate requests
       const cacheKey = `counter-${JSON.stringify(requestBody)}`;
       if (requestCache.has(cacheKey)) {
