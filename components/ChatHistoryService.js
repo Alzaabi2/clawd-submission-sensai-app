@@ -4,6 +4,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import EmbeddingService from '../utils/EmbeddingService';
 
 // For iOS Simulator, localhost points to your Mac
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
@@ -46,8 +47,11 @@ export class ChatHistoryService {
    */
   static async askQuestionWithHistory(question, sessionId) {
     try {
-      // Check cache first to avoid duplicate requests
-      const cacheKey = `${question}-${sessionId}`;
+      // Get current embedding system
+      const embeddingSystem = await EmbeddingService.getEmbeddingSystem();
+      
+      // Check cache first to avoid duplicate requests (include embedding system in cache key)
+      const cacheKey = `${question}-${sessionId}-${embeddingSystem}`;
       if (requestCache.has(cacheKey)) {
         return requestCache.get(cacheKey);
       }
@@ -67,7 +71,8 @@ export class ChatHistoryService {
         },
         body: JSON.stringify({
           question: question,
-          sessionId: sessionId
+          sessionId: sessionId,
+          embeddingSystem: embeddingSystem
         }),
         signal: controller.signal
       });
