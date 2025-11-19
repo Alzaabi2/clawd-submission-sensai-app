@@ -18,7 +18,7 @@ const { width: screenWidth } = Dimensions.get('window');
 export default function HamburgerMenu({
   isVisible,
   onClose,
-  navigation,
+  // navigation,
   user,
   isDevMode,
   toggleDevMode,
