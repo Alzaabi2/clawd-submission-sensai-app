@@ -18,7 +18,7 @@ const { width: screenWidth } = Dimensions.get('window');
 export default function HamburgerMenu({
   isVisible,
   onClose,
-  navigation,
+  // navigation,
   user,
   isDevMode,
   toggleDevMode,
@@ -95,10 +95,10 @@ export default function HamburgerMenu({
   // };
 
   // Regular navigation handler
-  const handleNavigation = (screen) => {
-    onClose();
-    navigation.navigate(screen);
-  };
+  // const handleNavigation = (screen) => {
+  //   onClose();
+  //   navigation.navigate(screen);
+  // };
 
   // Mock implementation for subscription paywall
   const showSubscriptionOptions = () => {
@@ -223,19 +223,19 @@ export default function HamburgerMenu({
             )}
 
             {/* Menu Items */}
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Home')}
             >
               <Text style={styles.menuItemText(colors)}>Home</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Account')}
             >
               <Text style={styles.menuItemText(colors)}>Account Settings</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
             {/* Modified to use mock implementation */}
             <TouchableOpacity
@@ -245,12 +245,12 @@ export default function HamburgerMenu({
               <Text style={styles.menuItemText(colors)}>Manage Subscription</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('SavedTechniques')}
             >
               <Text style={styles.menuItemText(colors)}>Saved Techniques</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
             {/* Modified to use mock implementation */}
             <TouchableOpacity
@@ -482,7 +482,8 @@ const styles = StyleSheet.create({
     padding: 10,
     position: 'absolute',
     left: 10,
-    zIndex: 1,
+    top: 30,
+    zIndex: 10,
   },
   closeButtonText: (colors) => ({
     fontSize: 20,
