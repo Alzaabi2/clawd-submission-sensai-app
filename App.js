@@ -149,7 +149,7 @@ export default function App() {
 
         <View style={{ alignItems: 'center', paddingBottom: 20 }}>
           <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
-          <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
+          {/* <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} /> */}
         </View>
       </View>
     </View>
