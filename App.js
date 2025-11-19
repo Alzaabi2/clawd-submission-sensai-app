@@ -8,7 +8,7 @@ import HomePage from './components/HomePage';
 import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
-import GoogleAuth from './components/GoogleLogin';
+// import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
 const BackgroundElement = () => (

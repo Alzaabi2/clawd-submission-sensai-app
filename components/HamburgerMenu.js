@@ -95,10 +95,10 @@ export default function HamburgerMenu({
   // };
 
   // Regular navigation handler
-  const handleNavigation = (screen) => {
-    onClose();
-    navigation.navigate(screen);
-  };
+  // const handleNavigation = (screen) => {
+  //   onClose();
+  //   navigation.navigate(screen);
+  // };
 
   // Mock implementation for subscription paywall
   const showSubscriptionOptions = () => {
