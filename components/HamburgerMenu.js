@@ -223,12 +223,12 @@ export default function HamburgerMenu({
             )}
 
             {/* Menu Items */}
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Home')}
             >
               <Text style={styles.menuItemText(colors)}>Home</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
             {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
