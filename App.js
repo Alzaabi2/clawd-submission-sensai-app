@@ -8,7 +8,7 @@ import HomePage from './components/HomePage';
 import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
-import GoogleAuth from './components/GoogleLogin';
+// import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
 const BackgroundElement = () => (
@@ -149,7 +149,7 @@ export default function App() {
 
         <View style={{ alignItems: 'center', paddingBottom: 20 }}>
           <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
-          <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
+          {/* <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} /> */}
         </View>
       </View>
     </View>

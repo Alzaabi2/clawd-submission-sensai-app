@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView } from 'react-native';
 import { Video } from 'expo-av';
 import { useThemeColors } from '../theme/Colors';
@@ -10,7 +10,8 @@ const StaticGifDisplay = ({
   topMatches = [],
   isVisible = true, 
   style = 'fixed', // 'fixed', 'split', 'floating', 'card'
-  onGifPress
+  onGifPress,
+  onActiveMediaChange = () => {}
 }) => {
   const colors = useThemeColors();
   const [fadeAnim] = useState(new Animated.Value(1));
@@ -48,8 +49,6 @@ const StaticGifDisplay = ({
     }
   }, [currentGifUrl]);
 
-  if (!isVisible) return null;
-
   const getContainerStyle = () => {
     switch (style) {
       case 'split':
@@ -77,12 +76,54 @@ const StaticGifDisplay = ({
   };
 
   // Build media list: prefer topMatches (first 3), fallback to currentGifUrl
-  const mediaItems = (Array.isArray(topMatches) && topMatches.length > 0
-    ? topMatches.slice(0, 3).map(m => m?.gifUrl || m?.metadata?.cloudinary_link).filter(Boolean)
-    : (currentGifUrl ? [currentGifUrl] : [])
-  );
+  const mediaItems = useMemo(() => {
+    if (Array.isArray(topMatches) && topMatches.length > 0) {
+      return topMatches
+        .slice(0, 3)
+        .map(match => {
+          const uri = match?.gifUrl || match?.metadata?.cloudinary_link;
+          if (!uri) return null;
+          return { uri, match };
+        })
+        .filter(Boolean);
+    }
 
-  const renderMedia = (uri, idx) => {
+    if (currentGifUrl) {
+      return [{ uri: currentGifUrl, match: null }];
+    }
+
+    return [];
+  }, [topMatches, currentGifUrl]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [mediaItems.length]);
+
+  useEffect(() => {
+    if (!isVisible) {
+      onActiveMediaChange(null);
+    }
+  }, [isVisible, onActiveMediaChange]);
+
+  useEffect(() => {
+    if (!mediaItems.length) {
+      onActiveMediaChange(null);
+      return;
+    }
+
+    const nextIndex = Math.min(activeIndex, mediaItems.length - 1);
+
+    if (nextIndex !== activeIndex) {
+      setActiveIndex(nextIndex);
+      return;
+    }
+
+    onActiveMediaChange(mediaItems[nextIndex]);
+  }, [activeIndex, mediaItems, onActiveMediaChange]);
+
+  const renderMedia = (mediaItem, idx) => {
+    if (!mediaItem) return null;
+    const { uri } = mediaItem;
     const isVideo = uri.endsWith('.mp4') || uri.endsWith('.mov') || uri.endsWith('.m4v');
     return isVideo ? (
       <Video
@@ -104,6 +145,10 @@ const StaticGifDisplay = ({
       />
     );
   };
+
+  if (!isVisible) {
+    return null;
+  }
 
   return (
     <View style={getContainerStyle()}>
@@ -130,9 +175,9 @@ const StaticGifDisplay = ({
                 scrollEventThrottle={16}
                 style={{ width: '100%', height: '100%' }}
               >
-                {mediaItems.map((uri, idx) => (
+                {mediaItems.map((mediaItem, idx) => (
                   <View key={`m-${idx}`} style={{ width: screenWidth, height: '100%' }}>
-                    {renderMedia(uri, idx)}
+                    {renderMedia(mediaItem, idx)}
                   </View>
                 ))}
               </ScrollView>
