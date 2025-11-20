@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // For iOS Simulator, localhost points to your Mac
 const API_BASE_URL = 'https://subsensai-api.onrender.com';
+//const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'chatSessionId';
 
 // Simple request cache to avoid duplicate calls

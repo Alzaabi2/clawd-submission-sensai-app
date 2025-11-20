@@ -12,6 +12,7 @@ import {
   Easing
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -232,6 +233,13 @@ export default function HamburgerMenu({
 
             {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
+              onPress={() => handleNavigation('ScoutCoach')}
+            >
+              <Text style={styles.menuItemText(colors)}>Coach SensAI</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Account')}
             >
               <Text style={styles.menuItemText(colors)}>Account Settings</Text>
@@ -260,71 +268,115 @@ export default function HamburgerMenu({
               <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
             </TouchableOpacity>
 
-            {/* Dev Mode Section */}
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
-                Development
-              </Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.menuItem(colors, spacing),
-                  { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
-                ]}
-                onPress={toggleDevMode}
-              >
-                <Text style={[
-                  styles.menuItemText(colors),
-                  { color: isDevMode ? 'white' : colors.text }
-                ]}>
-                  Dev Toggle {isDevMode ? 'ON' : 'OFF'}
+            {/* Dev Mode Section - Only show in development */}
+            {/* eslint-disable-next-line no-undef */}
+            {typeof __DEV__ !== 'undefined' && __DEV__ && (
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
+                  Development
                 </Text>
-              </TouchableOpacity>
 
-              {isDevMode && (
-                <>
-                  <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.statusText, { color: colors.secondaryText }]}>
-                      Free responses: {freeResponsesUsed}/{freeResponseLimit}
-                    </Text>
-                    {isPremiumUser && (
-                      <Text style={[styles.statusText, { color: colors.primary }]}>
-                        Premium Active (Unlimited)
+                <TouchableOpacity
+                  style={[
+                    styles.menuItem(colors, spacing),
+                    { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
+                  ]}
+                  onPress={toggleDevMode}
+                >
+                  <Text style={[
+                    styles.menuItemText(colors),
+                    { color: isDevMode ? 'white' : colors.text }
+                  ]}>
+                    Dev Toggle {isDevMode ? 'ON' : 'OFF'}
+                  </Text>
+                </TouchableOpacity>
+
+                {isDevMode && (
+                  <>
+                    <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
+                      <Text style={[styles.statusText, { color: colors.secondaryText }]}>
+                        Free responses: {freeResponsesUsed}/{freeResponseLimit}
                       </Text>
-                    )}
-                  </View>
+                      {isPremiumUser && (
+                        <Text style={[styles.statusText, { color: colors.primary }]}>
+                          Premium Active (Unlimited)
+                        </Text>
+                      )}
+                    </View>
 
-                  <View style={styles.devControls}>
-                    <TouchableOpacity
-                      style={[styles.devButton, { backgroundColor: '#28a745' }]}
-                      onPress={simulatePremiumPurchase}
-                    >
-                      <Text style={styles.devButtonText}>Simulate Premium</Text>
-                    </TouchableOpacity>
+                    <View style={styles.devControls}>
+                      <TouchableOpacity
+                        style={[styles.devButton, { backgroundColor: '#28a745' }]}
+                        onPress={simulatePremiumPurchase}
+                      >
+                        <Text style={styles.devButtonText}>Simulate Premium</Text>
+                      </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={[styles.devButton, { backgroundColor: '#dc3545' }]}
-                      onPress={resetDevLimits}
-                    >
-                      <Text style={styles.devButtonText}>Reset Limits</Text>
-                    </TouchableOpacity>
-                  </View>
-                </>
-              )}
-            </View>
+                      <TouchableOpacity
+                        style={[styles.devButton, { backgroundColor: '#dc3545' }]}
+                        onPress={resetDevLimits}
+                      >
+                        <Text style={styles.devButtonText}>Reset Limits</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
 
             {/* Sign Out Button */}
             {user?.id && (
-              <TouchableOpacity
-                style={styles.signOutButton(colors, spacing)}
-                onPress={() => {
-                  onClose();
-                  onLogout();
-                  // Handle sign out logic
-                }}
-              >
-                <Text style={styles.signOutText(colors)}>Sign Out</Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  style={styles.signOutButton(colors, spacing)}
+                  onPress={() => {
+                    onClose();
+                    onLogout();
+                    // Handle sign out logic
+                  }}
+                >
+                  <Text style={styles.signOutText(colors)}>Sign Out</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.deleteAccountButton(colors, spacing)}
+                  onPress={() => {
+                    onClose();
+                    Alert.alert(
+                      'Delete Account',
+                      'Are you sure you want to delete your account?',
+                      [
+                        {
+                          text: 'Cancel',
+                          style: 'cancel',
+                        },
+                        {
+                          text: 'Delete',
+                          style: 'destructive',
+                          onPress: async () => {
+                            try {
+                              // Clear all local storage data
+                              await AsyncStorage.multiRemove([
+                                'savedTechniques',
+                                'chatSessionId',
+                                'scoutChatSessionId',
+                              ]);
+                              // Also clear everything as a fallback
+                              await AsyncStorage.clear();
+                            } catch (error) {
+                              console.error('Error clearing local storage:', error);
+                            }
+                            // Sign out
+                            onLogout();
+                          },
+                        },
+                      ]
+                    );
+                  }}
+                >
+                  <Text style={styles.deleteAccountText(colors)}>Delete Account</Text>
+                </TouchableOpacity>
+              </>
             )}
           </ScrollView>
         </Animated.View>
@@ -464,12 +516,14 @@ const styles = StyleSheet.create({
     zIndex: 999, // Try adding this
   }),
   header: (colors) => ({
-    height: 60,
+    height: 90,
     borderBottomWidth: 1,
     borderBottomColor: colors.muted,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
+    paddingTop: 40,
+    justifyContent: 'center',
   }),
   headerTitle: (colors) => ({
     fontSize: 18,
@@ -482,7 +536,7 @@ const styles = StyleSheet.create({
     padding: 10,
     position: 'absolute',
     left: 10,
-    top: 30,
+    top: 45,
     zIndex: 10,
   },
   closeButtonText: (colors) => ({
@@ -550,6 +604,7 @@ const styles = StyleSheet.create({
   }),
   signOutButton: (colors, spacing) => ({
     margin: spacing.md,
+    marginBottom: spacing.sm,
     padding: spacing.sm,
     borderRadius: spacing.sm,
     backgroundColor: 'rgba(255, 59, 48, 0.1)',
@@ -557,6 +612,18 @@ const styles = StyleSheet.create({
   }),
   signOutText: (_colors) => ({
     color: '#FF3B30',
+    fontWeight: '600',
+  }),
+  deleteAccountButton: (colors, spacing) => ({
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.sm,
+    borderRadius: spacing.sm,
+    backgroundColor: 'rgba(142, 142, 147, 0.1)',
+    alignItems: 'center',
+  }),
+  deleteAccountText: (_colors) => ({
+    color: '#8E8E93',
     fontWeight: '600',
   }),
   section: {
