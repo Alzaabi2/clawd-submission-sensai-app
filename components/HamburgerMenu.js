@@ -12,6 +12,7 @@ import {
   Easing
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -19,6 +20,7 @@ export default function HamburgerMenu({
   isVisible,
   onClose,
   navigation,
+  onNavigate,
   user,
   isDevMode,
   toggleDevMode,
@@ -97,7 +99,11 @@ export default function HamburgerMenu({
   // Regular navigation handler
   const handleNavigation = (screen) => {
     onClose();
-    navigation.navigate(screen);
+    if (typeof onNavigate === 'function') {
+      onNavigate(screen);
+    } else if (navigation?.navigate) {
+      navigation.navigate(screen);
+    }
   };
 
   // Mock implementation for subscription paywall
@@ -232,6 +238,13 @@ export default function HamburgerMenu({
 
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
+              onPress={() => handleNavigation('ScoutCoach')}
+            >
+              <Text style={styles.menuItemText(colors)}>Coach SensAI</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Account')}
             >
               <Text style={styles.menuItemText(colors)}>Account Settings</Text>
@@ -315,16 +328,57 @@ export default function HamburgerMenu({
 
             {/* Sign Out Button */}
             {user?.id && (
-              <TouchableOpacity
-                style={styles.signOutButton(colors, spacing)}
-                onPress={() => {
-                  onClose();
-                  onLogout();
-                  // Handle sign out logic
-                }}
-              >
-                <Text style={styles.signOutText(colors)}>Sign Out</Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  style={styles.signOutButton(colors, spacing)}
+                  onPress={() => {
+                    onClose();
+                    onLogout();
+                    // Handle sign out logic
+                  }}
+                >
+                  <Text style={styles.signOutText(colors)}>Sign Out</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.deleteAccountButton(colors, spacing)}
+                  onPress={() => {
+                    onClose();
+                    Alert.alert(
+                      'Delete Account',
+                      'Are you sure you want to delete your account?',
+                      [
+                        {
+                          text: 'Cancel',
+                          style: 'cancel',
+                        },
+                        {
+                          text: 'Delete',
+                          style: 'destructive',
+                          onPress: async () => {
+                            try {
+                              // Clear all local storage data
+                              await AsyncStorage.multiRemove([
+                                'savedTechniques',
+                                'chatSessionId',
+                                'scoutChatSessionId',
+                              ]);
+                              // Also clear everything as a fallback
+                              await AsyncStorage.clear();
+                            } catch (error) {
+                              console.error('Error clearing local storage:', error);
+                            }
+                            // Sign out
+                            onLogout();
+                          },
+                        },
+                      ]
+                    );
+                  }}
+                >
+                  <Text style={styles.deleteAccountText(colors)}>Delete Account</Text>
+                </TouchableOpacity>
+              </>
             )}
           </ScrollView>
         </Animated.View>
@@ -549,6 +603,7 @@ const styles = StyleSheet.create({
   }),
   signOutButton: (colors, spacing) => ({
     margin: spacing.md,
+    marginBottom: spacing.sm,
     padding: spacing.sm,
     borderRadius: spacing.sm,
     backgroundColor: 'rgba(255, 59, 48, 0.1)',
@@ -556,6 +611,18 @@ const styles = StyleSheet.create({
   }),
   signOutText: (_colors) => ({
     color: '#FF3B30',
+    fontWeight: '600',
+  }),
+  deleteAccountButton: (colors, spacing) => ({
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.sm,
+    borderRadius: spacing.sm,
+    backgroundColor: 'rgba(142, 142, 147, 0.1)',
+    alignItems: 'center',
+  }),
+  deleteAccountText: (_colors) => ({
+    color: '#8E8E93',
     fontWeight: '600',
   }),
   section: {

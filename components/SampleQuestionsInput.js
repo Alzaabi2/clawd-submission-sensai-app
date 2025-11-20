@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, TextInput, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, TextInput, StyleSheet, TouchableOpacity, Text, Keyboard } from 'react-native';
 import { useThemeColors } from '../theme/Colors';
 import { FontAwesome } from '@expo/vector-icons';
 import { SampleQuestionsService } from './SampleQuestionsService';
@@ -13,23 +13,28 @@ const SPACING = {
   xl: 32,
 };
 
+const INPUT_MIN_HEIGHT = 50;
+
 export default function SampleQuestionsInput({
   question,
   setQuestion,
   onAskAI,
   loading = false,
-  disabled = false
+  disabled = false,
+  placeholder = 'Ask a BJJ question...',
+  showSuggestions: enableSuggestions = true, // Allow disabling suggestions (e.g., for coach mode)
 }) {
   const colors = useThemeColors();
   const inputRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [justSelected, setJustSelected] = useState(false);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
   // Only show suggestions when input is focused and there's text
   const handleInputFocus = () => {
-    // Do not show suggestions while loading or disabled
-    if (loading || disabled) {
+    // Do not show suggestions if disabled via prop, loading, or disabled
+    if (!enableSuggestions || loading || disabled) {
       setShowSuggestions(false);
       return;
     }
@@ -53,9 +58,11 @@ export default function SampleQuestionsInput({
   const handleTextChange = (text) => {
     setQuestion(text);
     
-    // Don't show suggestions if we just selected one
-    if (justSelected) {
-      setJustSelected(false);
+    // Don't show suggestions if disabled via prop or we just selected one
+    if (!enableSuggestions || justSelected) {
+      if (justSelected) {
+        setJustSelected(false);
+      }
       return;
     }
     
@@ -97,37 +104,51 @@ export default function SampleQuestionsInput({
     }
   }, [loading]);
 
+  // Track keyboard visibility to adjust spacing
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
+      setIsKeyboardVisible(true);
+    });
+    const keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setIsKeyboardVisible(false);
+    });
+
+    return () => {
+      keyboardDidShowListener?.remove();
+      keyboardDidHideListener?.remove();
+    };
+  }, []);
+
   return (
-    <View style={styles.container(colors)}>
+    <View style={[styles.container(colors), { marginBottom: isKeyboardVisible ? 0 : 60 }]}>
+      {/* DROPDOWN ABOVE INPUT - Absolutely positioned to not affect layout and allow overflow */}
+      {showSuggestions && (
+        <>
+          <TouchableOpacity 
+            style={styles.backdrop}
+            onPress={() => setShowSuggestions(false)}
+            activeOpacity={1}
+          />
+          <View style={styles.suggestionsContainer(colors)}>
+            {suggestions.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.suggestionItem(colors)}
+                onPress={() => handleSuggestionPress(item)}
+                activeOpacity={0.7}
+              >
+                <FontAwesome name="lightbulb-o" size={14} color={colors.primary} />
+                <Text style={styles.suggestionText(colors)}>{item}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      )}
       <View style={styles.inputContainer}>
-        {/* DROPDOWN ABOVE INPUT */}
-        {showSuggestions && (
-          <>
-            <TouchableOpacity 
-              style={styles.backdrop}
-              onPress={() => setShowSuggestions(false)}
-              activeOpacity={1}
-            />
-            <View style={styles.suggestionsContainer(colors)}>
-              {suggestions.map((item, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.suggestionItem(colors)}
-                  onPress={() => handleSuggestionPress(item)}
-                  activeOpacity={0.7}
-                >
-                  <FontAwesome name="lightbulb-o" size={14} color={colors.primary} />
-                  <Text style={styles.suggestionText(colors)}>{item}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        )}
-        
         <TextInput
           ref={inputRef}
           style={styles.input(colors)}
-          placeholder="Ask a BJJ question..."
+          placeholder={placeholder}
           placeholderTextColor={colors.secondaryText}
           value={question}
           onChangeText={handleTextChange}
@@ -137,27 +158,22 @@ export default function SampleQuestionsInput({
           maxLength={500}
           testID="question-input"
         />
+        <TouchableOpacity
+          style={[
+            styles.sendButton(colors),
+            (!question.trim() || loading) && styles.sendButtonDisabled(colors)
+          ]}
+          onPress={handleAskAIClick}
+          disabled={!question.trim() || loading || disabled}
+          testID="ask-button"
+        >
+          <FontAwesome 
+            name={loading ? "spinner" : "send"} 
+            size={18} 
+            color={colors.background} 
+          />
+        </TouchableOpacity>
       </View>
-      
-      <TouchableOpacity
-        style={[
-          styles.askButton(colors),
-          (!question.trim() || loading) && styles.askButtonDisabled(colors)
-        ]}
-        onPress={handleAskAIClick}
-        disabled={!question.trim() || loading || disabled}
-        testID="ask-button"
-      >
-        {/* <FontAwesome 
-          name={loading ? "spinner" : "send"} 
-          size={16} 
-          color={colors.background} 
-          style={styles.buttonIcon}
-        /> */}
-        <Text style={styles.askButtonText(colors)}>
-          {loading ? 'Asking...' : 'Ask AI'}
-        </Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -169,10 +185,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.border,
     marginBottom: 60,
+    position: 'relative', // Positioning context for absolute suggestions
   }),
   
   inputContainer: {
     position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
   },
 
   backdrop: {
@@ -180,22 +199,22 @@ const styles = StyleSheet.create({
     top: -1000,
     left: -1000,
     right: -1000,
-    bottom: 60,
-    zIndex: 1,
+    bottom: 0,
+    zIndex: 9998, // Just below suggestions
   },
   
   input: (colors) => ({
-    width: '100%',
+    flex: 1,
     padding: SPACING.md,
     borderWidth: 1,
     borderColor: colors.muted,
     borderRadius: 10,
     fontSize: 16,
-    marginBottom: SPACING.sm,
     backgroundColor: colors.card,
     color: colors.text,
-    minHeight: 50,
+    minHeight: INPUT_MIN_HEIGHT,
     maxHeight: 120,
+    marginRight: SPACING.sm,
   }),
   
   suggestionsContainer: (colors) => ({
@@ -203,7 +222,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
-    marginBottom: SPACING.sm,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -212,8 +230,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
-    position: 'relative',
-    zIndex: 2,
+    position: 'absolute',
+    // Position strictly above input field:
+    // input (50px minHeight)
+    // + gap (24px for clear separation)
+    // = ~74px from bottom
+    bottom: 74,
+    left: SPACING.md,
+    right: SPACING.md,
+    zIndex: 9999, // High zIndex to appear above GIF panel and other elements
+    maxHeight: 200, // Limit height so it doesn't overflow too much
+    overflow: 'hidden', // Ensure content doesn't overflow
   }),
   
   suggestionItem: (colors) => ({
@@ -232,28 +259,16 @@ const styles = StyleSheet.create({
     marginLeft: SPACING.sm,
   }),
   
-  askButton: (colors) => ({
+  sendButton: (colors) => ({
     backgroundColor: colors.primary,
-    flexDirection: 'row',
+    width: INPUT_MIN_HEIGHT,
+    height: INPUT_MIN_HEIGHT + 4,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: 10,
-    width: '100%',
   }),
   
-  askButtonDisabled: (colors) => ({
+  sendButtonDisabled: (colors) => ({
     backgroundColor: colors.muted,
-  }),
-  
-  buttonIcon: {
-    marginRight: SPACING.sm,
-  },
-  
-  askButtonText: (colors) => ({
-    color: colors.background,
-    fontWeight: 'bold',
-    fontSize: 16,
   }),
 });

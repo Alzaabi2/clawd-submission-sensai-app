@@ -31,6 +31,8 @@ import { useRevenueCat } from './hooks/useRevenueCat';
 import AskScreen from './AskScreen';
 import SavedTechniquesScreen from './SavedTechniquesScreen';
 import DrillsScreen from './DrillsScreen';
+import ScoutCoachScreen from './ScoutCoachScreen';
+import ScoutCoachService from './ScoutCoachService';
 
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -74,7 +76,7 @@ const styles = StyleSheet.create({
     tabText: (colors) => ({
         color: colors.text,
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 10,
     }),
     tabTextActive: (colors) => ({
         color: colors.primary,
@@ -96,6 +98,28 @@ const styles = StyleSheet.create({
         color: colors.secondaryText,
         textAlign: 'center',
         lineHeight: 22,
+    }),
+    scoutHeader: (colors) => ({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        paddingTop: 60,
+        paddingBottom: 16,
+        paddingHorizontal: 20,
+        backgroundColor: colors.background,
+        alignItems: 'center',
+        zIndex: 10,
+    }),
+    scoutHeaderTitle: (colors) => ({
+        fontSize: 22,
+        fontWeight: 'bold',
+        color: colors.text,
+        letterSpacing: 0.5,
+    }),
+    scoutHeaderSubtitle: (colors) => ({
+        fontSize: 18,
+        color: colors.primary,
     }),
     title: (colors) => ({
         fontSize: 24,
@@ -157,6 +181,110 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         textAlign: 'center',
         fontSize: 14,
+    }),
+    scoutQuestionContainer: (colors, spacing) => ({
+        marginTop: spacing.md,
+        paddingTop: spacing.sm,
+        borderTopWidth: 1,
+        borderTopColor: colors.muted,
+    }),
+    scoutQuestionPrompt: (colors, spacing) => ({
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        backgroundColor: colors.card,
+        padding: spacing.md,
+        borderRadius: 12,
+        borderLeftWidth: 3,
+        borderLeftColor: colors.primary,
+    }),
+    scoutQuestionIcon: {
+        fontSize: 20,
+        marginRight: 8,
+    },
+    scoutQuestionText: (colors) => ({
+        flex: 1,
+        fontSize: 16,
+        fontStyle: 'italic',
+        color: colors.text,
+        lineHeight: 22,
+    }),
+    principleTag: (colors) => ({
+        marginTop: 8,
+        fontSize: 12,
+        fontStyle: 'italic',
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+        color: colors.secondaryText,
+    }),
+    matchOptionsContainer: (spacing) => ({
+        marginTop: spacing.md,
+    }),
+    matchOptionsTitle: (colors) => ({
+        fontSize: 14,
+        color: colors.secondaryText,
+        marginBottom: 8,
+    }),
+    matchOptionButton: (colors, spacing, selected) => ({
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: selected ? colors.primary : colors.muted,
+        backgroundColor: selected ? colors.card : colors.background,
+        padding: spacing.md,
+        marginBottom: spacing.sm,
+    }),
+    matchOptionHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 4,
+    },
+    matchOptionTitle: (colors) => ({
+        fontSize: 16,
+        fontWeight: '600',
+        color: colors.text,
+    }),
+    matchOptionSelected: (colors) => ({
+        fontSize: 12,
+        fontWeight: '600',
+        color: colors.primary,
+    }),
+    matchOptionSummary: (colors) => ({
+        fontSize: 14,
+        color: colors.secondaryText,
+        marginBottom: 12,
+        lineHeight: 20,
+    }),
+    matchOptionActions: {},
+    matchOptionActionButton: (colors, spacing) => ({
+        alignSelf: 'flex-start',
+        paddingVertical: spacing.xs,
+        paddingHorizontal: spacing.sm,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: colors.primary,
+        backgroundColor: 'transparent',
+        marginBottom: 8,
+    }),
+    matchOptionActionText: (colors) => ({
+        color: colors.primary,
+        fontSize: 12,
+        fontWeight: '600',
+    }),
+    matchOptionActionRow: {
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+    },
+    matchOptionMiniButton: (colors, spacing) => ({
+        paddingVertical: spacing.xs,
+        paddingHorizontal: spacing.sm,
+        borderRadius: 6,
+        backgroundColor: colors.primary,
+        marginRight: spacing.xs,
+    }),
+    matchOptionMiniText: (colors) => ({
+        color: colors.background,
+        fontSize: 12,
+        fontWeight: '600',
     }),
     clearButton: (colors, spacing) => ({
         backgroundColor: '#d32f2f',
@@ -331,6 +459,12 @@ export default function HomePage({
     const [error, setError] = useState(null);
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
 
+    const [scoutQuestion, setScoutQuestion] = useState('');
+    const [scoutHistory, setScoutHistory] = useState([]);
+    const [scoutLoading, setScoutLoading] = useState(false);
+    const [scoutError, setScoutError] = useState(null);
+    const [scoutEnlargedGifUrl, setScoutEnlargedGifUrl] = useState(null);
+
     const [responseCounter, setResponseCounter] = useState(0);
     const [showRating, setShowRating] = useState(false);
     const [showSubscription, setShowSubscription] = useState(false);
@@ -347,6 +481,7 @@ export default function HomePage({
     } = useRevenueCat();
 
     const flatListRef = useRef(null);
+    const scoutFlatListRef = useRef(null);
 
 
     const handleRatingSubmit = (_rating, _feedback) => {
@@ -473,6 +608,49 @@ export default function HomePage({
         }
     };
 
+    const askScoutCoach = async () => {
+        if (!scoutQuestion.trim()) {
+            return;
+        }
+
+        try {
+            await ScoutCoachService.handleAskWithHistory(
+                scoutQuestion,
+                setScoutHistory,
+                setScoutLoading,
+                setScoutError,
+                scoutFlatListRef
+            );
+
+            setScoutQuestion('');
+            Keyboard.dismiss();
+        } catch (error) {
+            console.error('askScoutCoach error:', error);
+            setScoutLoading(false);
+            const friendlyMessage = "I'm having trouble with that question right now. Could you try asking it another way?";
+            // Add friendly message to history
+            setScoutHistory((prev) => [
+                ...prev,
+                { type: 'user', text: scoutQuestion },
+                { 
+                    type: 'ai', 
+                    text: friendlyMessage,
+                    isScoutMode: true,
+                    responseType: 'error_recovery',
+                },
+            ]);
+            // Set friendly message as error so it displays
+            setScoutError(friendlyMessage);
+            setScoutQuestion('');
+            Keyboard.dismiss();
+            setTimeout(() => {
+                if (scoutFlatListRef.current) {
+                    scoutFlatListRef.current.scrollToEnd({ animated: true });
+                }
+            }, 400);
+        }
+    };
+
     const handleCounter = async (item) => {
         if (!CounterService.validateTechnique(item)) {
             setError('Invalid technique data. Cannot search for counter.');
@@ -520,6 +698,25 @@ export default function HomePage({
 
     const handleSimulatePremiumPurchase = () => {
         simulatePremiumPurchase(setIsPremiumUser);
+    };
+
+    const handleMenuNavigation = (screen) => {
+        switch (screen) {
+            case 'Home':
+                setActiveTab('ask');
+                break;
+            case 'SavedTechniques':
+                setActiveTab('saved');
+                break;
+            case 'Drills':
+                setActiveTab('drills');
+                break;
+            case 'ScoutCoach':
+                setActiveTab('scout');
+                break;
+            default:
+                console.log('Unhandled navigation target:', screen);
+        }
     };
 
     const testRevenueCat = async () => {
@@ -578,7 +775,7 @@ export default function HomePage({
             <KeyboardAvoidingView 
                 style={styles.container(colors)} 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+                keyboardVerticalOffset={0}
             >
                 <TouchableOpacity
                     style={{
@@ -608,7 +805,6 @@ export default function HomePage({
                     onClose={() => setIsMenuVisible(false)}
                     isDevMode={isDevMode}
                     toggleDevMode={toggleDevMode}
-                    navigation={{}}
                     user={user}
                     freeResponsesUsed={freeResponsesUsed}
                     freeResponseLimit={FREE_RESPONSE_LIMIT}
@@ -616,6 +812,7 @@ export default function HomePage({
                     resetDevLimits={resetResponseCount}
                     isPremiumUser={isPremiumUser || revenueCatPremium}
                     onLogout={handleLogout}
+                    onNavigate={handleMenuNavigation}
                 />
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
@@ -653,6 +850,26 @@ export default function HomePage({
                     />
                 </View>
 
+                <View style={[styles.screenContainer, { display: activeTab === 'scout' ? 'flex' : 'none' }]}>
+                    <ScoutCoachScreen
+                        question={scoutQuestion}
+                        setQuestion={setScoutQuestion}
+                        history={scoutHistory}
+                        setHistory={setScoutHistory}
+                        loading={scoutLoading}
+                        setLoading={setScoutLoading}
+                        error={scoutError}
+                        setError={setScoutError}
+                        flatListRef={scoutFlatListRef}
+                        enlargedGifUrl={scoutEnlargedGifUrl}
+                        setEnlargedGifUrl={setScoutEnlargedGifUrl}
+                        onSave={handleSave}
+                        handleCounter={handleCounter}
+                        askScoutCoach={askScoutCoach}
+                        styles={styles}
+                    />
+                </View>
+
                 <View style={[styles.screenContainer, { display: activeTab === 'saved' ? 'flex' : 'none' }]}>
     <SavedTechniquesScreen
         savedTechniques={savedTechniques}
@@ -675,6 +892,12 @@ export default function HomePage({
                         onPress={() => setActiveTab('ask')}
                     >
                         <Text style={[styles.tabText(colors), activeTab === 'ask' ? styles.tabTextActive(colors) : null]}>Ask AI</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.tabButton(colors), activeTab === 'scout' ? styles.tabButtonActive(colors) : null]}
+                        onPress={() => setActiveTab('scout')}
+                    >
+                        <Text style={[styles.tabText(colors), activeTab === 'scout' ? styles.tabTextActive(colors) : null]}>Coach SensAI</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.tabButton(colors), activeTab === 'saved' ? styles.tabButtonActive(colors) : null]}
