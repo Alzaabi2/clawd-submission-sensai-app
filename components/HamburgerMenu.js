@@ -269,7 +269,8 @@ export default function HamburgerMenu({
             </TouchableOpacity>
 
             {/* Dev Mode Section - Only show in development */}
-            {__DEV__ && (
+            {/* eslint-disable-next-line no-undef */}
+            {typeof __DEV__ !== 'undefined' && __DEV__ && (
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
                   Development
