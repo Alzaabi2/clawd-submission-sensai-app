@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-//const API_BASE_URL = 'https://subsensai-api.onrender.com';
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = 'https://subsensai-api.onrender.com';
+//const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'scoutChatSessionId';
 
 const requestCache = new Map();

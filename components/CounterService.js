@@ -3,8 +3,8 @@
  * Handles counter technique searches with intelligent metadata detection
  */
 
-//const API_BASE_URL = 'https://subsensai-api.onrender.com';
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = 'https://subsensai-api.onrender.com';
+//const API_BASE_URL = 'http://localhost:3001';
 
 
 // Simple request cache to avoid duplicate calls
