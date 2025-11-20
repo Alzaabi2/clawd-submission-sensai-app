@@ -268,58 +268,60 @@ export default function HamburgerMenu({
               <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
             </TouchableOpacity>
 
-            {/* Dev Mode Section */}
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
-                Development
-              </Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.menuItem(colors, spacing),
-                  { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
-                ]}
-                onPress={toggleDevMode}
-              >
-                <Text style={[
-                  styles.menuItemText(colors),
-                  { color: isDevMode ? 'white' : colors.text }
-                ]}>
-                  Dev Toggle {isDevMode ? 'ON' : 'OFF'}
+            {/* Dev Mode Section - Only show in development */}
+            {__DEV__ && (
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
+                  Development
                 </Text>
-              </TouchableOpacity>
 
-              {isDevMode && (
-                <>
-                  <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.statusText, { color: colors.secondaryText }]}>
-                      Free responses: {freeResponsesUsed}/{freeResponseLimit}
-                    </Text>
-                    {isPremiumUser && (
-                      <Text style={[styles.statusText, { color: colors.primary }]}>
-                        Premium Active (Unlimited)
+                <TouchableOpacity
+                  style={[
+                    styles.menuItem(colors, spacing),
+                    { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
+                  ]}
+                  onPress={toggleDevMode}
+                >
+                  <Text style={[
+                    styles.menuItemText(colors),
+                    { color: isDevMode ? 'white' : colors.text }
+                  ]}>
+                    Dev Toggle {isDevMode ? 'ON' : 'OFF'}
+                  </Text>
+                </TouchableOpacity>
+
+                {isDevMode && (
+                  <>
+                    <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
+                      <Text style={[styles.statusText, { color: colors.secondaryText }]}>
+                        Free responses: {freeResponsesUsed}/{freeResponseLimit}
                       </Text>
-                    )}
-                  </View>
+                      {isPremiumUser && (
+                        <Text style={[styles.statusText, { color: colors.primary }]}>
+                          Premium Active (Unlimited)
+                        </Text>
+                      )}
+                    </View>
 
-                  <View style={styles.devControls}>
-                    <TouchableOpacity
-                      style={[styles.devButton, { backgroundColor: '#28a745' }]}
-                      onPress={simulatePremiumPurchase}
-                    >
-                      <Text style={styles.devButtonText}>Simulate Premium</Text>
-                    </TouchableOpacity>
+                    <View style={styles.devControls}>
+                      <TouchableOpacity
+                        style={[styles.devButton, { backgroundColor: '#28a745' }]}
+                        onPress={simulatePremiumPurchase}
+                      >
+                        <Text style={styles.devButtonText}>Simulate Premium</Text>
+                      </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={[styles.devButton, { backgroundColor: '#dc3545' }]}
-                      onPress={resetDevLimits}
-                    >
-                      <Text style={styles.devButtonText}>Reset Limits</Text>
-                    </TouchableOpacity>
-                  </View>
-                </>
-              )}
-            </View>
+                      <TouchableOpacity
+                        style={[styles.devButton, { backgroundColor: '#dc3545' }]}
+                        onPress={resetDevLimits}
+                      >
+                        <Text style={styles.devButtonText}>Reset Limits</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
 
             {/* Sign Out Button */}
             {user?.id && (
