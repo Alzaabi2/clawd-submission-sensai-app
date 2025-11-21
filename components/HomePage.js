@@ -40,6 +40,7 @@ import DrillsScreen from './DrillsScreen';
 const TAB_HEIGHT = 60;
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
+
 // DrillsScreen is now imported from separate component
 
 // ✅ ADD THE MISSING STYLES OBJECT
@@ -324,6 +325,8 @@ export default function HomePage({
     resetResponseCount,
     simulatePremiumPurchase
 }) {
+    console.log('HomePage rendered');
+    const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
 
     const colors = useThemeColors();
     const [activeTab, setActiveTab] = useState('ask');
@@ -615,10 +618,11 @@ export default function HomePage({
                     <View style={{ width: 22, height: 2.5, backgroundColor: '#333', borderRadius: 1 }} />
                 </TouchableOpacity>
 
-                {user && activeTab !== 'login' && (
+                
   <HamburgerMenu
     isVisible={isMenuVisible}
     onClose={() => setIsMenuVisible(false)}
+    setActiveTab={setActiveTab}
     isDevMode={isDevMode}
     toggleDevMode={toggleDevMode}
     navigation={{}}
@@ -631,7 +635,7 @@ export default function HomePage({
     onNavigateToJournaling={handleNavigateToJournaling}
     onLogout={handleLogout}
   />
-)}
+
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
                     <AskScreen

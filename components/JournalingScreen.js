@@ -564,7 +564,7 @@ const JournalingScreen = () => {
             textAlign: 'center',
             marginBottom: 24,
           }}>
-            Switch to Record tab to create your first entry
+            Switch to Recard tab to create your first entry
           </Text>
           <TouchableOpacity
             style={{

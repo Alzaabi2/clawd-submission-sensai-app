@@ -18,8 +18,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.sensai.submission",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "This app uses your microphone for audio recording and voice features."
+      },
+      "appleTeamId": "GUN87LM9VL"
     },
     "android": {
       "package": "com.sensai.submission"

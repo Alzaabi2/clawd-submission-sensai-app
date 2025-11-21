@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Logo from './assets/images/logo.png';
-import { useDevMode } from './components/hooks/useDevMode';
-import LoadingAnimation from './components/LoadingAnimation';
-import HomePage from './components/HomePage';
-import { HamburgerButton } from './components/HamburgerMenu';
-import { supabase } from './utils/supabase';
+// import { useDevMode } from './components/hooks/useDevMode.js';
+import LoadingAnimation from './components/LoadingAnimation.js';
+import HomePage from './components/HomePage.js';
+import { HamburgerButton } from './components/HamburgerMenu.js';
+import { supabase } from './utils/supabase.js';
 import AppleAuth from './components/AppleLogin';
 import GoogleAuth from './components/GoogleLogin';
+// import ExpoAuthSession from './components/ExpoAuthSession.js';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
 const BackgroundElement = () => (
@@ -43,7 +44,7 @@ export default function App() {
   const [splashElapsed, setSplashElapsed] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
 
-  const devModeValues = useDevMode();
+  // const devModeValues = useDevMode();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -110,26 +111,26 @@ export default function App() {
       <HomePage
         onLogout={handleLogout}
         user={user}
-        {...devModeValues} // ✅ ONLY pass devModeValues spread
+        // {...devModeValues} // ✅ ONLY pass devModeValues spread
       />
     );
   }
 
   return (
     <View style={{ flex: 1 }} >
-      <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
+      <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
       <View style={{
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center'
       }}>
         <Image source={Logo} style={{ width: 200, height: 200, marginBottom: 30 }} resizeMode="contain" />
-
+{/* 
         {devModeValues?.isDevMode && (
           <Text style={{ fontSize: 12, marginTop: 5, color: '#B32922', fontWeight: 'bold' }}>
             DEV MODE - TESTING SUBSCRIPTION FLOW
           </Text>
-        )}
+        )} */}
       </View>
 
       <BackgroundElement />
@@ -168,3 +169,4 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
 })
+

@@ -20,15 +20,16 @@ export default function HamburgerMenu({
   onClose,
   navigation,
   user,
-  isDevMode,
-  toggleDevMode,
+  // isDevMode,
+  // toggleDevMode,
   freeResponsesUsed,
   freeResponseLimit,
   simulatePremiumPurchase,
   resetDevLimits,
   isPremiumUser,
   onLogout,
-  onNavigateToJournaling
+  onNavigateToJournaling,
+  setActiveTab
 }) {
   console.log(user)
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
@@ -98,7 +99,9 @@ export default function HamburgerMenu({
   // Regular navigation handler
   const handleNavigation = (screen) => {
     onClose();
-    navigation.navigate(screen);
+    if (setActiveTab) {
+      setActiveTab(screen); // Use the setter to change tabs
+    }
   };
 
   // Mock implementation for subscription paywall
@@ -231,7 +234,7 @@ export default function HamburgerMenu({
             {/* Menu Items */}
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
-              onPress={() => handleNavigation('Home')}
+              onPress={() => handleNavigation('ask')}
             >
               <Text style={styles.menuItemText(colors)}>Home</Text>
             </TouchableOpacity>
@@ -279,7 +282,7 @@ export default function HamburgerMenu({
                 Development
               </Text>
 
-              <TouchableOpacity
+              {/* <TouchableOpacity
                 style={[
                   styles.menuItem(colors, spacing),
                   { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
@@ -292,9 +295,9 @@ export default function HamburgerMenu({
                 ]}>
                   Dev Toggle {isDevMode ? 'ON' : 'OFF'}
                 </Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
 
-              {isDevMode && (
+              {/* {isDevMode && (
                 <>
                   <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
                     <Text style={[styles.statusText, { color: colors.secondaryText }]}>
@@ -323,7 +326,7 @@ export default function HamburgerMenu({
                     </TouchableOpacity>
                   </View>
                 </>
-              )}
+              )} */}
             </View>
 
             {/* Sign Out Button */}
