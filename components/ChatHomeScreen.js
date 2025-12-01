@@ -1,0 +1,1143 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+    View,
+    Text,
+    StyleSheet,
+    ScrollView,
+    Image,
+    TouchableOpacity,
+    TextInput,
+    KeyboardAvoidingView,
+    Platform,
+    SafeAreaView,
+    StatusBar,
+    ActivityIndicator,
+    FlatList,
+    Dimensions,
+    Alert
+} from 'react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SampleQuestionsService } from './SampleQuestionsService';
+import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
+import Logo from '../assets/images/logo_full.jpg';
+import StaticGifDisplay from './StaticGifDisplay';
+import HamburgerMenu from './HamburgerMenu';
+
+const THEME = {
+    background: '#151725',
+    cardBackground: '#23263A',
+    accent: '#E63946',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#9CA3AF',
+    inputBackground: '#1F2233', // Slightly lighter than background for input
+};
+
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
+const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
+    const [inputText, setInputText] = useState('');
+    const [suggestedQuestions, setSuggestedQuestions] = useState([]);
+    const [fundamentalQuestions, setFundamentalQuestions] = useState([]);
+    const [randomGif, setRandomGif] = useState(null);
+    const [chatHistory, setChatHistory] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+
+    // GIF Viewer State
+    const [currentGifUrl, setCurrentGifUrl] = useState(null);
+    const [topMatches, setTopMatches] = useState([]);
+    const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
+    const [isCoachMode, setIsCoachMode] = useState(true);
+
+    // Saved GIFs State
+    const [savedTechniques, setSavedTechniques] = useState([]);
+    const [activeTab, setActiveTab] = useState('home'); // 'home', 'chat', 'saved'
+
+    // Search & Menu State
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState([]);
+    const [isMenuVisible, setIsMenuVisible] = useState(false);
+    const [isSearching, setIsSearching] = useState(false);
+
+    const flatListRef = useRef(null);
+
+    // Hardcoded GIFs from DrillsScreen.js for random selection
+    const availableGifs = [
+        {
+            name: 'Collar Tie Grip Breaking',
+            url: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222457/submission_sensai/3.Grips%20And%20Grip%20Breaking_204_213.gif'
+        },
+        {
+            name: 'Arm Drag Takedown',
+            url: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757222553/submission_sensai/6.D-1%20Killer%20Takedown_519_544.gif'
+        },
+        {
+            name: 'Knee on Belly Drills',
+            url: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277610/submission_sensai/108.Arm%20Bar%20From%20Knee%20On%20Belly%20Position_13_21.gif'
+        },
+        {
+            name: 'Closed Guard Attacks',
+            url: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757720574/submission_sensai/40.Arm%20Bar%2C%20Triangle%2C%20Omaplata%20Review%20into%203%20Brothers%20Drill_86_95.gif'
+        },
+        {
+            name: 'Granby Roll',
+            url: 'https://res.cloudinary.com/dioshsqpk/image/upload/v1757277894/submission_sensai/98.Turtle%20Bottom%20Basics%20Roll%20Out_92_99.gif'
+        }
+    ];
+
+    useEffect(() => {
+        // Initialize services
+        const init = async () => {
+            await SampleQuestionsService.initialize();
+            await SampleQuestionsService.initialize();
+            const questions = SampleQuestionsService.getRandomSampleQuestions(3);
+            setSuggestedQuestions(questions);
+            setFundamentalQuestions(SampleQuestionsService.getFundamentalQuestions());
+
+            // Load chat history
+            await ChatHistoryService.initializeChatHistory(setChatHistory, setLoading);
+
+            // Pick a random GIF
+            const random = availableGifs[Math.floor(Math.random() * availableGifs.length)];
+            setRandomGif(random);
+
+            // Load saved techniques
+            loadSavedTechniques();
+        };
+
+        init();
+    }, []);
+
+    const loadSavedTechniques = async () => {
+        try {
+            const saved = await AsyncStorage.getItem('savedTechniques');
+            if (saved) {
+                setSavedTechniques(JSON.parse(saved));
+            }
+        } catch (err) {
+            console.error('Failed to load saved techniques:', err);
+        }
+    };
+
+    // Reload saved techniques when tab changes
+    useEffect(() => {
+        if (activeTab === 'saved') {
+            loadSavedTechniques();
+        }
+    }, [activeTab]);
+
+    const handleSaveGif = async (gifUrl, name) => {
+        const newTechnique = { name: name || 'Saved Technique', gifUrl, date: new Date().toISOString() };
+        const updated = [...savedTechniques, newTechnique];
+        setSavedTechniques(updated);
+        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+        Alert.alert('Saved!', 'Technique saved to your collection.');
+    };
+
+    const handleDeleteSavedGif = async (gifUrl) => {
+        const updated = savedTechniques.filter(t => t.gifUrl !== gifUrl);
+        setSavedTechniques(updated);
+        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+    };
+
+    // Update GIF viewer when chat history changes (e.g. new AI response)
+    useEffect(() => {
+        if (chatHistory.length > 0) {
+            const lastMessage = chatHistory[chatHistory.length - 1];
+            if (lastMessage.type === 'ai') {
+                // Always update, even if null (to clear the viewer)
+                setCurrentGifUrl(lastMessage.gifUrl || null);
+
+                if (lastMessage.topMatches) {
+                    setTopMatches(lastMessage.topMatches);
+                } else {
+                    setTopMatches([]);
+                }
+            }
+        }
+    }, [chatHistory]);
+
+    const handleSend = async () => {
+        if (!inputText.trim()) return;
+
+        const question = inputText;
+        setInputText(''); // Clear input immediately
+        setActiveTab('chat'); // Switch to chat view
+
+        try {
+            await ChatHistoryService.handleAskWithHistory(
+                question,
+                setChatHistory,
+                setLoading,
+                setError,
+                flatListRef,
+                isCoachMode
+            );
+
+        } catch (err) {
+            console.error("Error sending message:", err);
+            setError("Failed to send message");
+        }
+    };
+
+    const handleSuggestedQuestionPress = (question) => {
+        setInputText(question);
+        setSearchQuery('');
+        setSearchResults([]);
+        setActiveTab('chat'); // Switch to chat view
+        // Optional: Auto-send or just populate
+    };
+
+    const handleSearch = async (text) => {
+        setInputText(text);
+        setSearchQuery(text);
+
+        if (text.trim().length > 0) {
+            setIsSearching(true);
+            // 1. Local Search
+            const localMatches = SampleQuestionsService.searchQuestions(text);
+
+            // 2. If few local matches, maybe search backend (optional, but good for "creative" Pinecone usage)
+            // For now, let's mix them or just use local for speed, and backend for "Quick Action" style search
+            // If the user pauses typing, we could trigger backend search.
+
+            setSearchResults(localMatches);
+            setIsSearching(false);
+        } else {
+            setSearchResults([]);
+            setIsSearching(false);
+        }
+    };
+
+    const handleBack = () => {
+        if (chatHistory.length > 0) {
+            // If in chat, clear history to go back to "Home" state
+            setChatHistory([]);
+            setCurrentGifUrl(null);
+            setTopMatches([]);
+        } else {
+            // If already at home, call parent onBackPress (optional, or exit)
+            if (onBackPress) onBackPress();
+        }
+    };
+
+    const handleQuickAction = async (category) => {
+        setLoading(true);
+        try {
+            // Option 1: Ask AI about the category directly
+            // await ChatHistoryService.handleAskWithHistory(
+            //     `Show me top ${category} techniques`,
+            //     setChatHistory,
+            //     setLoading,
+            //     setError,
+            //     flatListRef
+            // );
+
+            // Option 2: Use the new /category endpoint (Better for specific lists)
+            const response = await fetch(`${API_BASE_URL}/category`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ category })
+            });
+
+            const data = await response.json();
+            if (data.success && data.matches.length > 0) {
+                // Simulate an AI response with these matches
+                const aiMessage = {
+                    type: 'ai',
+                    text: `Here are some top ${category} techniques for you to study.`,
+                    gifUrl: data.matches[0].gifUrl,
+                    topMatches: data.matches
+                };
+                setChatHistory(prev => [...prev, { type: 'user', text: category }, aiMessage]);
+            } else {
+                setError(`No techniques found for ${category}`);
+            }
+
+        } catch (err) {
+            console.error("Quick action error:", err);
+            setError("Failed to fetch techniques");
+        } finally {
+            setLoading(false);
+        }
+        setActiveTab('chat'); // Switch to chat view
+    };
+
+    const handleCounter = (techniqueName) => {
+        handleSuggestedQuestionPress(`What is the counter to ${techniqueName || 'this'}?`);
+        handleSend();
+
+    };
+
+    const quickActions = [
+        { id: '1', label: 'Escapes', icon: Shield },
+        { id: '2', label: 'Submissions', icon: Zap },
+        { id: '3', label: 'Passes', icon: Move },
+        { id: '4', label: 'Leg Locks', icon: Lock },
+    ];
+
+    const renderChatMessage = ({ item }) => {
+        const isUser = item.type === 'user';
+        return (
+            <View style={[
+                styles.messageBubble,
+                isUser ? styles.userBubble : styles.aiBubble
+            ]}>
+                {/* Simple Markdown Stripper: Remove ** and # characters */}
+                <Text style={styles.messageText}>
+                    {(item.text || '').replace(/\*\*/g, '').replace(/^#+\s/gm, '')}
+                </Text>
+                {/* We don't need to show the GIF in the bubble if it's shown at the top, 
+                    but keeping it for context or if the user scrolls back might be good.
+                    For now, let's keep it but maybe smaller? Or just rely on the top viewer.
+                    The user asked for the top viewer specifically. */}
+                {!isUser && item.gifUrl && (
+                    <View style={styles.actionButtonsContainer}>
+                        <TouchableOpacity
+                            style={styles.saveButton}
+                            onPress={() => handleSaveGif(item.gifUrl, item.technique || 'Technique')}
+                        >
+                            <Bookmark size={20} color="#FFF" fill="#FFF" />
+                            <Text style={styles.saveButtonText}>Save</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={styles.counterButton}
+                            onPress={() => handleCounter(item.technique)}
+                        >
+                            <Shield size={18} color={THEME.textPrimary} />
+                            <Text style={styles.counterButtonText}>Counter</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+            </View>
+        );
+    };
+
+    const hasAsked = chatHistory.length > 0;
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <StatusBar barStyle="light-content" backgroundColor={THEME.background} />
+
+            {/* Top Bar */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={handleBack} style={styles.menuButton}>
+                    <ChevronLeft color={THEME.textPrimary} size={28} />
+                </TouchableOpacity>
+
+                {/* Tab Switcher (Home / Chat / Saved) */}
+                <View style={styles.tabContainer}>
+                    <TouchableOpacity
+                        style={[styles.tabButton, activeTab === 'home' && styles.activeTab]}
+                        onPress={() => setActiveTab('home')}
+                    >
+                        <Text style={[styles.tabText, activeTab === 'home' && styles.activeTabText]}>Home</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.tabButton, activeTab === 'chat' && styles.activeTab]}
+                        onPress={() => setActiveTab('chat')}
+                    >
+                        <Text style={[styles.tabText, activeTab === 'chat' && styles.activeTabText]}>Chat</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.tabButton, activeTab === 'saved' && styles.activeTab]}
+                        onPress={() => setActiveTab('saved')}
+                    >
+                        <Text style={[styles.tabText, activeTab === 'saved' && styles.activeTabText]}>Saved</Text>
+                    </TouchableOpacity>
+                </View>
+
+                <View style={styles.headerRight}>
+                    {(activeTab === 'home' || activeTab === 'chat') && (
+                        <TouchableOpacity onPress={() => setIsCoachMode(!isCoachMode)} style={styles.headerToggle}>
+                            <Text style={styles.headerToggleText}>{isCoachMode ? 'Coach Mode' : 'Standard'}</Text>
+                            {isCoachMode ? (
+                                <ToggleRight size={28} color={THEME.accent} />
+                            ) : (
+                                <ToggleLeft size={28} color={THEME.textSecondary} />
+                            )}
+                        </TouchableOpacity>
+                    )}
+                    <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
+                        <Menu color={THEME.textPrimary} size={24} />
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            {/* Coach Mode Toggle - Only show on Home/Chat */}
+
+
+            {/* Coach Mode Indicator - Show on Home and Chat */}
+            {(activeTab === 'home' || activeTab === 'chat') && !hasAsked && (
+                <View style={styles.coachIndicator}>
+                    <Text style={styles.coachIndicatorText}>COACH MODE ACTIVE</Text>
+                </View>
+            )}
+
+            {activeTab === 'saved' ? (
+                <ScrollView style={styles.scrollContent} contentContainerStyle={styles.savedGrid}>
+                    {savedTechniques.length === 0 ? (
+                        <Text style={styles.emptyText}>No saved techniques yet.</Text>
+                    ) : (
+                        savedTechniques.map((tech, index) => (
+                            <View key={index} style={styles.savedItemContainer}>
+                                <TouchableOpacity
+                                    style={styles.savedItem}
+                                    onPress={() => setEnlargedGifUrl(tech.gifUrl)}
+                                >
+                                    <Image source={{ uri: tech.gifUrl }} style={styles.savedImage} resizeMode="cover" />
+                                    <Text style={styles.savedTitle} numberOfLines={1}>{tech.name}</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.deleteButton}
+                                    onPress={() => handleDeleteSavedGif(tech.gifUrl)}
+                                >
+                                    <Trash2 size={16} color="#FFF" />
+                                </TouchableOpacity>
+                            </View>
+                        ))
+                    )}
+                </ScrollView>
+            ) : (
+                <>
+                    {/* Static GIF Display at the top - Show on Home and Chat if active */}
+
+
+                    {/* Main Content */}
+                    {activeTab === 'home' ? (
+                        <ScrollView
+                            style={styles.scrollContent}
+                            contentContainerStyle={styles.scrollContentContainer}
+                            showsVerticalScrollIndicator={false}
+                        >
+                            {/* Coach Persona Section */}
+                            <View style={styles.coachSection}>
+                                <View style={styles.avatarContainer}>
+                                    <Image source={Logo} style={styles.avatarImage} />
+                                </View>
+                                <View style={styles.bubbleContainer}>
+                                    <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
+                                    <View style={styles.bubbleArrow} />
+                                </View>
+                            </View>
+
+                            {/* Technique of the Day Card */}
+                            <View style={styles.card}>
+                                <View style={styles.cardImageContainer}>
+                                    {randomGif ? (
+                                        <Image
+                                            source={{ uri: randomGif.url }}
+                                            style={styles.gifImage}
+                                            resizeMode="cover"
+                                        />
+                                    ) : (
+                                        <View style={styles.placeholderImage}>
+                                            <Text style={{ color: THEME.textSecondary }}>Loading GIF...</Text>
+                                        </View>
+                                    )}
+                                    <View style={styles.badge}>
+                                        <Text style={styles.badgeText}>GIF</Text>
+                                    </View>
+                                </View>
+                                <Text style={styles.subTitle}>Technique of the Day</Text>
+                                <View style={styles.cardContent}>
+                                    <Text style={styles.cardTitle}>{randomGif?.name || 'Technique of the Day'}</Text>
+                                    <TouchableOpacity
+                                        style={styles.saveButton}
+                                        onPress={() => handleSaveGif(randomGif?.url, randomGif?.name || 'Technique of the Day')}
+                                    >
+                                        <Bookmark size={20} color="#FFF" fill="#FFF" />
+                                        <Text style={styles.saveButtonText}>Save</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+
+                            {/* Suggested Questions */}
+                            {suggestedQuestions.length > 0 && (
+                                <View style={styles.suggestedSection}>
+                                    <Text style={styles.sectionTitle}>Suggested Questions</Text>
+                                    {suggestedQuestions.map((q, index) => (
+                                        <TouchableOpacity
+                                            key={index}
+                                            style={styles.suggestedChip}
+                                            onPress={() => handleSuggestedQuestionPress(q)}
+                                        >
+                                            <MessageSquare size={16} color={THEME.textSecondary} style={{ marginRight: 8 }} />
+                                            <Text style={styles.suggestedText}>{q}</Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+                            )}
+
+                            {/* Fundamental Questions */}
+                            <View style={styles.suggestedSection}>
+                                <Text style={styles.sectionTitle}>Fundamentals</Text>
+                                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContainer}>
+                                    {fundamentalQuestions.map((q, index) => (
+                                        <TouchableOpacity
+                                            key={index}
+                                            style={styles.fundamentalChip}
+                                            onPress={() => {
+                                                handleSuggestedQuestionPress(q);
+                                                handleSend();
+                                            }}
+                                        >
+                                            <Text style={styles.fundamentalText}>{q}</Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </ScrollView>
+                            </View>
+
+                            {/* Quick Actions Section */}
+                            <View style={styles.quickActionsSection}>
+                                <Text style={styles.sectionTitle}>Quick Action</Text>
+                                <ScrollView
+                                    horizontal
+                                    showsHorizontalScrollIndicator={false}
+                                    contentContainerStyle={styles.chipsContainer}
+                                >
+                                    {quickActions.map((action) => (
+                                        <TouchableOpacity
+                                            key={action.id}
+                                            style={styles.chip}
+                                            onPress={() => handleQuickAction(action.label)}
+                                        >
+                                            <action.icon size={16} color={THEME.textPrimary} style={styles.chipIcon} />
+                                            <Text style={styles.chipText}>{action.label}</Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </ScrollView>
+                            </View>
+                        </ScrollView>
+                    ) : (
+                        <>
+                            <StaticGifDisplay
+                                currentGifUrl={currentGifUrl}
+                                topMatches={topMatches}
+                                isVisible={hasAsked && !!currentGifUrl}
+                                style="split"
+                                onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
+                                onActiveMediaChange={(media) => {
+                                    if (media?.uri) {
+                                        setCurrentGifUrl(media.uri);
+                                    }
+                                }}
+                            />
+                            <View style={[
+                                styles.chatContainer,
+                                { marginTop: (hasAsked && !!currentGifUrl) ? screenHeight * 0.32 + 20 : 0 } // Only push down if GIF viewer is visible
+                            ]}>
+                                <FlatList
+                                    ref={flatListRef}
+                                    data={chatHistory}
+                                    renderItem={renderChatMessage}
+                                    keyExtractor={(item, index) => index.toString()}
+                                    contentContainerStyle={styles.chatListContent}
+                                    style={styles.chatList}
+                                />
+                            </View>
+                        </>
+                    )}
+
+                    {/* Bottom Input Area */}
+                    <KeyboardAvoidingView
+                        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                        keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
+                        style={styles.inputWrapper}
+                    >
+                        <View style={styles.inputContainer}>
+                            <View style={styles.textInputWrapper}>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Ask a question... (e.g., Mount Escape)"
+                                    placeholderTextColor={THEME.textSecondary}
+                                    value={inputText}
+                                    onChangeText={handleSearch}
+                                    onSubmitEditing={handleSend}
+                                />
+                                {searchResults.length > 0 && (
+                                    <View style={styles.searchResultsContainer}>
+                                        <ScrollView keyboardShouldPersistTaps="handled">
+                                            {searchResults.map((result, index) => (
+                                                <TouchableOpacity
+                                                    key={index}
+                                                    style={styles.searchResultItem}
+                                                    onPress={() => handleSuggestedQuestionPress(result)}
+                                                >
+                                                    <Search size={14} color={THEME.textSecondary} style={{ marginRight: 8 }} />
+                                                    <Text style={styles.searchResultText}>{result}</Text>
+                                                </TouchableOpacity>
+                                            ))}
+                                        </ScrollView>
+                                    </View>
+                                )}
+                                <TouchableOpacity style={styles.micButton}>
+                                    <Mic size={20} color={THEME.textSecondary} />
+                                </TouchableOpacity>
+                            </View>
+                            <TouchableOpacity style={styles.sendButton} onPress={handleSend} disabled={loading}>
+                                {loading ? (
+                                    <ActivityIndicator color={THEME.textPrimary} />
+                                ) : (
+                                    <Send size={20} color={THEME.textPrimary} />
+                                )}
+                            </TouchableOpacity>
+                        </View>
+                    </KeyboardAvoidingView>
+                </>
+            )}
+
+            {/* Enlarged GIF Modal */}
+            {enlargedGifUrl && (
+                <View style={styles.modalOverlay}>
+                    <TouchableOpacity
+                        style={styles.modalBackground}
+                        onPress={() => setEnlargedGifUrl(null)}
+                        activeOpacity={1}
+                    />
+                    <View style={styles.modalContent}>
+                        <Image
+                            source={{ uri: enlargedGifUrl }}
+                            style={styles.modalGif}
+                            resizeMode="contain"
+                        />
+                        <TouchableOpacity
+                            style={styles.closeButton}
+                            onPress={() => setEnlargedGifUrl(null)}
+                        >
+                            <Text style={styles.closeButtonText}>×</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            )}
+
+            {/* Full Screen Loading Overlay */}
+            {loading && (
+                <View style={styles.loadingOverlay}>
+                    <View style={styles.loadingContainer}>
+                        <Image source={Logo} style={styles.loadingLogo} />
+                        <ActivityIndicator size="large" color={THEME.accent} style={{ marginTop: 20 }} />
+                        <Text style={styles.loadingText}>Thinking...</Text>
+                    </View>
+                </View>
+            )}
+
+            <HamburgerMenu
+                isVisible={isMenuVisible}
+                onClose={() => setIsMenuVisible(false)}
+                user={{ name: 'User', email: 'user@example.com' }} // Mock user for now
+            />
+        </SafeAreaView>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: THEME.background,
+    },
+    header: {
+        paddingHorizontal: 20,
+        paddingVertical: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between', // Space out back and menu buttons
+        zIndex: 20, // Ensure header is above GIF viewer if needed
+    },
+    headerRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginLeft: 12, // Add spacing between Tabs and Toggle
+    },
+    headerToggle: {
+        marginRight: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    headerToggleText: {
+        color: THEME.textSecondary,
+        fontSize: 12,
+        fontWeight: '600',
+        marginRight: 8,
+    },
+    tabContainer: {
+        flexDirection: 'row',
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 20,
+        padding: 4,
+    },
+    tabButton: {
+        paddingVertical: 6,
+        paddingHorizontal: 16,
+        borderRadius: 16,
+    },
+    activeTab: {
+        backgroundColor: THEME.accent,
+    },
+    tabText: {
+        color: THEME.textSecondary,
+        fontWeight: '600',
+    },
+    activeTabText: {
+        color: THEME.textPrimary,
+    },
+    menuButton: {
+        padding: 8,
+    },
+    coachSection: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        marginBottom: 20,
+        marginTop: 10,
+    },
+    avatarContainer: {
+        marginRight: 15,
+    },
+    avatarImage: {
+        width: 60,
+        height: 60,
+        borderRadius: 30,
+        borderWidth: 2,
+        borderColor: THEME.cardBackground,
+    },
+    bubbleContainer: {
+        backgroundColor: '#333', // Dark Gray bubble
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        borderRadius: 20,
+        borderBottomLeftRadius: 4, // Chat bubble tail effect
+        flex: 1,
+        position: 'relative',
+    },
+    bubbleText: {
+        color: THEME.textPrimary,
+        fontSize: 16,
+        fontWeight: '500',
+    },
+    scrollContent: {
+        flex: 1,
+    },
+    scrollContentContainer: {
+        paddingHorizontal: 20,
+        paddingBottom: 100, // Space for bottom input
+    },
+    card: {
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 24,
+        borderWidth: 1,
+        borderColor: '#333',
+    },
+    cardImageContainer: {
+        height: 200,
+        backgroundColor: '#1A1D2D',
+        borderRadius: 12,
+        marginBottom: 12,
+        overflow: 'hidden',
+        position: 'relative',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    gifImage: {
+        width: '100%',
+        height: '100%',
+    },
+    placeholderImage: {
+        width: '100%',
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#2A2D3E',
+    },
+    badge: {
+        position: 'absolute',
+        top: 12,
+        right: 12,
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 6,
+    },
+    badgeText: {
+        color: THEME.textPrimary,
+        fontSize: 12,
+        fontWeight: 'bold',
+    },
+    cardContent: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    cardTitle: {
+        color: THEME.textPrimary,
+        fontSize: 18,
+        fontWeight: 'bold',
+        flex: 1,
+        marginRight: 10,
+    },
+    subTitle: {
+        color: THEME.accent,
+        fontSize: 12,
+        fontWeight: 'bold',
+        marginBottom: 4,
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+    },
+    learnMoreButton: {
+        backgroundColor: THEME.accent,
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+        alignItems: 'center',
+    },
+    learnMoreText: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+        fontWeight: 'bold',
+    },
+    suggestedSection: {
+        marginBottom: 24,
+    },
+    suggestedChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: THEME.cardBackground,
+        padding: 12,
+        borderRadius: 12,
+        marginBottom: 8,
+        borderWidth: 1,
+        borderColor: '#333',
+    },
+    suggestedText: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+    },
+    quickActionsSection: {
+        marginBottom: 20,
+    },
+    sectionTitle: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        fontWeight: '600',
+        marginBottom: 12,
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+    },
+    chipsContainer: {
+        paddingRight: 20,
+    },
+    chip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#333',
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderRadius: 20,
+        marginRight: 10,
+    },
+    chipIcon: {
+        marginRight: 8,
+    },
+    chipText: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    inputWrapper: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: THEME.background,
+        borderTopWidth: 1,
+        borderTopColor: '#333',
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+    },
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    textInputWrapper: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: THEME.inputBackground,
+        borderRadius: 25,
+        paddingHorizontal: 16,
+        height: 50,
+        marginRight: 12,
+        borderWidth: 1,
+        borderColor: '#333',
+    },
+    textInput: {
+        flex: 1,
+        color: THEME.textPrimary,
+        fontSize: 16,
+        height: '100%',
+    },
+    micButton: {
+        padding: 4,
+    },
+    sendButton: {
+        width: 50,
+        height: 50,
+        backgroundColor: THEME.accent,
+        borderRadius: 14,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    chatContainer: {
+        flex: 1,
+    },
+    chatList: {
+        flex: 1,
+    },
+    chatListContent: {
+        paddingHorizontal: 20,
+        paddingBottom: 100,
+        paddingTop: 10,
+    },
+    messageBubble: {
+        padding: 12,
+        borderRadius: 16,
+        marginBottom: 12,
+        maxWidth: '85%',
+    },
+    userBubble: {
+        backgroundColor: THEME.accent,
+        alignSelf: 'flex-end',
+        borderBottomRightRadius: 4,
+    },
+    aiBubble: {
+        backgroundColor: THEME.cardBackground,
+        alignSelf: 'flex-start',
+        borderBottomLeftRadius: 4,
+    },
+
+    messageText: {
+        color: THEME.textPrimary,
+        fontSize: 16,
+        lineHeight: 24, // Increased line height for readability
+    },
+    actionButtonsContainer: {
+        flexDirection: 'row',
+        marginTop: 12,
+        gap: 10,
+    },
+    saveButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: THEME.accent, // Red background
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+    },
+    saveButtonText: {
+        color: '#FFF',
+        fontSize: 14,
+        fontWeight: 'bold',
+        marginLeft: 6,
+    },
+    counterButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: THEME.cardBackground,
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: '#444',
+    },
+    counterButtonText: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+        fontWeight: '500',
+        marginLeft: 6,
+    },
+    messageGif: {
+        width: 200,
+        height: 150,
+        borderRadius: 8,
+        marginTop: 8,
+    },
+    fundamentalChip: {
+        backgroundColor: '#2A2D3E',
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderRadius: 20,
+        marginRight: 10,
+        borderWidth: 1,
+        borderColor: THEME.accent,
+    },
+    fundamentalText: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    modalOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 9998,
+    },
+    modalBackground: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
+    modalContent: {
+        position: 'relative',
+        maxWidth: screenWidth * 0.9,
+        maxHeight: screenHeight * 0.8,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    modalGif: {
+        width: screenWidth * 0.9,
+        height: screenHeight * 0.8,
+        borderRadius: 10,
+    },
+    closeButton: {
+        position: 'absolute',
+        top: -40,
+        right: 0,
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: THEME.background,
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 1000,
+    },
+    closeButtonText: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: THEME.textPrimary,
+    },
+    savedGrid: {
+        padding: 20,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+    },
+    savedItemContainer: {
+        width: '48%',
+        marginBottom: 16,
+        position: 'relative',
+    },
+    savedItem: {
+        width: '100%',
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        overflow: 'hidden',
+    },
+    savedImage: {
+        width: '100%',
+        height: 120,
+    },
+    savedTitle: {
+        color: THEME.textPrimary,
+        padding: 8,
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    emptyText: {
+        color: THEME.textSecondary,
+        textAlign: 'center',
+        marginTop: 50,
+        width: '100%',
+    },
+    coachIndicator: {
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    coachIndicatorText: {
+        color: THEME.accent,
+        fontSize: 10,
+        fontWeight: 'bold',
+        letterSpacing: 2,
+    },
+    searchResultsContainer: {
+        position: 'absolute',
+        bottom: 60,
+        left: 0,
+        right: 0,
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        maxHeight: 200,
+        borderWidth: 1,
+        borderColor: '#333',
+        zIndex: 1000,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.3,
+        shadowRadius: 4,
+        elevation: 5,
+    },
+    searchResultItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: 'rgba(255,255,255,0.05)',
+    },
+    searchResultText: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+    },
+    modeToggleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 8,
+        backgroundColor: THEME.background,
+    },
+    modeToggleText: {
+        color: THEME.textSecondary,
+        fontSize: 12,
+        fontWeight: 'bold',
+        marginRight: 8,
+        textTransform: 'uppercase',
+    },
+    loadingOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(21, 23, 37, 0.9)', // Semi-transparent background
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 9999,
+    },
+    loadingContainer: {
+        alignItems: 'center',
+    },
+    loadingLogo: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        borderWidth: 2,
+        borderColor: THEME.accent,
+    },
+    loadingText: {
+        color: THEME.textPrimary,
+        marginTop: 12,
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+});
+
+export default ChatHomeScreen;

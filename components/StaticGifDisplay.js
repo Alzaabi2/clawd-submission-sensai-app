@@ -5,13 +5,13 @@ import { useThemeColors } from '../theme/Colors';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-const StaticGifDisplay = ({ 
-  currentGifUrl, 
+const StaticGifDisplay = ({
+  currentGifUrl,
   topMatches = [],
-  isVisible = true, 
+  isVisible = true,
   style = 'fixed', // 'fixed', 'split', 'floating', 'card'
   onGifPress,
-  onActiveMediaChange = () => {}
+  onActiveMediaChange = () => { }
 }) => {
   const colors = useThemeColors();
   const [fadeAnim] = useState(new Animated.Value(1));
@@ -153,7 +153,7 @@ const StaticGifDisplay = ({
   return (
     <View style={getContainerStyle()}>
       {mediaItems.length > 0 ? (
-        <Animated.View 
+        <Animated.View
           style={[
             getGifStyle(),
             {
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   techLabelContainer: {
     position: 'absolute',
-    top: 0,
+    top: 40, // Moved down to avoid header overlap
     left: 0,
     right: 0,
     paddingHorizontal: 10,

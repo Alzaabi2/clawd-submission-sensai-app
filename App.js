@@ -8,6 +8,7 @@ import HomePage from './components/HomePage';
 import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
+import ChatHomeScreen from './components/ChatHomeScreen';
 // import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
@@ -107,11 +108,14 @@ export default function App() {
 
   if (isAuthenticated) {
     return (
-      <HomePage
-        onLogout={handleLogout}
-        user={user}
-        {...devModeValues} // ✅ ONLY pass devModeValues spread
+      <ChatHomeScreen
+        onMenuPress={() => setIsMenuVisible(true)}
       />
+      // <HomePage
+      //   onLogout={handleLogout}
+      //   user={user}
+      //   {...devModeValues} // ✅ ONLY pass devModeValues spread
+      // />
     );
   }
 

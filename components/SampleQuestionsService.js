@@ -7,7 +7,7 @@ export class SampleQuestionsService {
   static questions = [];
   static isLoaded = false;
   static isLoading = false;
-  
+
   // Replace with YOUR Supabase Storage URL from Step 4
   static QUESTIONS_URL = 'https://igdfgdojaeisnvlcbfrz.supabase.co/storage/v1/object/public/Sample-questions/all_sample_questions.json';
 
@@ -17,16 +17,16 @@ export class SampleQuestionsService {
    */
   static async initialize() {
     if (this.isLoaded || this.isLoading) return;
-    
+
     this.isLoading = true;
     try {
       console.log('Loading questions from Supabase...');
       const response = await fetch(this.QUESTIONS_URL);
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       this.questions = await response.json();
       this.isLoaded = true;
       console.log(`✅ Loaded ${this.questions.length} questions from Supabase`);
@@ -72,10 +72,24 @@ export class SampleQuestionsService {
    */
   static searchQuestions(query, limit = 10) {
     if (!query || query.trim() === '') return [];
-    
+
     const searchTerm = query.toLowerCase();
     return this.questions
       .filter(q => q.toLowerCase().includes(searchTerm))
       .slice(0, limit);
+  }
+
+  /**
+   * Gets fundamental BJJ questions
+   * @returns {string[]} - Array of fundamental questions
+   */
+  static getFundamentalQuestions() {
+    return [
+      "What is leverage?",
+      "What is base?",
+      "What is posture?",
+      "What is connection?",
+      "What are frames?"
+    ];
   }
 }

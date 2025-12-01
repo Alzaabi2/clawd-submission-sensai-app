@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // For iOS Simulator, localhost points to your Mac
-const API_BASE_URL = 'https://subsensai-api.onrender.com';
+export const API_BASE_URL = 'https://subsensai-api.onrender.com';
 //const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'chatSessionId';
 
@@ -24,13 +24,13 @@ export class ChatHistoryService {
   static async getOrCreateSessionId() {
     try {
       let sessionId = await AsyncStorage.getItem(SESSION_ID_KEY);
-      
+
       if (!sessionId) {
         // Generate a new session ID using timestamp and random string
         sessionId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         await AsyncStorage.setItem(SESSION_ID_KEY, sessionId);
       }
-      
+
       return sessionId;
     } catch (error) {
       console.error('ChatHistoryService: Error managing session ID:', error);
@@ -45,18 +45,18 @@ export class ChatHistoryService {
    * @param {string} sessionId - Session ID for chat history
    * @returns {Promise<Object>} - API response with answer and chat history
    */
-  static async askQuestionWithHistory(question, sessionId) {
+  static async askQuestionWithHistory(question, sessionId, isCoachMode = false) {
     try {
       // Check cache first to avoid duplicate requests
-      const cacheKey = `${question}-${sessionId}`;
+      const cacheKey = `${question}-${sessionId}-${isCoachMode}`;
       if (requestCache.has(cacheKey)) {
         return requestCache.get(cacheKey);
       }
-      
+
       // Add timeout and abort controller for faster failure handling
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
-      
+
       const response = await fetch(`${API_BASE_URL}/ask`, {
         method: 'POST',
         headers: {
@@ -68,11 +68,12 @@ export class ChatHistoryService {
         },
         body: JSON.stringify({
           question: question,
-          sessionId: sessionId
+          sessionId: sessionId,
+          mode: isCoachMode ? 'coach' : 'standard'
         }),
         signal: controller.signal
       });
-      
+
       clearTimeout(timeoutId);
 
       if (!response.ok) {
@@ -80,12 +81,12 @@ export class ChatHistoryService {
       }
 
       const data = await response.json();
-      
+
       // Log the full API response for debugging
       console.log('🔍 FULL API RESPONSE:', JSON.stringify(data, null, 2));
       console.log('📊 Response Status:', response.status);
       console.log('📋 Response Headers:', Object.fromEntries(response.headers.entries()));
-      
+
       const result = {
         success: true,
         data: {
@@ -98,11 +99,11 @@ export class ChatHistoryService {
           rawResponse: data
         }
       };
-      
+
       // Cache the result for 5 minutes
       requestCache.set(cacheKey, result);
       setTimeout(() => requestCache.delete(cacheKey), 5 * 60 * 1000);
-      
+
       return result;
     } catch (error) {
       console.error('ChatHistoryService: Error asking question with history:', error);
@@ -121,13 +122,13 @@ export class ChatHistoryService {
   static async getChatHistory(sessionId) {
     try {
       const response = await fetch(`${API_BASE_URL}/chat-history/${sessionId}`);
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const data = await response.json();
-      
+
       return {
         success: true,
         data: {
@@ -160,7 +161,7 @@ export class ChatHistoryService {
       }
 
       const data = await response.json();
-      
+
       return {
         success: true,
         data: {
@@ -185,7 +186,7 @@ export class ChatHistoryService {
   static async loadChatHistoryFromServer(sessionId) {
     try {
       const result = await this.getChatHistory(sessionId);
-      
+
       if (!result.success) {
         return [];
       }
@@ -243,7 +244,7 @@ export class ChatHistoryService {
     }
 
     const { data } = chatResult;
-    
+
     return [
       {
         type: 'user',
@@ -279,24 +280,24 @@ export class ChatHistoryService {
    * @param {Object} flatListRef - Reference to chat FlatList for scrolling
    */
   // ChatHistoryService.js - Add debugging to handleAskWithHistory
-static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
-  setLoading(true);
-  setError(null);
+  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
+    setLoading(true);
+    setError(null);
 
-  try {
+    try {
       const sessionId = await this.getOrCreateSessionId();
       console.log('🆔 Session ID:', sessionId);
       console.log('❓ Question:', question);
-      
+
       const chatResult = await this.askQuestionWithHistory(question, sessionId);
       console.log('📨 Chat Result:', JSON.stringify(chatResult, null, 2));
-      
+
       const chatMessages = this.formatChatResponse(chatResult, question);
       console.log('💬 Formatted Messages:', JSON.stringify(chatMessages, null, 2));
-      
+
       // Add messages to chat history
       setHistory((prevHistory) => {
-          return [...prevHistory, ...chatMessages];
+        return [...prevHistory, ...chatMessages];
       });
 
       // Wait for everything to load, then scroll once
@@ -307,23 +308,23 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
       }, 400);
 
       if (!chatResult.success) {
-          setError(chatResult.error);
+        setError(chatResult.error);
       }
-  } catch (error) {
+    } catch (error) {
       setError('An unexpected error occurred while asking the question.');
-      
+
       // Still add user question to show what was attempted
       setHistory((prevHistory) => [
-          ...prevHistory,
-          {
-              type: 'user',
-              text: question
-          }
+        ...prevHistory,
+        {
+          type: 'user',
+          text: question
+        }
       ]);
-  } finally {
+    } finally {
       setLoading(false);
+    }
   }
-}
 
   /**
    * Initialize chat history from server on app start
@@ -335,7 +336,7 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
       setLoading(true);
       const sessionId = await this.getOrCreateSessionId();
       const history = await this.loadChatHistoryFromServer(sessionId);
-      
+
       if (history.length > 0) {
         setHistory(history);
       }
@@ -355,7 +356,7 @@ static async handleAskWithHistory(question, setHistory, setLoading, setError, fl
     try {
       const sessionId = await this.getOrCreateSessionId();
       const result = await this.clearChatHistory(sessionId);
-      
+
       if (result.success) {
         setHistory([]);
       } else {
