@@ -14,9 +14,11 @@ import {
     ActivityIndicator,
     FlatList,
     Dimensions,
-    Alert
+    Alert,
+    Modal
 } from 'react-native';
-import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight } from 'lucide-react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box } from 'lucide-react-native';
+import { Video } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SampleQuestionsService } from './SampleQuestionsService';
 import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
@@ -59,6 +61,12 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [searchResults, setSearchResults] = useState([]);
     const [isMenuVisible, setIsMenuVisible] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
+
+    // Quick Action Carousel State
+    const [quickActionModalVisible, setQuickActionModalVisible] = useState(false);
+    const [quickActionItems, setQuickActionItems] = useState([]);
+    const [quickActionTitle, setQuickActionTitle] = useState('');
+    const [isQuickActionsExpanded, setIsQuickActionsExpanded] = useState(false);
 
     const flatListRef = useRef(null);
 
@@ -225,16 +233,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const handleQuickAction = async (category) => {
         setLoading(true);
         try {
-            // Option 1: Ask AI about the category directly
-            // await ChatHistoryService.handleAskWithHistory(
-            //     `Show me top ${category} techniques`,
-            //     setChatHistory,
-            //     setLoading,
-            //     setError,
-            //     flatListRef
-            // );
-
-            // Option 2: Use the new /category endpoint (Better for specific lists)
             const response = await fetch(`${API_BASE_URL}/category`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -243,14 +241,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
             const data = await response.json();
             if (data.success && data.matches.length > 0) {
-                // Simulate an AI response with these matches
-                const aiMessage = {
-                    type: 'ai',
-                    text: `Here are some top ${category} techniques for you to study.`,
-                    gifUrl: data.matches[0].gifUrl,
-                    topMatches: data.matches
-                };
-                setChatHistory(prev => [...prev, { type: 'user', text: category }, aiMessage]);
+                setQuickActionItems(data.matches);
+                setQuickActionTitle(category);
+                setQuickActionModalVisible(true);
             } else {
                 setError(`No techniques found for ${category}`);
             }
@@ -261,7 +254,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         } finally {
             setLoading(false);
         }
-        setActiveTab('chat'); // Switch to chat view
     };
 
     const handleCounter = (techniqueName) => {
@@ -271,10 +263,22 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     };
 
     const quickActions = [
-        { id: '1', label: 'Escapes', icon: Shield },
-        { id: '2', label: 'Submissions', icon: Zap },
+        { id: '5', label: 'Escapes', icon: LogOut },
+        { id: '4', label: 'Submissions', icon: Zap },
         { id: '3', label: 'Passes', icon: Move },
-        { id: '4', label: 'Leg Locks', icon: Lock },
+        { id: '7', label: 'Leg Locks', icon: Lock },
+        { id: '9', label: 'Positional Escapes', icon: LogOut },
+        { id: '1', label: 'Standup', icon: ArrowUp },
+        { id: '2', label: 'Guard', icon: Shield },
+        { id: '6', label: 'Submission Defense', icon: Shield },
+        { id: '8', label: 'Pin', icon: Anchor },
+        { id: '10', label: 'Front Headlock', icon: Skull },
+        { id: '11', label: 'Mount', icon: ArrowDown },
+        { id: '12', label: 'Back Control', icon: UserCheck },
+        { id: '13', label: 'Wrestling', icon: Activity },
+        { id: '14', label: 'Judo', icon: RefreshCcw },
+        { id: '15', label: 'Turtle', icon: Circle },
+        { id: '16', label: 'Side Control', icon: Layout },
     ];
 
     const renderChatMessage = ({ item }) => {
@@ -288,6 +292,12 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 <Text style={styles.messageText}>
                     {(item.text || '').replace(/\*\*/g, '').replace(/^#+\s/gm, '')}
                 </Text>
+                {item.coachingQuestion && (
+                    <View style={styles.coachingQuestionContainer}>
+                        <Text style={styles.coachingQuestionLabel}>Coach:</Text>
+                        <Text style={styles.coachingQuestionText}>{item.coachingQuestion}</Text>
+                    </View>
+                )}
                 {/* We don't need to show the GIF in the bubble if it's shown at the top, 
                     but keeping it for context or if the user scrolls back might be good.
                     For now, let's keep it but maybe smaller? Or just rely on the top viewer.
@@ -491,13 +501,15 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
                             {/* Quick Actions Section */}
                             <View style={styles.quickActionsSection}>
-                                <Text style={styles.sectionTitle}>Quick Action</Text>
+                                <Text style={styles.sectionTitle}>Quick Actions</Text>
+
+                                {/* Core Actions - Horizontal Scroll */}
                                 <ScrollView
                                     horizontal
                                     showsHorizontalScrollIndicator={false}
                                     contentContainerStyle={styles.chipsContainer}
                                 >
-                                    {quickActions.map((action) => (
+                                    {quickActions.slice(0, 4).map((action) => (
                                         <TouchableOpacity
                                             key={action.id}
                                             style={styles.chip}
@@ -507,7 +519,32 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                             <Text style={styles.chipText}>{action.label}</Text>
                                         </TouchableOpacity>
                                     ))}
+
+                                    {/* More Button */}
+                                    <TouchableOpacity
+                                        style={[styles.chip, { backgroundColor: isQuickActionsExpanded ? THEME.accent : '#333' }]}
+                                        onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
+                                    >
+                                        <Grid size={16} color={THEME.textPrimary} style={styles.chipIcon} />
+                                        <Text style={styles.chipText}>{isQuickActionsExpanded ? 'Less' : 'More'}</Text>
+                                    </TouchableOpacity>
                                 </ScrollView>
+
+                                {/* Expanded Grid */}
+                                {isQuickActionsExpanded && (
+                                    <View style={[styles.gridContainer, { marginTop: 16 }]}>
+                                        {quickActions.slice(4).map((action) => (
+                                            <TouchableOpacity
+                                                key={action.id}
+                                                style={styles.gridButton}
+                                                onPress={() => handleQuickAction(action.label)}
+                                            >
+                                                <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
+                                                <Text style={styles.gridText}>{action.label}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </View>
+                                )}
                             </View>
                         </ScrollView>
                     ) : (
@@ -628,6 +665,65 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 onClose={() => setIsMenuVisible(false)}
                 user={{ name: 'User', email: 'user@example.com' }} // Mock user for now
             />
+
+            {/* Quick Action Carousel Modal */}
+            <Modal
+                visible={quickActionModalVisible}
+                transparent={true}
+                animationType="slide"
+                onRequestClose={() => setQuickActionModalVisible(false)}
+            >
+                <View style={styles.carouselModalOverlay}>
+                    <View style={styles.carouselContainer}>
+                        <View style={styles.carouselHeader}>
+                            <Text style={styles.carouselTitle}>{quickActionTitle}</Text>
+                            <TouchableOpacity onPress={() => setQuickActionModalVisible(false)} style={styles.closeCarouselButton}>
+                                <X size={24} color={THEME.textPrimary} />
+                            </TouchableOpacity>
+                        </View>
+                        <FlatList
+                            data={quickActionItems}
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            keyExtractor={(item, index) => index.toString()}
+                            contentContainerStyle={styles.carouselContent}
+                            snapToInterval={screenWidth * 0.8 + 20} // Card width + margin
+                            decelerationRate="fast"
+                            renderItem={({ item }) => {
+                                const isVideo = item.gifUrl && (item.gifUrl.endsWith('.mp4') || item.gifUrl.endsWith('.mov') || item.gifUrl.endsWith('.m4v'));
+                                return (
+                                    <View style={styles.carouselItem}>
+                                        <View style={styles.carouselImageContainer}>
+                                            {isVideo ? (
+                                                <Video
+                                                    source={{ uri: item.gifUrl }}
+                                                    style={styles.carouselImage}
+                                                    resizeMode="cover"
+                                                    shouldPlay
+                                                    isLooping
+                                                    isMuted={true}
+                                                />
+                                            ) : (
+                                                <Image source={{ uri: item.gifUrl }} style={styles.carouselImage} resizeMode="cover" />
+                                            )}
+                                        </View>
+                                        <View style={styles.carouselItemContent}>
+                                            <Text style={styles.carouselItemTitle} numberOfLines={2}>{item.technique || 'Unknown Technique'}</Text>
+                                            <TouchableOpacity
+                                                style={styles.carouselSaveButton}
+                                                onPress={() => handleSaveGif(item.gifUrl, item.technique)}
+                                            >
+                                                <Bookmark size={18} color="#FFF" fill="#FFF" />
+                                                <Text style={styles.carouselSaveText}>Save</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+                                );
+                            }}
+                        />
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 };
@@ -657,9 +753,9 @@ const styles = StyleSheet.create({
     },
     headerToggleText: {
         color: THEME.textSecondary,
-        fontSize: 12,
+        fontSize: 11, // Reduced font size to prevent overflow
         fontWeight: '600',
-        marginRight: 8,
+        marginRight: 6,
     },
     tabContainer: {
         flexDirection: 'row',
@@ -828,6 +924,31 @@ const styles = StyleSheet.create({
     },
     chipsContainer: {
         paddingRight: 20,
+    },
+    gridContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        gap: 8, // Reduced gap
+    },
+    gridButton: {
+        width: '31%', // 3 columns
+        backgroundColor: '#333',
+        paddingVertical: 12, // Reduced padding
+        paddingHorizontal: 8,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 8,
+    },
+    gridIcon: {
+        marginBottom: 6,
+    },
+    gridText: {
+        color: THEME.textPrimary,
+        fontSize: 12, // Smaller font
+        fontWeight: '600',
+        textAlign: 'center',
     },
     chip: {
         flexDirection: 'row',
@@ -1137,6 +1258,86 @@ const styles = StyleSheet.create({
         marginTop: 12,
         fontSize: 16,
         fontWeight: 'bold',
+    },
+    carouselModalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.8)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    carouselContainer: {
+        width: '100%',
+        height: '60%',
+        backgroundColor: THEME.background,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        position: 'absolute',
+        bottom: 0,
+        paddingBottom: 40,
+    },
+    carouselHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: 20,
+        borderBottomWidth: 1,
+        borderBottomColor: '#333',
+    },
+    carouselTitle: {
+        color: THEME.textPrimary,
+        fontSize: 20,
+        fontWeight: 'bold',
+    },
+    closeCarouselButton: {
+        padding: 4,
+    },
+    carouselContent: {
+        paddingHorizontal: 10,
+        paddingTop: 20,
+    },
+    carouselItem: {
+        width: screenWidth * 0.8,
+        marginHorizontal: 10,
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 16,
+        overflow: 'hidden',
+        height: '85%',
+    },
+    carouselImageContainer: {
+        flex: 1,
+        backgroundColor: '#000',
+    },
+    carouselImage: {
+        width: '100%',
+        height: '100%',
+    },
+    carouselItemContent: {
+        padding: 16,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        backgroundColor: THEME.cardBackground,
+    },
+    carouselItemTitle: {
+        color: THEME.textPrimary,
+        fontSize: 16,
+        fontWeight: 'bold',
+        flex: 1,
+        marginRight: 10,
+    },
+    carouselSaveButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: THEME.accent,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: 8,
+    },
+    carouselSaveText: {
+        color: '#FFF',
+        fontSize: 12,
+        fontWeight: 'bold',
+        marginLeft: 4,
     },
 });
 
