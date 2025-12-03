@@ -817,12 +817,12 @@ const styles = StyleSheet.create({
         backgroundColor: THEME.background,
     },
     header: {
-        paddingHorizontal: 20,
-        paddingVertical: 5, // Reduced from 10 to move closer to top
+        paddingHorizontal: 16,
+        paddingVertical: 2, // Compact header
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between', // Space out back and menu buttons
-        zIndex: 20, // Ensure header is above GIF viewer if needed
+        justifyContent: 'space-between',
+        zIndex: 20,
     },
     headerRight: {
         flexDirection: 'row',
@@ -843,21 +843,21 @@ const styles = StyleSheet.create({
     tabsWrapper: {
         flexDirection: 'row',
         justifyContent: 'center',
-        marginBottom: 10,
-        paddingHorizontal: 20,
-        zIndex: 25, // Ensure tabs are above GIF viewer
+        marginBottom: 0, // Remove gap below tabs
+        paddingHorizontal: 10, // Reduced padding
+        zIndex: 25,
     },
     tabContainer: {
         flexDirection: 'row',
         backgroundColor: THEME.cardBackground,
         borderRadius: 20,
-        padding: 4,
+        padding: 2, // Minimal padding
         justifyContent: 'space-between',
         width: '100%',
     },
     tabButton: {
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+        paddingVertical: 4, // Compact touch target
+        paddingHorizontal: 8,
         borderRadius: 16,
         flex: 1,
         alignItems: 'center',
@@ -1119,9 +1119,9 @@ const styles = StyleSheet.create({
         backgroundColor: THEME.background,
         borderTopWidth: 1,
         borderTopColor: '#333',
-        paddingHorizontal: 20,
-        paddingTop: 16,
-        paddingBottom: Platform.OS === 'ios' ? 70 : 40, // Increased to move chat bar up
+        paddingHorizontal: 16,
+        paddingTop: 8, // Compact input area
+        paddingBottom: Platform.OS === 'ios' ? 20 : 10, // Reduced bottom padding
     },
     inputContainer: {
         flexDirection: 'row',
@@ -1165,8 +1165,8 @@ const styles = StyleSheet.create({
     },
     chatListContent: {
         paddingHorizontal: 20,
-        paddingBottom: 100,
-        paddingTop: 10,
+        paddingBottom: 80, // Adjusted for compact input
+        paddingTop: 0, // Remove top padding
     },
     messageBubble: {
         padding: 12,

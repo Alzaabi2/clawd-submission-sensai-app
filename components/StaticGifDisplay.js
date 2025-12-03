@@ -242,8 +242,8 @@ const styles = StyleSheet.create({
   // Split screen style (Option 2) - adjusted for header
   splitContainer: {
     width: '100%',
-    height: 300, // Constrained height
-    backgroundColor: '#000000', // Changed to black
+    height: 250, // Constrained height (16:9 approx)
+    backgroundColor: '#000000',
     justifyContent: 'center',
     alignItems: 'center',
     borderBottomWidth: 2,
