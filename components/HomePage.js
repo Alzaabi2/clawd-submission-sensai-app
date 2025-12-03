@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
+    Button,
     Keyboard,
     Platform,
     TouchableOpacity,
@@ -445,9 +446,10 @@ export default function HomePage({
     setShowLimitReached,
     incrementResponseCount,
     resetResponseCount,
-    simulatePremiumPurchase
+    simulatePremiumPurchase,
+    navigation
 }) {
-
+    console.log('HomePage navigation:', navigation);
     const colors = useThemeColors();
     const [activeTab, setActiveTab] = useState('ask');
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -772,11 +774,14 @@ export default function HomePage({
 
     return (
         <View style={styles.screenWrapper(colors)} testID="ask-screen">
+
             <KeyboardAvoidingView 
                 style={styles.container(colors)} 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 keyboardVerticalOffset={0}
             >
+                <Button title="Test Nav" onPress={() => navigation.navigate('VideoUnderstanding')} />
+
                 <TouchableOpacity
                     style={{
                         position: 'absolute',
@@ -813,6 +818,7 @@ export default function HomePage({
                     isPremiumUser={isPremiumUser || revenueCatPremium}
                     onLogout={handleLogout}
                     onNavigate={handleMenuNavigation}
+                    navigation={navigation}
                 />
 
                 <View style={[styles.screenContainer, { display: activeTab === 'ask' ? 'flex' : 'none' }]}>
@@ -837,7 +843,7 @@ export default function HomePage({
                         isPremiumUser={isPremiumUser || revenueCatPremium}
                         isMenuVisible={isMenuVisible}
                         setIsMenuVisible={setIsMenuVisible}
-                        navigation={{}}
+                        navigation={navigation}
                         user={user}
                         fetchOfferings={fetchOfferings}
                         purchasePackage={purchasePackage}

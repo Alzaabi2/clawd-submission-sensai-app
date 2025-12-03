@@ -19,7 +19,8 @@
       "bundleIdentifier": "com.sensai.submission",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "appleTeamId": "GUN87LM9VL"
     },
     "android": {
       "package": "com.sensai.submission"

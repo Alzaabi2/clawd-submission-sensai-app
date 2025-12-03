@@ -8,8 +8,15 @@ import HomePage from './components/HomePage';
 import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import VideoUnderstanding from './components/VideoUnderstanding';
 // import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
+import Purchases from 'react-native-purchases';
+
+const Stack = createStackNavigator();
+
 
 const BackgroundElement = () => (
   <Svg
@@ -74,6 +81,10 @@ export default function App() {
 
     checkSession();
 
+    Purchases.configure({
+      apiKey: "appl_KNXyYtRCIkpcWHlMenoiPUIcRhC", // Your RevenueCat API key
+    });
+
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
@@ -105,15 +116,24 @@ export default function App() {
     return <LoadingAnimation isInitialLoading={true} />;
   }
 
-  if (isAuthenticated) {
-    return (
-      <HomePage
-        onLogout={handleLogout}
-        user={user}
-        {...devModeValues} // ✅ ONLY pass devModeValues spread
-      />
-    );
-  }
+  return (
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen name="Home">
+          {props => (
+            <HomePage
+              {...props}
+              onLogout={handleLogout}
+              user={user}
+              {...devModeValues}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="VideoUnderstanding" component={VideoUnderstanding} />
+        {/* Add other screens here */}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
 
   return (
     <View style={{ flex: 1 }} >
@@ -131,7 +151,6 @@ export default function App() {
           </Text>
         )}
       </View>
-
       <BackgroundElement />
 
       <View style={{

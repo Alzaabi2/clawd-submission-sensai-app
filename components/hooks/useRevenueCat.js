@@ -21,17 +21,25 @@ export const useRevenueCat = () => {
   const initializeRevenueCat = async () => {
     try {
       const isExpoGo = Constants.appOwnership === 'expo';
-      
+
       if (!isExpoGo && Purchases && LOG_LEVEL) {
         Purchases.setLogLevel(LOG_LEVEL.DEBUG);
-        
+
         if (Platform.OS === 'ios') {
           await Purchases.configure({
             apiKey: 'appl_KNXyYtRCIkpcWHlMenoiPUIcRhC',
-            usesStoreKit2IfAvailable: false
+            usesStoreKit2IfAvailable: true
           });
           console.log('RevenueCat initialized successfully for iOS');
-          
+
+          // DEBUG: Try to fetch products directly to verify StoreKit connection
+          try {
+            const products = await Purchases.getProducts(['ssai_499_1m']);
+            console.log('DEBUG: Direct product fetch result:', products);
+          } catch (productError) {
+            console.error('DEBUG: Failed to fetch products directly:', productError);
+          }
+
           await checkUserSubscription();
         }
       } else {
@@ -49,11 +57,11 @@ export const useRevenueCat = () => {
         console.log('Checking user subscription status...');
         const purchaserInfo = await Purchases.getCustomerInfo();
         console.log('Customer info received:', purchaserInfo);
-        
+
         const isActive = purchaserInfo.entitlements.active['premium'] !== undefined;
         setIsPremiumUser(isActive);
         setCustomerInfo(purchaserInfo);
-        
+
         console.log('User premium status:', isActive);
         console.log('Active entitlements:', Object.keys(purchaserInfo.entitlements.active));
         return isActive;
@@ -74,7 +82,7 @@ export const useRevenueCat = () => {
       if (Purchases) {
         const offerings = await Purchases.getOfferings();
         console.log('Available offerings:', offerings);
-        
+
         if (offerings.current && offerings.current.availablePackages.length > 0) {
           console.log('Found packages:', offerings.current.availablePackages);
           return offerings.current.availablePackages;
@@ -93,24 +101,24 @@ export const useRevenueCat = () => {
     try {
       setIsLoadingPurchases(true);
       console.log('Starting purchase for package:', packageToPurchase.identifier);
-      
+
       const { customerInfo, productIdentifier } = await Purchases.purchasePackage(packageToPurchase);
-      
+
       console.log('Purchase successful!');
       console.log('Product purchased:', productIdentifier);
       console.log('Updated customer info:', customerInfo);
-      
+
       const isActive = customerInfo.entitlements.active['premium'] !== undefined;
       setIsPremiumUser(isActive);
       setCustomerInfo(customerInfo);
-      
+
       console.log('Premium status after purchase:', isActive);
-      
+
       return { success: true, customerInfo };
-      
+
     } catch (error) {
       console.error('Purchase failed:', error);
-      
+
       if (error.code === 'PURCHASE_CANCELLED') {
         console.log('User cancelled the purchase');
       } else if (error.code === 'PAYMENT_PENDING') {
@@ -118,7 +126,7 @@ export const useRevenueCat = () => {
       } else {
         console.log('Purchase error:', error.message);
       }
-      
+
       return { success: false, error: error.message };
     } finally {
       setIsLoadingPurchases(false);

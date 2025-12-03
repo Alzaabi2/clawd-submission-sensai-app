@@ -1,6 +1,7 @@
 // components/AskScreen.js
 import React, { useEffect, useCallback, useState } from 'react';
 import { 
+  Button,
   View, 
   Text, 
   TouchableOpacity, 
@@ -14,6 +15,7 @@ import Markdown from 'react-native-markdown-display';
 import LoadingAnimation from './LoadingAnimation';
 import SampleQuestionsInput from './SampleQuestionsInput'; // ✅ RESTORE original input component
 import StaticGifDisplay from './StaticGifDisplay';
+import { useNavigation} from '@react-navigation/native';
 
 const Logo = require('../assets/images/logo.png');
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -31,6 +33,7 @@ const AskScreen = ({
   flatListRef,
   askAI,
   handleCounter,
+  navigation,
   // ✅ REMOVE - AskScreen shouldn't manage menu visibility
   // isMenuVisible,
   // setIsMenuVisible,
@@ -49,9 +52,12 @@ const AskScreen = ({
   setShowLimitReached,
   styles // ✅ RESTORE - use styles prop like original
 }) => {
+  console.log('AskScreen navigation:', navigation); // Should log the navigation object
+
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const hasAsked = history.length > 0;
+  // const navigation = useNavigation();
   
   // State for current GIF display
   const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -204,6 +210,9 @@ const AskScreen = ({
 
   return (
     <View style={styles.screenWrapper(colors)}>
+
+      <Button title="Test Nav" onPress={() => navigation.navigate('VideoUnderstanding')} />
+      
       {/* Static Header - only show when user has asked questions */}
       {hasAsked && (
         <View style={styles.staticHeader(colors)}>

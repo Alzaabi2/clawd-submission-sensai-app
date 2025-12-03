@@ -13,13 +13,17 @@ import {
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import  RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
+import Purchases from 'react-native-purchases';
+
 
 const { width: screenWidth } = Dimensions.get('window');
+
 
 export default function HamburgerMenu({
   isVisible,
   onClose,
-  // navigation,
+  navigation,
   user,
   isDevMode,
   toggleDevMode,
@@ -35,7 +39,83 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-
+  const simulateRevenueCatPurchase = async () => {
+    try {
+      console.log("=== STARTING PURCHASE FLOW ===");
+      console.log("1. Fetching customer info...");
+      
+      const customerInfo = await Purchases.getCustomerInfo();
+      console.log("Customer info:", JSON.stringify(customerInfo, null, 2));
+      
+      console.log("2. Fetching offerings...");
+      const offerings = await Purchases.getOfferings();
+      
+      console.log("3. Offerings response:");
+      console.log("   - Current offering:", offerings.current);
+      console.log("   - All offerings:", Object.keys(offerings.all));
+      console.log("   - Full offerings:", JSON.stringify(offerings, null, 2));
+      
+      // Add more detailed logging
+      if (offerings.all && Object.keys(offerings.all).length > 0) {
+        Object.keys(offerings.all).forEach(key => {
+          const offering = offerings.all[key];
+          console.log(`   - Offering '${key}':`, {
+            identifier: offering.identifier,
+            serverDescription: offering.serverDescription,
+            availablePackages: offering.availablePackages?.length || 0,
+            packages: offering.availablePackages?.map(pkg => ({
+              identifier: pkg.identifier,
+              packageType: pkg.packageType,
+              product: {
+                identifier: pkg.product.identifier,
+                title: pkg.product.title,
+                description: pkg.product.description,
+                price: pkg.product.priceString,
+              }
+            }))
+          });
+        });
+      }
+      
+      if (offerings.current !== null && offerings.current.availablePackages.length > 0) {
+        console.log("4. Available packages found!");
+        const packageToPurchase = offerings.current.availablePackages[0];
+        console.log("   - Attempting purchase:", {
+          packageIdentifier: packageToPurchase.identifier,
+          productIdentifier: packageToPurchase.product.identifier,
+          price: packageToPurchase.product.priceString,
+        });
+        
+        const purchaseResult = await Purchases.purchasePackage(packageToPurchase);
+        console.log("5. Purchase result:", JSON.stringify(purchaseResult, null, 2));
+        
+        if (purchaseResult.customerInfo.entitlements.active['pro']) {
+          setSubscriptionStatus('active');
+          Alert.alert("Purchase Successful", "You now have a premium subscription!");
+        }
+      } else {
+        console.error("❌ NO OFFERINGS FOUND");
+        console.error("   - Current offering is:", offerings.current);
+        console.error("   - All offerings keys:", Object.keys(offerings.all));
+        
+        Alert.alert(
+          "Configuration Issue", 
+          "The product 'ssai_499_1m' couldn't be loaded from the StoreKit Configuration file. Please ensure:\n\n1. The StoreKit file is linked in Xcode scheme\n2. The product ID matches exactly\n3. The app was rebuilt after linking"
+        );
+      }
+    } catch (e) {
+      console.error("❌ PURCHASE ERROR:", e);
+      console.error("   - Error name:", e.name);
+      console.error("   - Error message:", e.message);
+      console.error("   - Error code:", e.code);
+      console.error("   - User cancelled:", e.userCancelled);
+      console.error("   - Full error:", JSON.stringify(e, null, 2));
+      
+      if (!e.userCancelled) {
+        Alert.alert("Purchase Error", e.message || "An error occurred during purchase.");
+      }
+    }
+  };
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
   const opacityAnim = React.useRef(new Animated.Value(0)).current;
@@ -252,6 +332,12 @@ export default function HamburgerMenu({
             >
               <Text style={styles.menuItemText(colors)}>Manage Subscription</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+  style={styles.menuItem(colors, spacing)}
+  onPress={simulateRevenueCatPurchase}
+>
+  <Text style={styles.menuItemText(colors)}>Simulate RevenueCat Purchase</Text>
+</TouchableOpacity>
 
             {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
@@ -323,6 +409,19 @@ export default function HamburgerMenu({
                 )}
               </View>
             )}
+            <TouchableOpacity
+  style={styles.menuItem(colors, spacing)}
+  onPress={() => {
+    onClose();
+    if (navigation) {
+      navigation.navigate('VideoUnderstanding');
+    } else {
+      console.warn('Navigation prop not found!');
+    }
+  }}
+>
+  <Text style={styles.menuItemText(colors)}>Video Understanding</Text>
+</TouchableOpacity>
 
             {/* Sign Out Button */}
             {user?.id && (
@@ -399,7 +498,11 @@ export default function HamburgerMenu({
   );
 }
 
-export function HamburgerButton({ isMenuVisible, devModeValues, setIsMenuVisible }) {
+export function HamburgerButton({ isMenuVisible, 
+  devModeValues, 
+  setIsMenuVisible,
+  navigation
+ }) {
   return (
     <View>
       <TouchableOpacity
