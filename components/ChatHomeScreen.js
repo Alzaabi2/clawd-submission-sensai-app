@@ -15,7 +15,8 @@ import {
     FlatList,
     Dimensions,
     Alert,
-    Modal
+    Modal,
+    Animated
 } from 'react-native';
 import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical } from 'lucide-react-native';
 import { Video } from 'expo-av';
@@ -53,6 +54,38 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [topMatches, setTopMatches] = useState([]);
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
     const [isCoachMode, setIsCoachMode] = useState(true);
+
+    // Animation for Coach Mode Toggle
+    const [coachModeScale] = useState(new Animated.Value(1));
+    const [coachModeOpacity] = useState(new Animated.Value(1));
+
+    useEffect(() => {
+        if (isCoachMode) {
+            // Scale animation for button
+            Animated.sequence([
+                Animated.timing(coachModeScale, {
+                    toValue: 1.2,
+                    duration: 150,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(coachModeScale, {
+                    toValue: 1,
+                    duration: 150,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+
+            // Flicker animation for text
+            Animated.sequence([
+                Animated.timing(coachModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
+                Animated.timing(coachModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+                Animated.timing(coachModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
+                Animated.timing(coachModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+            ]).start();
+        } else {
+            coachModeOpacity.setValue(1);
+        }
+    }, [isCoachMode]);
 
     // Saved GIFs State
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -338,7 +371,36 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     <ChevronLeft color={THEME.textPrimary} size={28} />
                 </TouchableOpacity>
 
-                {/* Tab Switcher (Home / Chat / Saved) */}
+                <View style={styles.headerRight}>
+
+
+                    <TouchableOpacity
+                        style={styles.headerToggle}
+                        onPress={() => setIsCoachMode(!isCoachMode)}
+                    >
+                        <Animated.Text style={[
+                            styles.headerToggleText,
+                            isCoachMode && { color: THEME.accent, opacity: coachModeOpacity }
+                        ]}>
+                            {isCoachMode ? 'COACH MODE ACTIVE' : 'STANDARD MODE'}
+                        </Animated.Text>
+                        <Animated.View style={{ transform: [{ scale: coachModeScale }] }}>
+                            {isCoachMode ? (
+                                <ToggleRight color={THEME.accent} size={24} />
+                            ) : (
+                                <ToggleLeft color={THEME.textSecondary} size={24} />
+                            )}
+                        </Animated.View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
+                        <Menu color={THEME.textPrimary} size={24} />
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            {/* Tab Switcher (Moved below header) */}
+            <View style={styles.tabsWrapper}>
                 <View style={styles.tabContainer}>
                     <TouchableOpacity
                         style={[styles.tabButton, activeTab === 'home' && styles.activeTab]}
@@ -365,24 +427,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         <Text style={[styles.tabText, activeTab === 'saved' && styles.activeTabText]}>Saved</Text>
                     </TouchableOpacity>
                 </View>
-
-                <View style={styles.headerRight}>
-                    {/* Coach Mode moved to Menu */}
-                    <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
-                        <Menu color={THEME.textPrimary} size={24} />
-                    </TouchableOpacity>
-                </View>
             </View>
 
-            {/* Coach Mode Toggle - Only show on Home/Chat */}
-
-
-            {/* Coach Mode Indicator - Show on Home and Chat */}
-            {(activeTab === 'home' || activeTab === 'chat') && !hasAsked && (
-                <View style={styles.coachIndicator}>
-                    <Text style={styles.coachIndicatorText}>COACH MODE ACTIVE</Text>
-                </View>
-            )}
+            {/* Coach Mode Indicator - Removed and merged into header */}
 
             {activeTab === 'saved' ? (
                 <ScrollView style={styles.scrollContent} contentContainerStyle={styles.savedGrid}>
@@ -582,7 +629,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             </TouchableOpacity>
                         </ScrollView>
                     ) : (
-                        <>
+                        <View style={{ flex: 1 }}>
                             <StaticGifDisplay
                                 currentGifUrl={currentGifUrl}
                                 topMatches={topMatches}
@@ -595,10 +642,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     }
                                 }}
                             />
-                            <View style={[
-                                styles.chatContainer,
-                                { marginTop: (hasAsked && !!currentGifUrl) ? screenHeight * 0.32 + 20 : 0 } // Only push down if GIF viewer is visible
-                            ]}>
+                            <View style={styles.chatContainer}>
                                 <FlatList
                                     ref={flatListRef}
                                     data={chatHistory}
@@ -608,7 +652,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     style={styles.chatList}
                                 />
                             </View>
-                        </>
+                        </View>
                     )}
 
                     {/* Bottom Input Area */}
@@ -774,7 +818,7 @@ const styles = StyleSheet.create({
     },
     header: {
         paddingHorizontal: 20,
-        paddingVertical: 10,
+        paddingVertical: 5, // Reduced from 10 to move closer to top
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between', // Space out back and menu buttons
@@ -796,16 +840,27 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         marginRight: 6,
     },
+    tabsWrapper: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        marginBottom: 10,
+        paddingHorizontal: 20,
+        zIndex: 25, // Ensure tabs are above GIF viewer
+    },
     tabContainer: {
         flexDirection: 'row',
         backgroundColor: THEME.cardBackground,
         borderRadius: 20,
         padding: 4,
+        justifyContent: 'space-between',
+        width: '100%',
     },
     tabButton: {
-        paddingVertical: 6,
-        paddingHorizontal: 16,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
         borderRadius: 16,
+        flex: 1,
+        alignItems: 'center',
     },
     activeTab: {
         backgroundColor: THEME.accent,
@@ -1066,7 +1121,7 @@ const styles = StyleSheet.create({
         borderTopColor: '#333',
         paddingHorizontal: 20,
         paddingTop: 16,
-        paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+        paddingBottom: Platform.OS === 'ios' ? 70 : 40, // Increased to move chat bar up
     },
     inputContainer: {
         flexDirection: 'row',
@@ -1103,6 +1158,7 @@ const styles = StyleSheet.create({
     },
     chatContainer: {
         flex: 1,
+        backgroundColor: THEME.background, // Ensure visibility
     },
     chatList: {
         flex: 1,

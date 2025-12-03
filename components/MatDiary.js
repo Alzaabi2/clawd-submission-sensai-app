@@ -39,33 +39,43 @@ const THEME = {
 const { width } = Dimensions.get('window');
 
 const MatDiary = ({ isVisible, onClose }) => {
+    // Get current date info
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth(); // 0-indexed
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const monthName = now.toLocaleString('default', { month: 'long' });
+
     const [entries, setEntries] = useState([
         {
             id: 1,
-            date: '2023-10-25',
+            date: `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-03`, // Today
             type: 'Gi',
             intensity: 4,
             score: 85,
+            duration: 1.5,
             summary: 'Worked on spider guard sweeps.',
             feedback: 'Good use of leverage, but watch your posture.',
             recommendations: ['Drill spider guard entries', 'Strengthen grip', 'Watch Keenan Cornelius matches']
         },
         {
             id: 2,
-            date: '2023-10-27',
+            date: `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-01`,
             type: 'No-Gi',
             intensity: 5,
             score: 92,
+            duration: 2.0,
             summary: 'Hard sparring session. Hit a darce.',
             feedback: 'Excellent intensity and submission hunting.',
             recommendations: ['Refine darce mechanics', 'Work on transitions', 'Recover properly']
         },
         {
             id: 3,
-            date: '2023-10-30',
+            date: `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-05`, // Future date for demo
             type: 'Gi',
             intensity: 3,
             score: 78,
+            duration: 1.0,
             summary: 'Drilled passing. Felt sluggish.',
             feedback: 'Consistency is key. Focus on technique when tired.',
             recommendations: ['Drill passing chains', 'Improve cardio', 'Sleep more']
@@ -74,15 +84,18 @@ const MatDiary = ({ isVisible, onClose }) => {
     const [showQuickLog, setShowQuickLog] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [quickNote, setQuickNote] = useState('');
+    const [duration, setDuration] = useState('');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisResult, setAnalysisResult] = useState(null);
     const [showAnalysisModal, setShowAnalysisModal] = useState(false);
 
-    // Calendar Mock Data
-    const markedDates = {
-        '2023-10-25': { marked: true, dotColor: THEME.accent },
-        '2023-10-27': { marked: true, dotColor: THEME.accent },
-        '2023-10-30': { marked: true, dotColor: THEME.accent },
+    // Calculate Total Mat Time
+    const totalMatTime = entries.reduce((acc, curr) => acc + (curr.duration || 0), 0);
+
+    // Helper to check if a day has an entry
+    const getEntryForDay = (day) => {
+        const dateStr = `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+        return entries.find(e => e.date === dateStr);
     };
 
     const handleAnalyzeAndSave = async () => {
@@ -111,6 +124,7 @@ const MatDiary = ({ isVisible, onClose }) => {
                 type: 'Gi', // Default
                 intensity: 3,
                 score: aiResult.score,
+                duration: parseFloat(duration) || 0,
                 summary: quickNote || 'Voice Entry',
                 feedback: aiResult.feedback,
                 recommendations: aiResult.recommendations
@@ -119,6 +133,7 @@ const MatDiary = ({ isVisible, onClose }) => {
             setEntries([newEntry, ...entries]);
             setShowQuickLog(false);
             setQuickNote('');
+            setDuration('');
 
             // Show Analysis Modal with a slight delay to allow Quick Log to close
             setTimeout(() => {
@@ -143,6 +158,7 @@ const MatDiary = ({ isVisible, onClose }) => {
             type: 'Gi', // Default
             intensity: 3,
             score: Math.floor(Math.random() * 20) + 80, // Mock AI score
+            duration: parseFloat(duration) || 0,
             summary: quickNote || 'Voice Entry',
             feedback: 'Entry saved without analysis.',
             recommendations: []
@@ -150,6 +166,17 @@ const MatDiary = ({ isVisible, onClose }) => {
         setEntries([newEntry, ...entries]);
         setShowQuickLog(false);
         setQuickNote('');
+        setDuration('');
+    };
+
+    const handleDayPress = (day) => {
+        const entry = getEntryForDay(day);
+
+        if (entry) {
+            handleEntryPress(entry);
+        } else {
+            console.log('No entry for this date');
+        }
     };
 
     const handleEntryPress = (entry) => {
@@ -174,7 +201,7 @@ const MatDiary = ({ isVisible, onClose }) => {
             <View style={styles.statsContainer}>
                 <View style={styles.statCard}>
                     <Clock size={20} color={THEME.accent} />
-                    <Text style={styles.statValue}>12.5h</Text>
+                    <Text style={styles.statValue}>{totalMatTime.toFixed(1)}h</Text>
                     <Text style={styles.statLabel}>Mat Time</Text>
                 </View>
                 <View style={styles.statCard}>
@@ -196,21 +223,30 @@ const MatDiary = ({ isVisible, onClose }) => {
             >
                 {/* Calendar Widget */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Training Calendar</Text>
+                    <Text style={styles.sectionTitle}>Training Calendar ({monthName})</Text>
                     <View style={styles.calendarContainer}>
                         {/* Mock Calendar Grid Visual */}
                         <View style={styles.calendarGrid}>
-                            {Array.from({ length: 30 }).map((_, i) => (
-                                <View key={i} style={[
-                                    styles.calendarDay,
-                                    [2, 5, 9, 12, 15, 18, 22, 25].includes(i) && styles.activeDay
-                                ]}>
-                                    <Text style={[
-                                        styles.dayText,
-                                        [2, 5, 9, 12, 15, 18, 22, 25].includes(i) && styles.activeDayText
-                                    ]}>{i + 1}</Text>
-                                </View>
-                            ))}
+                            {Array.from({ length: daysInMonth }).map((_, i) => {
+                                const day = i + 1;
+                                const hasEntry = getEntryForDay(day);
+                                return (
+                                    <TouchableOpacity
+                                        key={i}
+                                        style={[
+                                            styles.calendarDay,
+                                            hasEntry && styles.activeDay
+                                        ]}
+                                        onPress={() => hasEntry && handleDayPress(day)}
+                                        activeOpacity={hasEntry ? 0.7 : 1}
+                                    >
+                                        <Text style={[
+                                            styles.dayText,
+                                            hasEntry && styles.activeDayText
+                                        ]}>{day}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
                         </View>
                     </View>
                 </View>
@@ -309,6 +345,18 @@ const MatDiary = ({ isVisible, onClose }) => {
                             value={quickNote}
                             onChangeText={setQuickNote}
                         />
+
+                        <View style={styles.inputRow}>
+                            <Clock size={20} color={THEME.textSecondary} style={{ marginRight: 10 }} />
+                            <TextInput
+                                style={[styles.input, styles.durationInput]}
+                                placeholder="Duration (Hours)"
+                                placeholderTextColor={THEME.textSecondary}
+                                keyboardType="numeric"
+                                value={duration}
+                                onChangeText={setDuration}
+                            />
+                        </View>
 
                         <TouchableOpacity
                             style={[styles.saveButton, isAnalyzing && { opacity: 0.7 }]}
@@ -626,6 +674,20 @@ const styles = StyleSheet.create({
         height: 100,
         textAlignVertical: 'top',
         marginBottom: 20,
+    },
+    inputRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 20,
+        backgroundColor: '#1F2233',
+        borderRadius: 12,
+        paddingHorizontal: 15,
+    },
+    durationInput: {
+        flex: 1,
+        height: 50,
+        marginBottom: 0,
+        backgroundColor: 'transparent',
     },
     saveButton: {
         backgroundColor: THEME.accent,
