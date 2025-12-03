@@ -1,0 +1,711 @@
+import React, { useState } from 'react';
+import {
+    View,
+    Text,
+    StyleSheet,
+    ScrollView,
+    TouchableOpacity,
+    Modal,
+    TextInput,
+    Dimensions,
+    Image
+} from 'react-native';
+import {
+    Calendar,
+    Mic,
+    Save,
+    X,
+    Activity,
+    Clock,
+    Award,
+    ChevronRight,
+    Plus,
+    BookOpen,
+    BarChart2
+} from 'lucide-react-native';
+
+import { API_BASE_URL } from './ChatHistoryService';
+
+const THEME = {
+    background: '#151725',
+    cardBackground: '#23263A',
+    accent: '#E63946',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#9CA3AF',
+    success: '#4CAF50',
+    warning: '#FFC107'
+};
+
+const { width } = Dimensions.get('window');
+
+const MatDiary = ({ isVisible, onClose }) => {
+    const [entries, setEntries] = useState([
+        {
+            id: 1,
+            date: '2023-10-25',
+            type: 'Gi',
+            intensity: 4,
+            score: 85,
+            summary: 'Worked on spider guard sweeps.',
+            feedback: 'Good use of leverage, but watch your posture.',
+            recommendations: ['Drill spider guard entries', 'Strengthen grip', 'Watch Keenan Cornelius matches']
+        },
+        {
+            id: 2,
+            date: '2023-10-27',
+            type: 'No-Gi',
+            intensity: 5,
+            score: 92,
+            summary: 'Hard sparring session. Hit a darce.',
+            feedback: 'Excellent intensity and submission hunting.',
+            recommendations: ['Refine darce mechanics', 'Work on transitions', 'Recover properly']
+        },
+        {
+            id: 3,
+            date: '2023-10-30',
+            type: 'Gi',
+            intensity: 3,
+            score: 78,
+            summary: 'Drilled passing. Felt sluggish.',
+            feedback: 'Consistency is key. Focus on technique when tired.',
+            recommendations: ['Drill passing chains', 'Improve cardio', 'Sleep more']
+        },
+    ]);
+    const [showQuickLog, setShowQuickLog] = useState(false);
+    const [isRecording, setIsRecording] = useState(false);
+    const [quickNote, setQuickNote] = useState('');
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [analysisResult, setAnalysisResult] = useState(null);
+    const [showAnalysisModal, setShowAnalysisModal] = useState(false);
+
+    // Calendar Mock Data
+    const markedDates = {
+        '2023-10-25': { marked: true, dotColor: THEME.accent },
+        '2023-10-27': { marked: true, dotColor: THEME.accent },
+        '2023-10-30': { marked: true, dotColor: THEME.accent },
+    };
+
+    const handleAnalyzeAndSave = async () => {
+        console.log('Analyzing entry...');
+        if (!quickNote && !isRecording) return;
+
+        setIsAnalyzing(true);
+        try {
+            // Call AI Scoring API
+            const response = await fetch(`${API_BASE_URL}/score-journal`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    journalText: quickNote || 'Voice Entry (Transcription not implemented yet)',
+                    technique: 'General Training', // Could be a field
+                    notes: ''
+                })
+            });
+
+            const data = await response.json();
+            const aiResult = data.success ? data.data : { score: 85, feedback: 'Good effort!', recommendations: [] };
+
+            const newEntry = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                type: 'Gi', // Default
+                intensity: 3,
+                score: aiResult.score,
+                summary: quickNote || 'Voice Entry',
+                feedback: aiResult.feedback,
+                recommendations: aiResult.recommendations
+            };
+
+            setEntries([newEntry, ...entries]);
+            setShowQuickLog(false);
+            setQuickNote('');
+
+            // Show Analysis Modal with a slight delay to allow Quick Log to close
+            setTimeout(() => {
+                console.log('Opening Analysis Modal for new entry');
+                setAnalysisResult(aiResult);
+                setShowAnalysisModal(true);
+            }, 500);
+
+        } catch (error) {
+            console.error('Analysis failed:', error);
+            // Fallback save
+            handleQuickSave();
+        } finally {
+            setIsAnalyzing(false);
+        }
+    };
+
+    const handleQuickSave = () => {
+        const newEntry = {
+            id: Date.now(),
+            date: new Date().toISOString().split('T')[0],
+            type: 'Gi', // Default
+            intensity: 3,
+            score: Math.floor(Math.random() * 20) + 80, // Mock AI score
+            summary: quickNote || 'Voice Entry',
+            feedback: 'Entry saved without analysis.',
+            recommendations: []
+        };
+        setEntries([newEntry, ...entries]);
+        setShowQuickLog(false);
+        setQuickNote('');
+    };
+
+    const handleEntryPress = (entry) => {
+        console.log('Entry pressed:', entry.id, entry.feedback);
+        setAnalysisResult({
+            score: entry.score || 0,
+            feedback: entry.feedback || 'No feedback available for this entry.',
+            recommendations: entry.recommendations || []
+        });
+        setShowAnalysisModal(true);
+    };
+
+    const getScoreColor = (score) => {
+        if (score >= 80) return THEME.success;
+        if (score >= 60) return THEME.warning;
+        return THEME.accent; // Red for low scores
+    };
+
+    return (
+        <View style={styles.container}>
+            {/* Header Stats */}
+            <View style={styles.statsContainer}>
+                <View style={styles.statCard}>
+                    <Clock size={20} color={THEME.accent} />
+                    <Text style={styles.statValue}>12.5h</Text>
+                    <Text style={styles.statLabel}>Mat Time</Text>
+                </View>
+                <View style={styles.statCard}>
+                    <Award size={20} color={THEME.warning} />
+                    <Text style={styles.statValue}>85</Text>
+                    <Text style={styles.statLabel}>Avg Score</Text>
+                </View>
+                <View style={styles.statCard}>
+                    <Activity size={20} color={THEME.success} />
+                    <Text style={styles.statValue}>3</Text>
+                    <Text style={styles.statLabel}>Streak</Text>
+                </View>
+            </View>
+
+            <ScrollView
+                style={styles.content}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 100 }}
+            >
+                {/* Calendar Widget */}
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Training Calendar</Text>
+                    <View style={styles.calendarContainer}>
+                        {/* Mock Calendar Grid Visual */}
+                        <View style={styles.calendarGrid}>
+                            {Array.from({ length: 30 }).map((_, i) => (
+                                <View key={i} style={[
+                                    styles.calendarDay,
+                                    [2, 5, 9, 12, 15, 18, 22, 25].includes(i) && styles.activeDay
+                                ]}>
+                                    <Text style={[
+                                        styles.dayText,
+                                        [2, 5, 9, 12, 15, 18, 22, 25].includes(i) && styles.activeDayText
+                                    ]}>{i + 1}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                </View>
+
+                {/* Recent Entries */}
+                <View style={styles.section}>
+                    <View style={styles.sectionHeader}>
+                        <Text style={styles.sectionTitle}>Recent Entries</Text>
+                        <TouchableOpacity onPress={() => setShowQuickLog(true)}>
+                            <Plus size={20} color={THEME.accent} />
+                        </TouchableOpacity>
+                    </View>
+
+                    {entries.map((entry) => (
+                        <TouchableOpacity
+                            key={entry.id}
+                            style={styles.entryCard}
+                            onPress={() => handleEntryPress(entry)}
+                            activeOpacity={0.7}
+                        >
+                            <View style={styles.entryHeader}>
+                                <View style={styles.entryDate}>
+                                    <Text style={styles.dateText}>{entry.date}</Text>
+                                    <View style={[styles.typeTag, entry.type === 'No-Gi' && styles.noGiTag]}>
+                                        <Text style={styles.typeText}>{entry.type}</Text>
+                                    </View>
+                                </View>
+                                <View style={styles.scoreBadge}>
+                                    <Text style={[styles.scoreText, { color: getScoreColor(entry.score) }]}>{entry.score}</Text>
+                                </View>
+                            </View>
+                            <Text style={styles.entrySummary} numberOfLines={2}>{entry.summary}</Text>
+
+                            <View style={styles.entryFooter}>
+                                <View style={styles.intensityIndicator}>
+                                    {Array.from({ length: 5 }).map((_, i) => (
+                                        <View key={i} style={[
+                                            styles.intensityDot,
+                                            i < entry.intensity && styles.activeIntensity
+                                        ]} />
+                                    ))}
+                                </View>
+                                <View style={styles.viewAnalysisButton}>
+                                    <Text style={styles.viewAnalysisText}>View Analysis</Text>
+                                    <ChevronRight size={14} color={THEME.accent} />
+                                </View>
+                            </View>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            </ScrollView>
+
+            {/* Quick Log FAB */}
+            <TouchableOpacity
+                style={styles.fab}
+                onPress={() => setShowQuickLog(true)}
+            >
+                <Plus size={24} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Quick Log Modal */}
+            <Modal
+                visible={showQuickLog}
+                transparent={true}
+                animationType="slide"
+                onRequestClose={() => setShowQuickLog(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalContent}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Quick Log</Text>
+                            <TouchableOpacity onPress={() => setShowQuickLog(false)}>
+                                <X size={24} color={THEME.textSecondary} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={styles.voiceContainer}>
+                            <TouchableOpacity
+                                style={[styles.recordButton, isRecording && styles.recordingActive]}
+                                onPress={() => setIsRecording(!isRecording)}
+                            >
+                                <Mic size={32} color="#FFF" />
+                            </TouchableOpacity>
+                            <Text style={styles.recordText}>
+                                {isRecording ? 'Listening...' : 'Tap to Record Summary'}
+                            </Text>
+                        </View>
+
+                        <Text style={styles.orText}>- OR -</Text>
+
+                        <TextInput
+                            style={styles.input}
+                            placeholder="Type a quick note..."
+                            placeholderTextColor={THEME.textSecondary}
+                            multiline
+                            value={quickNote}
+                            onChangeText={setQuickNote}
+                        />
+
+                        <TouchableOpacity
+                            style={[styles.saveButton, isAnalyzing && { opacity: 0.7 }]}
+                            onPress={handleAnalyzeAndSave}
+                            disabled={isAnalyzing}
+                        >
+                            {isAnalyzing ? (
+                                <Activity size={20} color="#FFF" style={{ marginRight: 8 }} />
+                            ) : (
+                                <Award size={20} color="#FFF" style={{ marginRight: 8 }} />
+                            )}
+                            <Text style={styles.saveButtonText}>
+                                {isAnalyzing ? 'Analyzing...' : 'Analyze & Save Entry'}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* Analysis Result Modal */}
+            <Modal
+                visible={showAnalysisModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowAnalysisModal(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { height: '80%' }]}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Session Analysis</Text>
+                            <TouchableOpacity onPress={() => setShowAnalysisModal(false)}>
+                                <X size={24} color={THEME.textSecondary} />
+                            </TouchableOpacity>
+                        </View>
+
+                        {analysisResult ? (
+                            <ScrollView
+                                showsVerticalScrollIndicator={true}
+                                contentContainerStyle={{ paddingBottom: 40 }}
+                            >
+                                {/* Score Circle */}
+                                <View style={styles.scoreContainer}>
+                                    <View style={[styles.scoreCircle, { borderColor: getScoreColor(analysisResult.score), backgroundColor: `${getScoreColor(analysisResult.score)}20` }]}>
+                                        <Text style={styles.bigScore}>{analysisResult.score}</Text>
+                                        <Text style={styles.scoreLabel}>Mat Score</Text>
+                                    </View>
+                                </View>
+
+                                {/* Coach Feedback */}
+                                <View style={styles.feedbackSection}>
+                                    <Text style={styles.feedbackTitle}>Coach's Feedback</Text>
+                                    <View style={[styles.feedbackCard, { borderLeftColor: getScoreColor(analysisResult.score) }]}>
+                                        <Text style={styles.feedbackText}>
+                                            "{analysisResult.feedback || 'Great job on the mats today!'}"
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                {/* Recommendations */}
+                                <View style={styles.feedbackSection}>
+                                    <Text style={styles.feedbackTitle}>Focus Areas</Text>
+                                    {analysisResult.recommendations?.map((rec, index) => (
+                                        <View key={index} style={styles.recommendationItem}>
+                                            <View style={[styles.bulletPoint, { backgroundColor: getScoreColor(analysisResult.score) }]} />
+                                            <Text style={styles.recommendationText}>{rec}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+
+                                <TouchableOpacity
+                                    style={[styles.saveButton, { marginTop: 20, backgroundColor: getScoreColor(analysisResult.score) }]}
+                                    onPress={() => setShowAnalysisModal(false)}
+                                >
+                                    <Text style={styles.saveButtonText}>Got it, Coach!</Text>
+                                </TouchableOpacity>
+                            </ScrollView>
+                        ) : (
+                            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                                <Activity size={40} color={THEME.accent} />
+                                <Text style={{ color: THEME.textSecondary, marginTop: 20 }}>Loading analysis...</Text>
+                            </View>
+                        )}
+                    </View>
+                </View>
+            </Modal>
+        </View>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: THEME.background,
+    },
+    statsContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        padding: 20,
+        paddingBottom: 10,
+    },
+    statCard: {
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        padding: 15,
+        alignItems: 'center',
+        width: '30%',
+    },
+    statValue: {
+        color: THEME.textPrimary,
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginTop: 5,
+    },
+    statLabel: {
+        color: THEME.textSecondary,
+        fontSize: 12,
+    },
+    content: {
+        flex: 1,
+        paddingHorizontal: 20,
+    },
+    section: {
+        marginTop: 20,
+    },
+    sectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    sectionTitle: {
+        color: THEME.textPrimary,
+        fontSize: 18,
+        fontWeight: '600',
+        marginBottom: 10,
+    },
+    calendarContainer: {
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        padding: 15,
+    },
+    calendarGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+    },
+    calendarDay: {
+        width: (width - 70) / 7,
+        height: 35,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 5,
+        borderRadius: 17.5,
+    },
+    activeDay: {
+        backgroundColor: THEME.accent,
+    },
+    dayText: {
+        color: THEME.textSecondary,
+        fontSize: 12,
+    },
+    activeDayText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+    },
+    entryCard: {
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        padding: 15,
+        marginBottom: 10,
+    },
+    entryHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 8,
+    },
+    entryDate: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    dateText: {
+        color: THEME.textPrimary,
+        fontWeight: '600',
+        marginRight: 10,
+    },
+    typeTag: {
+        backgroundColor: 'rgba(76, 175, 80, 0.2)',
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 4,
+    },
+    noGiTag: {
+        backgroundColor: 'rgba(33, 150, 243, 0.2)',
+    },
+    typeText: {
+        color: THEME.textPrimary,
+        fontSize: 10,
+        fontWeight: 'bold',
+    },
+    scoreBadge: {
+        backgroundColor: '#333',
+        borderRadius: 12,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+    },
+    scoreText: {
+        color: THEME.success,
+        fontSize: 12,
+        fontWeight: 'bold',
+    },
+    entrySummary: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        marginBottom: 10,
+    },
+    entryFooter: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    intensityIndicator: {
+        flexDirection: 'row',
+        gap: 4,
+    },
+    intensityDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: '#444',
+    },
+    activeIntensity: {
+        backgroundColor: THEME.accent,
+    },
+    viewAnalysisButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    viewAnalysisText: {
+        color: THEME.accent,
+        fontSize: 12,
+        fontWeight: '600',
+    },
+    fab: {
+        position: 'absolute',
+        bottom: 20,
+        right: 20,
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: THEME.accent,
+        justifyContent: 'center',
+        alignItems: 'center',
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.7)',
+        justifyContent: 'flex-end',
+    },
+    modalContent: {
+        backgroundColor: THEME.cardBackground,
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20,
+        padding: 20,
+        // minHeight removed to avoid conflicts
+    },
+    modalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 20,
+    },
+    modalTitle: {
+        color: THEME.textPrimary,
+        fontSize: 20,
+        fontWeight: 'bold',
+    },
+    voiceContainer: {
+        alignItems: 'center',
+        marginVertical: 20,
+    },
+    recordButton: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        backgroundColor: THEME.accent,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    recordingActive: {
+        backgroundColor: THEME.success,
+        transform: [{ scale: 1.1 }],
+    },
+    recordText: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+    },
+    orText: {
+        color: THEME.textSecondary,
+        textAlign: 'center',
+        marginVertical: 15,
+    },
+    input: {
+        backgroundColor: '#1F2233',
+        borderRadius: 12,
+        padding: 15,
+        color: THEME.textPrimary,
+        height: 100,
+        textAlignVertical: 'top',
+        marginBottom: 20,
+    },
+    saveButton: {
+        backgroundColor: THEME.accent,
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 16,
+        borderRadius: 12,
+    },
+    saveButtonText: {
+        color: '#FFF',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    // New Styles for Analysis Modal
+    scoreContainer: {
+        alignItems: 'center',
+        marginVertical: 20,
+    },
+    scoreCircle: {
+        width: 120,
+        height: 120,
+        borderRadius: 60,
+        borderWidth: 8,
+        borderColor: THEME.success,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+    },
+    bigScore: {
+        fontSize: 48,
+        fontWeight: 'bold',
+        color: THEME.textPrimary,
+    },
+    scoreLabel: {
+        fontSize: 12,
+        color: THEME.textSecondary,
+        marginTop: -5,
+    },
+    feedbackSection: {
+        marginBottom: 20,
+    },
+    feedbackTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: THEME.textPrimary,
+        marginBottom: 10,
+    },
+    feedbackCard: {
+        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+        padding: 15,
+        borderRadius: 12,
+        borderLeftWidth: 4,
+        borderLeftColor: THEME.accent,
+    },
+    feedbackText: {
+        color: THEME.textPrimary,
+        fontSize: 16,
+        lineHeight: 24,
+        fontStyle: 'italic',
+    },
+    recommendationItem: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 10,
+    },
+    bulletPoint: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: THEME.accent,
+        marginTop: 8,
+        marginRight: 10,
+    },
+    recommendationText: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        flex: 1,
+        lineHeight: 20,
+    },
+});
+
+export default MatDiary;

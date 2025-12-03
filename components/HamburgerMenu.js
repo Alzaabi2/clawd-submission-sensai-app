@@ -28,7 +28,9 @@ export default function HamburgerMenu({
   simulatePremiumPurchase,
   resetDevLimits,
   isPremiumUser,
-  onLogout
+  onLogout,
+  isCoachMode,
+  setIsCoachMode
 }) {
   console.log(user)
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
@@ -266,6 +268,19 @@ export default function HamburgerMenu({
               onPress={handleRestorePurchases}
             >
               <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
+            </TouchableOpacity>
+
+            {/* Coach Mode Toggle */}
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => setIsCoachMode(!isCoachMode)}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                <Text style={styles.menuItemText(colors)}>Coach Mode</Text>
+                <Text style={{ color: isCoachMode ? colors.primary : colors.secondaryText, fontWeight: '600' }}>
+                  {isCoachMode ? 'ON' : 'OFF'}
+                </Text>
+              </View>
             </TouchableOpacity>
 
             {/* Dev Mode Section - Only show in development */}
