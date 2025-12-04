@@ -194,28 +194,42 @@ const MatDiary = ({ isVisible, onClose }) => {
         setShowAnalysisModal(true);
     };
 
+    const generateStudyPlanFromFocusAreas = async (focusItems) => {
+        console.log("Generating plan for:", focusItems);
+        const response = await fetch(`${API_BASE_URL}/generate-study-plan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ focusAreas: focusItems })
+        });
+
+        if (!response.ok) {
+            const text = await response.text();
+            throw new Error(`Server error: ${response.status} ${text.slice(0, 50)}`);
+        }
+
+        return await response.json();
+    };
+
     const handleViewStudyPlan = async () => {
-        if (!analysisResult?.recommendations?.length) return;
+        console.log("View Study Plan pressed");
+        if (!analysisResult?.recommendations?.length) {
+            alert("No focus areas found to generate a plan.");
+            return;
+        }
 
         setIsLoadingPlan(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/generate-study-plan`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ focusAreas: analysisResult.recommendations })
-            });
+            const data = await generateStudyPlanFromFocusAreas(analysisResult.recommendations);
 
-            if (!response.ok) {
-                const text = await response.text();
-                throw new Error(`Server error: ${response.status} ${text.slice(0, 50)}`);
-            }
-
-            const data = await response.json();
             if (data.success) {
-                setStudyPlan(data.plan);
-                setShowStudyPlan(true);
-                // Optionally close analysis modal, or keep it open behind
-                // setShowAnalysisModal(false); 
+                if (data.plan && data.plan.length > 0) {
+                    setStudyPlan(data.plan);
+                    setShowStudyPlan(true);
+                } else {
+                    alert("We couldn't find any specific video matches for these focus areas. Try adding more detail to your journal!");
+                }
+            } else {
+                throw new Error(data.error || "Unknown error");
             }
         } catch (error) {
             console.error("Failed to fetch study plan:", error);
