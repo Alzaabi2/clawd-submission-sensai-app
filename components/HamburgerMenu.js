@@ -9,7 +9,8 @@ import {
   Dimensions,
   Animated,
   Alert,
-  Easing
+  Easing,
+  InteractionManager
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -28,7 +29,8 @@ export default function HamburgerMenu({
   simulatePremiumPurchase,
   resetDevLimits,
   isPremiumUser,
-  onLogout
+  onLogout,
+  onPresentPaywall
 }) {
   console.log(user)
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
@@ -266,6 +268,26 @@ export default function HamburgerMenu({
               onPress={handleRestorePurchases}
             >
               <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
+            </TouchableOpacity>
+
+            {/* Upgrade to Pro+ Button */}
+            <TouchableOpacity
+              style={[styles.menuItem(colors, spacing), { backgroundColor: 'rgba(255, 215, 0, 0.1)' }]} // Gold tint
+              onPress={() => {
+                onClose();
+                // Wait for menu to close before presenting paywall to avoid Modal conflicts
+                setTimeout(() => {
+                  InteractionManager.runAfterInteractions(() => {
+                    if (onPresentPaywall) {
+                      onPresentPaywall();
+                    } else {
+                      Alert.alert('Error', 'Paywall not available');
+                    }
+                  });
+                }, 1000);
+              }}
+            >
+              <Text style={[styles.menuItemText(colors), { color: '#FFD700', fontWeight: 'bold' }]}>Upgrade to Pro+</Text>
             </TouchableOpacity>
 
             {/* Dev Mode Section - Only show in development */}

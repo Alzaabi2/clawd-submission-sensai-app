@@ -25,6 +25,7 @@ import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
 import Logo from '../assets/images/logo_full.jpg';
 import StaticGifDisplay from './StaticGifDisplay';
 import HamburgerMenu from './HamburgerMenu';
+import { useRevenueCat } from './hooks/useRevenueCat';
 
 const THEME = {
     background: '#151725',
@@ -45,6 +46,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [chatHistory, setChatHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    const { simulatePurchase, presentPaywall } = useRevenueCat();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -664,6 +667,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 isVisible={isMenuVisible}
                 onClose={() => setIsMenuVisible(false)}
                 user={{ name: 'User', email: 'user@example.com' }} // Mock user for now
+                onPresentPaywall={presentPaywall}
             />
 
             {/* Quick Action Carousel Modal */}

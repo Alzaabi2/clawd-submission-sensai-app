@@ -36,6 +36,8 @@ const BackgroundElement = () => (
   </Svg>
 );
 
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -106,57 +108,52 @@ export default function App() {
     return <LoadingAnimation isInitialLoading={true} />;
   }
 
-  if (isAuthenticated) {
-    return (
-      <ChatHomeScreen
-        onMenuPress={() => setIsMenuVisible(true)}
-      />
-      // <HomePage
-      //   onLogout={handleLogout}
-      //   user={user}
-      //   {...devModeValues} // ✅ ONLY pass devModeValues spread
-      // />
-    );
-  }
-
   return (
-    <View style={{ flex: 1 }} >
-      <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
-      <View style={{
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}>
-        <Image source={Logo} style={{ width: 200, height: 200, marginBottom: 30 }} resizeMode="contain" />
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      {isAuthenticated ? (
+        <ChatHomeScreen
+          onMenuPress={() => setIsMenuVisible(true)}
+        />
+      ) : (
+        <View style={{ flex: 1 }} >
+          <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
+          <View style={{
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}>
+            <Image source={Logo} style={{ width: 200, height: 200, marginBottom: 30 }} resizeMode="contain" />
 
-        {devModeValues?.isDevMode && (
-          <Text style={{ fontSize: 12, marginTop: 5, color: '#B32922', fontWeight: 'bold' }}>
-            DEV MODE - TESTING SUBSCRIPTION FLOW
-          </Text>
-        )}
-      </View>
+            {devModeValues?.isDevMode && (
+              <Text style={{ fontSize: 12, marginTop: 5, color: '#B32922', fontWeight: 'bold' }}>
+                DEV MODE - TESTING SUBSCRIPTION FLOW
+              </Text>
+            )}
+          </View>
 
-      <BackgroundElement />
+          <BackgroundElement />
 
-      <View style={{
-        flex: 1,
-        justifyContent: 'space-between',
-        paddingHorizontal: 50,
-        paddingBottom: 50
-      }}>
-        <View style={styles.textContainer}>
-          <Text style={styles.mainText}>Ask a BJJ</Text>
-          <Text style={styles.mainText}>Question.</Text>
-          <Text style={styles.mainText}>Get an Answer.</Text>
-          <Text style={styles.mainText}>With a GIF.</Text>
+          <View style={{
+            flex: 1,
+            justifyContent: 'space-between',
+            paddingHorizontal: 50,
+            paddingBottom: 50
+          }}>
+            <View style={styles.textContainer}>
+              <Text style={styles.mainText}>Ask a BJJ</Text>
+              <Text style={styles.mainText}>Question.</Text>
+              <Text style={styles.mainText}>Get an Answer.</Text>
+              <Text style={styles.mainText}>With a GIF.</Text>
+            </View>
+
+            <View style={{ alignItems: 'center', paddingBottom: 20 }}>
+              <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
+              {/* <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} /> */}
+            </View>
+          </View>
         </View>
-
-        <View style={{ alignItems: 'center', paddingBottom: 20 }}>
-          <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
-          {/* <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} /> */}
-        </View>
-      </View>
-    </View>
+      )}
+    </GestureHandlerRootView>
   );
 }
 
