@@ -23,6 +23,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SampleQuestionsService } from './SampleQuestionsService';
 import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
 import Logo from '../assets/images/logo_full.jpg';
+import InstaIcon from '../assets/images/insta (2).png';
 import StaticGifDisplay from './StaticGifDisplay';
 import HamburgerMenu from './HamburgerMenu';
 
@@ -219,6 +220,11 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     };
 
     const handleBack = () => {
+        if (activeTab !== 'home') {
+            setActiveTab('home');
+            return;
+        }
+
         if (chatHistory.length > 0) {
             // If in chat, clear history to go back to "Home" state
             setChatHistory([]);
@@ -424,7 +430,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             {/* Coach Persona Section */}
                             <View style={styles.coachSection}>
                                 <View style={styles.avatarContainer}>
-                                    <Image source={Logo} style={styles.avatarImage} />
+                                    <Image source={InstaIcon} style={styles.avatarImage} resizeMode="contain" />
                                 </View>
                                 <View style={styles.bubbleContainer}>
                                     <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
@@ -790,13 +796,17 @@ const styles = StyleSheet.create({
     },
     avatarContainer: {
         marginRight: 15,
-    },
-    avatarImage: {
         width: 60,
         height: 60,
         borderRadius: 30,
         borderWidth: 2,
         borderColor: THEME.cardBackground,
+        overflow: 'hidden',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        marginTop: 0,
     },
     bubbleContainer: {
         backgroundColor: '#333', // Dark Gray bubble
@@ -811,6 +821,19 @@ const styles = StyleSheet.create({
         color: THEME.textPrimary,
         fontSize: 16,
         fontWeight: '500',
+    },
+    bubbleArrow: {
+        position: 'absolute',
+        bottom: -10,
+        left: 20,
+        width: 0,
+        height: 0,
+        borderLeftWidth: 10,
+        borderRightWidth: 10,
+        borderTopWidth: 10,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderTopColor: '#333',
     },
     scrollContent: {
         flex: 1,
@@ -910,6 +933,7 @@ const styles = StyleSheet.create({
     suggestedText: {
         color: THEME.textPrimary,
         fontSize: 14,
+        flex: 1,
     },
     quickActionsSection: {
         marginBottom: 20,
