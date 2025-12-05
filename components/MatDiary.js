@@ -21,10 +21,12 @@ import {
     ChevronRight,
     Plus,
     BookOpen,
-    BarChart2
+    BarChart2,
+    Sparkles
 } from 'lucide-react-native';
 
 import { API_BASE_URL } from './ChatHistoryService';
+import TechniqueStudyView from './TechniqueStudyView';
 
 const THEME = {
     background: '#151725',
@@ -88,6 +90,9 @@ const MatDiary = ({ isVisible, onClose }) => {
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisResult, setAnalysisResult] = useState(null);
     const [showAnalysisModal, setShowAnalysisModal] = useState(false);
+    const [showStudyPlan, setShowStudyPlan] = useState(false);
+    const [studyPlan, setStudyPlan] = useState([]);
+    const [isLoadingPlan, setIsLoadingPlan] = useState(false);
 
     // Calculate Total Mat Time
     const totalMatTime = entries.reduce((acc, curr) => acc + (curr.duration || 0), 0);
@@ -187,6 +192,51 @@ const MatDiary = ({ isVisible, onClose }) => {
             recommendations: entry.recommendations || []
         });
         setShowAnalysisModal(true);
+    };
+
+    const generateStudyPlanFromFocusAreas = async (focusItems) => {
+        console.log("Generating plan for:", focusItems);
+        const response = await fetch(`${API_BASE_URL}/generate-study-plan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ focusAreas: focusItems })
+        });
+
+        if (!response.ok) {
+            const text = await response.text();
+            throw new Error(`Server error: ${response.status} ${text.slice(0, 50)}`);
+        }
+
+        return await response.json();
+    };
+
+    const handleViewStudyPlan = async () => {
+        console.log("View Study Plan pressed");
+        if (!analysisResult?.recommendations?.length) {
+            alert("No focus areas found to generate a plan.");
+            return;
+        }
+
+        setIsLoadingPlan(true);
+        try {
+            const data = await generateStudyPlanFromFocusAreas(analysisResult.recommendations);
+
+            if (data.success) {
+                if (data.plan && data.plan.length > 0) {
+                    setStudyPlan(data.plan);
+                    setShowStudyPlan(true);
+                } else {
+                    alert("We couldn't find any specific video matches for these focus areas. Try adding more detail to your journal!");
+                }
+            } else {
+                throw new Error(data.error || "Unknown error");
+            }
+        } catch (error) {
+            console.error("Failed to fetch study plan:", error);
+            alert(`Could not generate plan: ${error.message}`);
+        } finally {
+            setIsLoadingPlan(false);
+        }
     };
 
     const getScoreColor = (score) => {
@@ -432,6 +482,21 @@ const MatDiary = ({ isVisible, onClose }) => {
                                 >
                                     <Text style={styles.saveButtonText}>Got it, Coach!</Text>
                                 </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={[styles.studyPlanButton, { borderColor: getScoreColor(analysisResult.score) }]}
+                                    onPress={handleViewStudyPlan}
+                                    disabled={isLoadingPlan}
+                                >
+                                    {isLoadingPlan ? (
+                                        <Activity size={20} color={THEME.textPrimary} />
+                                    ) : (
+                                        <Sparkles size={20} color={THEME.textPrimary} style={{ marginRight: 8 }} />
+                                    )}
+                                    <Text style={styles.studyPlanButtonText}>
+                                        {isLoadingPlan ? 'Generating Plan...' : 'View Study Plan (Beta)'}
+                                    </Text>
+                                </TouchableOpacity>
                             </ScrollView>
                         ) : (
                             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -442,7 +507,15 @@ const MatDiary = ({ isVisible, onClose }) => {
                     </View>
                 </View>
             </Modal>
-        </View>
+
+
+            {/* Study Plan View */}
+            <TechniqueStudyView
+                isVisible={showStudyPlan}
+                onClose={() => setShowStudyPlan(false)}
+                plan={studyPlan}
+            />
+        </View >
     );
 };
 
@@ -767,6 +840,21 @@ const styles = StyleSheet.create({
         fontSize: 14,
         flex: 1,
         lineHeight: 20,
+    },
+    studyPlanButton: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 16,
+        borderRadius: 12,
+        borderWidth: 1,
+        marginTop: 12,
+        backgroundColor: 'transparent',
+    },
+    studyPlanButtonText: {
+        color: THEME.textPrimary,
+        fontSize: 16,
+        fontWeight: '600',
     },
 });
 
