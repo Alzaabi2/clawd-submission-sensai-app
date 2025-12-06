@@ -664,7 +664,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     {/* Bottom Input Area */}
                     <KeyboardAvoidingView
                         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                        keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
+                        keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 20}
                         style={styles.inputWrapper}
                     >
                         <View style={styles.inputContainer}>
@@ -1145,11 +1145,12 @@ const styles = StyleSheet.create({
         borderTopColor: '#333',
         paddingHorizontal: 16,
         paddingTop: 8, // Compact input area
-        paddingBottom: Platform.OS === 'ios' ? 20 : 10, // Reduced bottom padding
+        paddingBottom: Platform.OS === 'ios' ? 10 : 10,
     },
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
+        paddingBottom: Platform.OS === 'ios' ? 20 : 0,
     },
     textInputWrapper: {
         flex: 1,

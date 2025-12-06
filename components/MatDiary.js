@@ -120,6 +120,18 @@ const MatDiary = ({ isVisible, onClose }) => {
                 })
             });
 
+            if (!response.ok) {
+                const text = await response.text();
+                console.log('❌ Server Error Response:', text); // Debugging
+                throw new Error(`Server error: ${response.status} ${text.slice(0, 50)}`);
+            }
+
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                const text = await response.text();
+                throw new Error(`Invalid response format: ${text.slice(0, 50)}`);
+            }
+
             const data = await response.json();
             const aiResult = data.success ? data.data : { score: 85, feedback: 'Good effort!', recommendations: [] };
 
@@ -148,7 +160,7 @@ const MatDiary = ({ isVisible, onClose }) => {
             }, 500);
 
         } catch (error) {
-            console.error('Analysis failed:', error);
+            console.log('Analysis failed (handled):', error);
             // Fallback save
             handleQuickSave();
         } finally {
