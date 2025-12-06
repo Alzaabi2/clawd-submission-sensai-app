@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView } from 'react-native';
+import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard } from 'react-native';
 import { Video } from 'expo-av';
 import { useThemeColors } from '../theme/Colors';
 
@@ -172,6 +172,7 @@ const StaticGifDisplay = ({
                   const index = Math.round(e.nativeEvent.contentOffset.x / e.nativeEvent.layoutMeasurement.width);
                   if (index !== activeIndex) setActiveIndex(index);
                 }}
+                onScrollBeginDrag={Keyboard.dismiss}
                 scrollEventThrottle={16}
                 style={{ width: '100%', height: '100%' }}
               >

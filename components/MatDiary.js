@@ -8,7 +8,11 @@ import {
     Modal,
     TextInput,
     Dimensions,
-    Image
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    TouchableWithoutFeedback,
+    Keyboard
 } from 'react-native';
 import {
     Calendar,
@@ -376,66 +380,75 @@ const MatDiary = ({ isVisible, onClose }) => {
                 animationType="slide"
                 onRequestClose={() => setShowQuickLog(false)}
             >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Quick Log</Text>
-                            <TouchableOpacity onPress={() => setShowQuickLog(false)}>
-                                <X size={24} color={THEME.textSecondary} />
-                            </TouchableOpacity>
-                        </View>
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={styles.modalOverlay}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+                >
+                    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                        <View style={StyleSheet.absoluteFill} />
+                    </TouchableWithoutFeedback>
+                    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                        <View style={styles.modalContent}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Quick Log</Text>
+                                <TouchableOpacity onPress={() => setShowQuickLog(false)}>
+                                    <X size={24} color={THEME.textSecondary} />
+                                </TouchableOpacity>
+                            </View>
 
-                        <View style={styles.voiceContainer}>
-                            <TouchableOpacity
-                                style={[styles.recordButton, isRecording && styles.recordingActive]}
-                                onPress={() => setIsRecording(!isRecording)}
-                            >
-                                <Mic size={32} color="#FFF" />
-                            </TouchableOpacity>
-                            <Text style={styles.recordText}>
-                                {isRecording ? 'Listening...' : 'Tap to Record Summary'}
-                            </Text>
-                        </View>
+                            <View style={styles.voiceContainer}>
+                                <TouchableOpacity
+                                    style={[styles.recordButton, isRecording && styles.recordingActive]}
+                                    onPress={() => setIsRecording(!isRecording)}
+                                >
+                                    <Mic size={32} color="#FFF" />
+                                </TouchableOpacity>
+                                <Text style={styles.recordText}>
+                                    {isRecording ? 'Listening...' : 'Tap to Record Summary'}
+                                </Text>
+                            </View>
 
-                        <Text style={styles.orText}>- OR -</Text>
+                            <Text style={styles.orText}>- OR -</Text>
 
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Type a quick note..."
-                            placeholderTextColor={THEME.textSecondary}
-                            multiline
-                            value={quickNote}
-                            onChangeText={setQuickNote}
-                        />
-
-                        <View style={styles.inputRow}>
-                            <Clock size={20} color={THEME.textSecondary} style={{ marginRight: 10 }} />
                             <TextInput
-                                style={[styles.input, styles.durationInput]}
-                                placeholder="Duration (Hours)"
+                                style={styles.input}
+                                placeholder="Type a quick note..."
                                 placeholderTextColor={THEME.textSecondary}
-                                keyboardType="numeric"
-                                value={duration}
-                                onChangeText={setDuration}
+                                multiline
+                                value={quickNote}
+                                onChangeText={setQuickNote}
                             />
-                        </View>
 
-                        <TouchableOpacity
-                            style={[styles.saveButton, isAnalyzing && { opacity: 0.7 }]}
-                            onPress={handleAnalyzeAndSave}
-                            disabled={isAnalyzing}
-                        >
-                            {isAnalyzing ? (
-                                <Activity size={20} color="#FFF" style={{ marginRight: 8 }} />
-                            ) : (
-                                <Award size={20} color="#FFF" style={{ marginRight: 8 }} />
-                            )}
-                            <Text style={styles.saveButtonText}>
-                                {isAnalyzing ? 'Analyzing...' : 'Analyze & Save Entry'}
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
+                            <View style={styles.inputRow}>
+                                <Clock size={20} color={THEME.textSecondary} style={{ marginRight: 10 }} />
+                                <TextInput
+                                    style={[styles.input, styles.durationInput]}
+                                    placeholder="Duration (Hours)"
+                                    placeholderTextColor={THEME.textSecondary}
+                                    keyboardType="numeric"
+                                    value={duration}
+                                    onChangeText={setDuration}
+                                />
+                            </View>
+
+                            <TouchableOpacity
+                                style={[styles.saveButton, isAnalyzing && { opacity: 0.7 }]}
+                                onPress={handleAnalyzeAndSave}
+                                disabled={isAnalyzing}
+                            >
+                                {isAnalyzing ? (
+                                    <Activity size={20} color="#FFF" style={{ marginRight: 8 }} />
+                                ) : (
+                                    <Award size={20} color="#FFF" style={{ marginRight: 8 }} />
+                                )}
+                                <Text style={styles.saveButtonText}>
+                                    {isAnalyzing ? 'Analyzing...' : 'Analyze & Save Entry'}
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </TouchableWithoutFeedback>
+                </KeyboardAvoidingView>
             </Modal>
 
             {/* Analysis Result Modal */}
@@ -712,7 +725,8 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
         padding: 20,
-        // minHeight removed to avoid conflicts
+        paddingBottom: Platform.OS === 'ios' ? 30 : 20,
+        maxHeight: '90%',
     },
     modalHeader: {
         flexDirection: 'row',

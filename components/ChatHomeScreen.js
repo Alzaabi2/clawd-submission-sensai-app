@@ -16,7 +16,9 @@ import {
     Dimensions,
     Alert,
     Modal,
-    Animated
+    Animated,
+    TouchableWithoutFeedback,
+    Keyboard
 } from 'react-native';
 import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical } from 'lucide-react-native';
 import { Video } from 'expo-av';
@@ -207,6 +209,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
         const question = inputText;
         setInputText(''); // Clear input immediately
+        Keyboard.dismiss(); // Dismiss keyboard when sending
         setActiveTab('chat'); // Switch to chat view
 
         try {
@@ -656,6 +659,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     keyExtractor={(item, index) => index.toString()}
                                     contentContainerStyle={styles.chatListContent}
                                     style={styles.chatList}
+                                    keyboardDismissMode="on-drag"
+                                    keyboardShouldPersistTaps="handled"
+                                    onScrollBeginDrag={Keyboard.dismiss}
                                 />
                             </View>
                         </View>
