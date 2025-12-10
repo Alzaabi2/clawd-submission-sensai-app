@@ -15,18 +15,24 @@ import {
     FlatList,
     Dimensions,
     Alert,
-    Modal
+    Modal,
+    Animated,
+    TouchableWithoutFeedback,
+    Keyboard
 } from 'react-native';
-import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box } from 'lucide-react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical } from 'lucide-react-native';
 import { Video } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SampleQuestionsService } from './SampleQuestionsService';
 import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
 import Logo from '../assets/images/logo_full.jpg';
+import InstaIcon from '../assets/images/insta (2).png';
 import StaticGifDisplay from './StaticGifDisplay';
 import HamburgerMenu from './HamburgerMenu';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import { useUsageLimit } from './hooks/useUsageLimit';
+import MatDiary from './MatDiary';
+import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
 
 const THEME = {
     background: '#151725',
@@ -58,9 +64,41 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
     const [isCoachMode, setIsCoachMode] = useState(true);
 
+    // Animation for Coach Mode Toggle
+    const [coachModeScale] = useState(new Animated.Value(1));
+    const [coachModeOpacity] = useState(new Animated.Value(1));
+
+    useEffect(() => {
+        if (isCoachMode) {
+            // Scale animation for button
+            Animated.sequence([
+                Animated.timing(coachModeScale, {
+                    toValue: 1.2,
+                    duration: 150,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(coachModeScale, {
+                    toValue: 1,
+                    duration: 150,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+
+            // Flicker animation for text
+            Animated.sequence([
+                Animated.timing(coachModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
+                Animated.timing(coachModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+                Animated.timing(coachModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
+                Animated.timing(coachModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+            ]).start();
+        } else {
+            coachModeOpacity.setValue(1);
+        }
+    }, [isCoachMode]);
+
     // Saved GIFs State
     const [savedTechniques, setSavedTechniques] = useState([]);
-    const [activeTab, setActiveTab] = useState('home'); // 'home', 'chat', 'saved'
+    const [activeTab, setActiveTab] = useState('home'); // 'home', 'chat', 'saved', 'diary', 'labs'
 
     // Search & Menu State
     const [searchQuery, setSearchQuery] = useState('');
@@ -192,6 +230,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
         const question = inputText;
         setInputText(''); // Clear input immediately
+        Keyboard.dismiss(); // Dismiss keyboard when sending
         setActiveTab('chat'); // Switch to chat view
 
         try {
@@ -240,6 +279,11 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     };
 
     const handleBack = () => {
+        if (activeTab !== 'home') {
+            setActiveTab('home');
+            return;
+        }
+
         if (chatHistory.length > 0) {
             // If in chat, clear history to go back to "Home" state
             setChatHistory([]);
@@ -357,7 +401,36 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     <ChevronLeft color={THEME.textPrimary} size={28} />
                 </TouchableOpacity>
 
-                {/* Tab Switcher (Home / Chat / Saved) */}
+                <View style={styles.headerRight}>
+
+
+                    <TouchableOpacity
+                        style={styles.headerToggle}
+                        onPress={() => setIsCoachMode(!isCoachMode)}
+                    >
+                        <Animated.Text style={[
+                            styles.headerToggleText,
+                            isCoachMode && { color: THEME.accent, opacity: coachModeOpacity }
+                        ]}>
+                            {isCoachMode ? 'COACH MODE ACTIVE' : 'STANDARD MODE'}
+                        </Animated.Text>
+                        <Animated.View style={{ transform: [{ scale: coachModeScale }] }}>
+                            {isCoachMode ? (
+                                <ToggleRight color={THEME.accent} size={24} />
+                            ) : (
+                                <ToggleLeft color={THEME.textSecondary} size={24} />
+                            )}
+                        </Animated.View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
+                        <Menu color={THEME.textPrimary} size={24} />
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            {/* Tab Switcher (Moved below header) */}
+            <View style={styles.tabsWrapper}>
                 <View style={styles.tabContainer}>
                     <TouchableOpacity
                         style={[styles.tabButton, activeTab === 'home' && styles.activeTab]}
@@ -372,39 +445,21 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         <Text style={[styles.tabText, activeTab === 'chat' && styles.activeTabText]}>Chat</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                        style={[styles.tabButton, activeTab === 'diary' && styles.activeTab]}
+                        onPress={() => setActiveTab('diary')}
+                    >
+                        <Text style={[styles.tabText, activeTab === 'diary' && styles.activeTabText]}>Diary</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
                         style={[styles.tabButton, activeTab === 'saved' && styles.activeTab]}
                         onPress={() => setActiveTab('saved')}
                     >
                         <Text style={[styles.tabText, activeTab === 'saved' && styles.activeTabText]}>Saved</Text>
                     </TouchableOpacity>
                 </View>
-
-                <View style={styles.headerRight}>
-                    {(activeTab === 'home' || activeTab === 'chat') && (
-                        <TouchableOpacity onPress={() => setIsCoachMode(!isCoachMode)} style={styles.headerToggle}>
-                            <Text style={styles.headerToggleText}>{isCoachMode ? 'Coach Mode' : 'Standard'}</Text>
-                            {isCoachMode ? (
-                                <ToggleRight size={28} color={THEME.accent} />
-                            ) : (
-                                <ToggleLeft size={28} color={THEME.textSecondary} />
-                            )}
-                        </TouchableOpacity>
-                    )}
-                    <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
-                        <Menu color={THEME.textPrimary} size={24} />
-                    </TouchableOpacity>
-                </View>
             </View>
 
-            {/* Coach Mode Toggle - Only show on Home/Chat */}
-
-
-            {/* Coach Mode Indicator - Show on Home and Chat */}
-            {(activeTab === 'home' || activeTab === 'chat') && !hasAsked && (
-                <View style={styles.coachIndicator}>
-                    <Text style={styles.coachIndicatorText}>COACH MODE ACTIVE</Text>
-                </View>
-            )}
+            {/* Coach Mode Indicator - Removed and merged into header */}
 
             {activeTab === 'saved' ? (
                 <ScrollView style={styles.scrollContent} contentContainerStyle={styles.savedGrid}>
@@ -430,6 +485,18 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         ))
                     )}
                 </ScrollView>
+            ) : activeTab === 'diary' ? (
+                <MatDiary />
+            ) : activeTab === 'labs' ? (
+                <View style={styles.scrollContent}>
+                    <View style={{ padding: 20 }}>
+                        <Text style={styles.sectionTitle}>Experimental Features</Text>
+                        <View style={{ gap: 20 }}>
+                            <BlueBeltBlueprint />
+                            <FightIQTrainer />
+                        </View>
+                    </View>
+                </View>
             ) : (
                 <>
                     {/* Static GIF Display at the top - Show on Home and Chat if active */}
@@ -445,13 +512,27 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             {/* Coach Persona Section */}
                             <View style={styles.coachSection}>
                                 <View style={styles.avatarContainer}>
-                                    <Image source={Logo} style={styles.avatarImage} />
+                                    <Image source={InstaIcon} style={styles.avatarImage} resizeMode="contain" />
                                 </View>
                                 <View style={styles.bubbleContainer}>
                                     <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
                                     <View style={styles.bubbleArrow} />
                                 </View>
                             </View>
+
+                            {/* Did You Train Today? Card */}
+                            <TouchableOpacity
+                                style={styles.didYouTrainCard}
+                                onPress={() => setActiveTab('diary')}
+                            >
+                                <View style={styles.didYouTrainContent}>
+                                    <Text style={styles.didYouTrainTitle}>Did you train today?</Text>
+                                    <Text style={styles.didYouTrainSubtitle}>Keep your streak alive! Log your session now.</Text>
+                                </View>
+                                <View style={styles.didYouTrainIcon}>
+                                    <Activity size={24} color="#FFF" />
+                                </View>
+                            </TouchableOpacity>
 
                             {/* Technique of the Day Card */}
                             <View style={styles.card}>
@@ -567,9 +648,18 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     </View>
                                 )}
                             </View>
+
+                            {/* Labs Entry */}
+                            <TouchableOpacity
+                                style={styles.labsButton}
+                                onPress={() => setActiveTab('labs')}
+                            >
+                                <FlaskConical size={20} color={THEME.accent} style={{ marginRight: 10 }} />
+                                <Text style={styles.labsText}>Try Experimental Features</Text>
+                            </TouchableOpacity>
                         </ScrollView>
                     ) : (
-                        <>
+                        <View style={{ flex: 1 }}>
                             <StaticGifDisplay
                                 currentGifUrl={currentGifUrl}
                                 topMatches={topMatches}
@@ -582,10 +672,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     }
                                 }}
                             />
-                            <View style={[
-                                styles.chatContainer,
-                                { marginTop: (hasAsked && !!currentGifUrl) ? screenHeight * 0.32 + 20 : 0 } // Only push down if GIF viewer is visible
-                            ]}>
+                            <View style={styles.chatContainer}>
                                 <FlatList
                                     ref={flatListRef}
                                     data={chatHistory}
@@ -593,15 +680,18 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     keyExtractor={(item, index) => index.toString()}
                                     contentContainerStyle={styles.chatListContent}
                                     style={styles.chatList}
+                                    keyboardDismissMode="on-drag"
+                                    keyboardShouldPersistTaps="handled"
+                                    onScrollBeginDrag={Keyboard.dismiss}
                                 />
                             </View>
-                        </>
+                        </View>
                     )}
 
                     {/* Bottom Input Area */}
                     <KeyboardAvoidingView
                         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                        keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
+                        keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 20}
                         style={styles.inputWrapper}
                     >
                         <View style={styles.inputContainer}>
@@ -644,42 +734,47 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         </View>
                     </KeyboardAvoidingView>
                 </>
-            )}
+            )
+            }
 
             {/* Enlarged GIF Modal */}
-            {enlargedGifUrl && (
-                <View style={styles.modalOverlay}>
-                    <TouchableOpacity
-                        style={styles.modalBackground}
-                        onPress={() => setEnlargedGifUrl(null)}
-                        activeOpacity={1}
-                    />
-                    <View style={styles.modalContent}>
-                        <Image
-                            source={{ uri: enlargedGifUrl }}
-                            style={styles.modalGif}
-                            resizeMode="contain"
-                        />
+            {
+                enlargedGifUrl && (
+                    <View style={styles.modalOverlay}>
                         <TouchableOpacity
-                            style={styles.closeButton}
+                            style={styles.modalBackground}
                             onPress={() => setEnlargedGifUrl(null)}
-                        >
-                            <Text style={styles.closeButtonText}>×</Text>
-                        </TouchableOpacity>
+                            activeOpacity={1}
+                        />
+                        <View style={styles.modalContent}>
+                            <Image
+                                source={{ uri: enlargedGifUrl }}
+                                style={styles.modalGif}
+                                resizeMode="contain"
+                            />
+                            <TouchableOpacity
+                                style={styles.closeButton}
+                                onPress={() => setEnlargedGifUrl(null)}
+                            >
+                                <Text style={styles.closeButtonText}>×</Text>
+                            </TouchableOpacity>
+                        </View>
                     </View>
-                </View>
-            )}
+                )
+            }
 
             {/* Full Screen Loading Overlay */}
-            {loading && (
-                <View style={styles.loadingOverlay}>
-                    <View style={styles.loadingContainer}>
-                        <Image source={Logo} style={styles.loadingLogo} />
-                        <ActivityIndicator size="large" color={THEME.accent} style={{ marginTop: 20 }} />
-                        <Text style={styles.loadingText}>Thinking...</Text>
+            {
+                loading && (
+                    <View style={styles.loadingOverlay}>
+                        <View style={styles.loadingContainer}>
+                            <Image source={Logo} style={styles.loadingLogo} />
+                            <ActivityIndicator size="large" color={THEME.accent} style={{ marginTop: 20 }} />
+                            <Text style={styles.loadingText}>Thinking...</Text>
+                        </View>
                     </View>
-                </View>
-            )}
+                )
+            }
 
             <HamburgerMenu
                 isVisible={isMenuVisible}
@@ -747,7 +842,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     </View>
                 </View>
             </Modal>
-        </SafeAreaView>
+        </SafeAreaView >
     );
 };
 
@@ -757,12 +852,12 @@ const styles = StyleSheet.create({
         backgroundColor: THEME.background,
     },
     header: {
-        paddingHorizontal: 20,
-        paddingVertical: 10,
+        paddingHorizontal: 16,
+        paddingVertical: 2, // Compact header
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between', // Space out back and menu buttons
-        zIndex: 20, // Ensure header is above GIF viewer if needed
+        justifyContent: 'space-between',
+        zIndex: 20,
     },
     headerRight: {
         flexDirection: 'row',
@@ -780,16 +875,27 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         marginRight: 6,
     },
+    tabsWrapper: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        marginBottom: 0, // Remove gap below tabs
+        paddingHorizontal: 10, // Reduced padding
+        zIndex: 25,
+    },
     tabContainer: {
         flexDirection: 'row',
         backgroundColor: THEME.cardBackground,
         borderRadius: 20,
-        padding: 4,
+        padding: 2, // Minimal padding
+        justifyContent: 'space-between',
+        width: '100%',
     },
     tabButton: {
-        paddingVertical: 6,
-        paddingHorizontal: 16,
+        paddingVertical: 4, // Compact touch target
+        paddingHorizontal: 8,
         borderRadius: 16,
+        flex: 1,
+        alignItems: 'center',
     },
     activeTab: {
         backgroundColor: THEME.accent,
@@ -813,13 +919,67 @@ const styles = StyleSheet.create({
     },
     avatarContainer: {
         marginRight: 15,
-    },
-    avatarImage: {
         width: 60,
         height: 60,
         borderRadius: 30,
         borderWidth: 2,
         borderColor: THEME.cardBackground,
+        overflow: 'hidden',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        marginTop: 0,
+    },
+    didYouTrainCard: {
+        backgroundColor: THEME.accent,
+        marginHorizontal: 20,
+        marginBottom: 20,
+        borderRadius: 16,
+        padding: 20,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        shadowColor: THEME.accent,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 5,
+    },
+    didYouTrainContent: {
+        flex: 1,
+    },
+    didYouTrainTitle: {
+        color: '#FFF',
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 4,
+    },
+    didYouTrainSubtitle: {
+        color: 'rgba(255,255,255,0.9)',
+        fontSize: 12,
+    },
+    didYouTrainIcon: {
+        backgroundColor: 'rgba(255,255,255,0.2)',
+        padding: 10,
+        borderRadius: 12,
+    },
+    labsButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 15,
+        marginTop: 10,
+        marginBottom: 30,
+        marginHorizontal: 20,
+        backgroundColor: 'rgba(230, 57, 70, 0.1)',
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: 'rgba(230, 57, 70, 0.3)',
+    },
+    labsText: {
+        color: THEME.accent,
+        fontWeight: '600',
     },
     bubbleContainer: {
         backgroundColor: '#333', // Dark Gray bubble
@@ -834,6 +994,19 @@ const styles = StyleSheet.create({
         color: THEME.textPrimary,
         fontSize: 16,
         fontWeight: '500',
+    },
+    bubbleArrow: {
+        position: 'absolute',
+        bottom: -10,
+        left: 20,
+        width: 0,
+        height: 0,
+        borderLeftWidth: 10,
+        borderRightWidth: 10,
+        borderTopWidth: 10,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderTopColor: '#333',
     },
     scrollContent: {
         flex: 1,
@@ -933,6 +1106,7 @@ const styles = StyleSheet.create({
     suggestedText: {
         color: THEME.textPrimary,
         fontSize: 14,
+        flex: 1,
     },
     quickActionsSection: {
         marginBottom: 20,
@@ -998,13 +1172,14 @@ const styles = StyleSheet.create({
         backgroundColor: THEME.background,
         borderTopWidth: 1,
         borderTopColor: '#333',
-        paddingHorizontal: 20,
-        paddingTop: 16,
-        paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+        paddingHorizontal: 16,
+        paddingTop: 8, // Compact input area
+        paddingBottom: Platform.OS === 'ios' ? 10 : 10,
     },
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
+        paddingBottom: Platform.OS === 'ios' ? 20 : 0,
     },
     textInputWrapper: {
         flex: 1,
@@ -1037,14 +1212,15 @@ const styles = StyleSheet.create({
     },
     chatContainer: {
         flex: 1,
+        backgroundColor: THEME.background, // Ensure visibility
     },
     chatList: {
         flex: 1,
     },
     chatListContent: {
         paddingHorizontal: 20,
-        paddingBottom: 100,
-        paddingTop: 10,
+        paddingBottom: 80, // Adjusted for compact input
+        paddingTop: 0, // Remove top padding
     },
     messageBubble: {
         padding: 12,

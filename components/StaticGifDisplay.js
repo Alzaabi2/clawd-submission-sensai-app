@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView } from 'react-native';
+import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard } from 'react-native';
 import { Video } from 'expo-av';
 import { useThemeColors } from '../theme/Colors';
 
@@ -172,6 +172,7 @@ const StaticGifDisplay = ({
                   const index = Math.round(e.nativeEvent.contentOffset.x / e.nativeEvent.layoutMeasurement.width);
                   if (index !== activeIndex) setActiveIndex(index);
                 }}
+                onScrollBeginDrag={Keyboard.dismiss}
                 scrollEventThrottle={16}
                 style={{ width: '100%', height: '100%' }}
               >
@@ -181,27 +182,30 @@ const StaticGifDisplay = ({
                   </View>
                 ))}
               </ScrollView>
-              {/* Pagination dots */}
-              <View style={styles.dotsContainer}>
-                {mediaItems.map((_, idx) => (
-                  <View
-                    key={`d-${idx}`}
-                    style={[styles.dot, { opacity: activeIndex === idx ? 1 : 0.3 }]}
-                  />
-                ))}
-              </View>
+
             </>
           ) : (
             renderMedia(mediaItems[0], 0)
           )}
-          {/* Technique label (top-right) */}
-          {Array.isArray(topMatches) && topMatches.length > 0 && (
-            <View style={styles.techLabelContainer}>
-              <Text style={styles.techLabelText} numberOfLines={1}>
-                {topMatches[activeIndex]?.technique || topMatches[activeIndex]?.metadata?.Technique || ''}
-              </Text>
+          {/* Bottom Overlay Strip */}
+          <View style={styles.bottomOverlay}>
+            <View style={styles.dotsContainer}>
+              {mediaItems.length > 1 && mediaItems.map((_, idx) => (
+                <View
+                  key={`d-${idx}`}
+                  style={[styles.dot, { opacity: activeIndex === idx ? 1 : 0.3 }]}
+                />
+              ))}
             </View>
-          )}
+
+            {Array.isArray(topMatches) && topMatches.length > 0 && (
+              <View style={styles.techLabelContainer}>
+                <Text style={styles.techLabelText} numberOfLines={1}>
+                  {topMatches[activeIndex]?.technique || topMatches[activeIndex]?.metadata?.Technique || ''}
+                </Text>
+              </View>
+            )}
+          </View>
         </Animated.View>
       ) : (
         <View style={[getGifStyle(), styles.placeholderContainer(colors)]}>
@@ -217,15 +221,17 @@ const StaticGifDisplay = ({
 const styles = StyleSheet.create({
   // Fixed header style (Option 1)
   fixedContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 300,
+    width: '100%',
+    height: 250, // Compact height
     zIndex: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: '#000', // Solid background for video
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
   },
   fixedGif: {
     width: '100%',
@@ -236,12 +242,9 @@ const styles = StyleSheet.create({
 
   // Split screen style (Option 2) - adjusted for header
   splitContainer: {
-    position: 'absolute',
-    top: 85, // Position directly below header
-    left: 0,
-    right: 0,
-    height: screenHeight * 0.32, // Slightly more space below the GIF
-    backgroundColor: '#000000', // Changed to black
+    width: '100%',
+    height: 250, // Constrained height (16:9 approx)
+    backgroundColor: '#000000',
     justifyContent: 'center',
     alignItems: 'center',
     borderBottomWidth: 2,
@@ -253,34 +256,41 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  dotsContainer: {
+  bottomOverlay: {
     position: 'absolute',
-    bottom: 8,
-    width: '100%',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 40, // Consistent height for the strip
+    backgroundColor: 'rgba(0, 0, 0, 0.6)', // Consistent semi-transparent background
     flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'center', // Vertical optical alignment
+    justifyContent: 'space-between',
+    paddingHorizontal: 16, // Breathing room
+  },
+  dotsContainer: {
+    flexDirection: 'row',
     gap: 6,
+    alignItems: 'center',
+    minWidth: 40, // Reserve space even if empty to maintain height if needed, though flex handles it
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 6, // Slightly refined size
+    height: 6,
+    borderRadius: 3,
     backgroundColor: '#ffffff',
   },
   techLabelContainer: {
-    position: 'absolute',
-    top: 40, // Moved down to avoid header overlap
-    left: 0,
-    right: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    flex: 1, // Take remaining space
+    marginLeft: 16, // Separation from dots
+    justifyContent: 'center',
   },
   techLabelText: {
     color: '#fff',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600', // Refined weight
     textAlign: 'right',
+    letterSpacing: 0.5, // Slight tracking for elegance
   },
 
   // Floating panel style (Option 3)
