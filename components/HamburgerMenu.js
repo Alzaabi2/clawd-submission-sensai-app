@@ -9,10 +9,12 @@ import {
   Dimensions,
   Animated,
   Alert,
-  Easing
+  Easing,
+  InteractionManager
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRevenueCat } from './hooks/useRevenueCat';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -21,14 +23,10 @@ export default function HamburgerMenu({
   onClose,
   // navigation,
   user,
-  isDevMode,
-  toggleDevMode,
-  freeResponsesUsed,
-  freeResponseLimit,
-  simulatePremiumPurchase,
-  resetDevLimits,
+
   isPremiumUser,
   onLogout,
+  onPresentPaywall,
   isCoachMode,
   setIsCoachMode
 }) {
@@ -37,6 +35,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
+  const { showManageSubscriptions } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -247,13 +246,7 @@ export default function HamburgerMenu({
               <Text style={styles.menuItemText(colors)}>Account Settings</Text>
             </TouchableOpacity> */}
 
-            {/* Modified to use mock implementation */}
-            <TouchableOpacity
-              style={styles.menuItem(colors, spacing)}
-              onPress={showSubscriptionOptions}
-            >
-              <Text style={styles.menuItemText(colors)}>Manage Subscription</Text>
-            </TouchableOpacity>
+
 
             {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
@@ -262,18 +255,41 @@ export default function HamburgerMenu({
               <Text style={styles.menuItemText(colors)}>Saved Techniques</Text>
             </TouchableOpacity> */}
 
-            {/* Modified to use mock implementation */}
+            {/* Subscription Action Button */}
             <TouchableOpacity
-              style={styles.menuItem(colors, spacing)}
-              onPress={handleRestorePurchases}
+              style={[
+                styles.menuItem(colors, spacing),
+                !isPremiumUser && { backgroundColor: 'rgba(255, 215, 0, 0.1)' } // Gold tint only for upgrade
+              ]}
+              onPress={() => {
+                if (isPremiumUser) {
+                  showManageSubscriptions();
+                } else {
+                  onClose();
+                  // Wait for menu to close before presenting paywall to avoid Modal conflicts
+                  setTimeout(() => {
+                    InteractionManager.runAfterInteractions(() => {
+                      if (onPresentPaywall) {
+                        onPresentPaywall();
+                      } else {
+                        Alert.alert('Error', 'Paywall not available');
+                      }
+                    });
+                  }, 1000);
+                }
+              }}
             >
-              <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
+              <Text style={[
+                styles.menuItemText(colors),
+                !isPremiumUser && { color: '#FFD700', fontWeight: 'bold' }
+              ]}>
+                {isPremiumUser ? 'Manage Subscription' : 'Upgrade to Pro+'}
+              </Text>
             </TouchableOpacity>
-
             {/* Coach Mode Toggle */}
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
-              onPress={() => setIsCoachMode(!isCoachMode)}
+              onPress={() => setIsCoachMode && setIsCoachMode(!isCoachMode)}
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                 <Text style={styles.menuItemText(colors)}>Coach Mode</Text>
@@ -290,55 +306,8 @@ export default function HamburgerMenu({
                 <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
                   Development
                 </Text>
-
-                <TouchableOpacity
-                  style={[
-                    styles.menuItem(colors, spacing),
-                    { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
-                  ]}
-                  onPress={toggleDevMode}
-                >
-                  <Text style={[
-                    styles.menuItemText(colors),
-                    { color: isDevMode ? 'white' : colors.text }
-                  ]}>
-                    Dev Toggle {isDevMode ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
-
-                {isDevMode && (
-                  <>
-                    <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
-                      <Text style={[styles.statusText, { color: colors.secondaryText }]}>
-                        Free responses: {freeResponsesUsed}/{freeResponseLimit}
-                      </Text>
-                      {isPremiumUser && (
-                        <Text style={[styles.statusText, { color: colors.primary }]}>
-                          Premium Active (Unlimited)
-                        </Text>
-                      )}
-                    </View>
-
-                    <View style={styles.devControls}>
-                      <TouchableOpacity
-                        style={[styles.devButton, { backgroundColor: '#28a745' }]}
-                        onPress={simulatePremiumPurchase}
-                      >
-                        <Text style={styles.devButtonText}>Simulate Premium</Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.devButton, { backgroundColor: '#dc3545' }]}
-                        onPress={resetDevLimits}
-                      >
-                        <Text style={styles.devButtonText}>Reset Limits</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </>
-                )}
               </View>
             )}
-
             {/* Sign Out Button */}
             {user?.id && (
               <>
@@ -414,7 +383,7 @@ export default function HamburgerMenu({
   );
 }
 
-export function HamburgerButton({ isMenuVisible, devModeValues, setIsMenuVisible }) {
+export function HamburgerButton({ isMenuVisible, setIsMenuVisible }) {
   return (
     <View>
       <TouchableOpacity
@@ -441,57 +410,7 @@ export function HamburgerButton({ isMenuVisible, devModeValues, setIsMenuVisible
         <View style={{ width: 22, height: 2.5, backgroundColor: '#B32922', borderRadius: 1 }} />
       </TouchableOpacity>
 
-      {/* ✅ SETTINGS MODAL WITH SAFE ACCESS */}
-      <Modal
-        visible={isMenuVisible}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() => setIsMenuVisible(false)}
-      >
-        <View style={{
-          flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          justifyContent: 'center',
-          alignItems: 'center'
-        }}>
-          <View style={{
-            backgroundColor: 'white',
-            padding: 30,
-            borderRadius: 10,
-            width: '80%'
-          }}>
-            <Text style={{ fontSize: 20, fontWeight: 'bold', marginBottom: 20, textAlign: 'center' }}>
-              Settings
-            </Text>
 
-            <TouchableOpacity
-              style={{ padding: 15, borderBottomWidth: 1, borderBottomColor: '#eee' }}
-              onPress={() => {
-                if (devModeValues?.toggleDevMode) {
-                  devModeValues.toggleDevMode();
-                }
-                setIsMenuVisible(false);
-              }}
-            >
-              <Text style={{ fontSize: 16 }}>
-                Dev Mode: {devModeValues?.isDevMode
-                  ? `🟢 ON (Testing: ${devModeValues?.freeResponsesUsed || 0}/${devModeValues?.FREE_RESPONSE_LIMIT || 3} used)`
-                  : '🔴 OFF (Production: Unlimited)'
-                }
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={{ backgroundColor: '#B32922', padding: 15, borderRadius: 8, marginTop: 20 }} // Red theme
-              onPress={() => setIsMenuVisible(false)}
-            >
-              <Text style={{ color: 'white', textAlign: 'center', fontWeight: 'bold' }}>
-                Close
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }

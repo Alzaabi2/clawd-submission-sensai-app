@@ -29,6 +29,8 @@ import Logo from '../assets/images/logo_full.jpg';
 import InstaIcon from '../assets/images/insta (2).png';
 import StaticGifDisplay from './StaticGifDisplay';
 import HamburgerMenu from './HamburgerMenu';
+import { useRevenueCat } from './hooks/useRevenueCat';
+import { useUsageLimit } from './hooks/useUsageLimit';
 import MatDiary from './MatDiary';
 import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
 
@@ -51,6 +53,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [chatHistory, setChatHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    const { simulatePurchase, presentPaywall, isPremiumUser } = useRevenueCat();
+    // No longer passing isPremiumUser, it consumes it internally
+    const { checkAndIncrementUsage, getRemainingRequests } = useUsageLimit();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -206,6 +212,21 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     const handleSend = async () => {
         if (!inputText.trim()) return;
+
+        // Check usage request limit
+        const canProceed = await checkAndIncrementUsage();
+        if (!canProceed) {
+            console.log("Usage limit reached. Presenting paywall.");
+            const purchased = await presentPaywall();
+
+            if (purchased) {
+                console.log("User purchased premium. Proceeding with message.");
+                // Proceed with sending the message
+            } else {
+                // User cancelled or error
+                return;
+            }
+        }
 
         const question = inputText;
         setInputText(''); // Clear input immediately
@@ -759,6 +780,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 isVisible={isMenuVisible}
                 onClose={() => setIsMenuVisible(false)}
                 user={{ name: 'User', email: 'user@example.com' }} // Mock user for now
+                isPremiumUser={isPremiumUser}
+                onPresentPaywall={presentPaywall}
             />
 
             {/* Quick Action Carousel Modal */}

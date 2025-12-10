@@ -3,21 +3,21 @@ import { useColorScheme } from 'react-native';
 // Color definitions for light and dark themes
 export const Colors = {
   light: {
-    primary: '#b32922',
-    background: '#FFFFFF',
-    card: '#F2F2F7',
-    text: '#000000',
-    secondaryText: '#8E8E93',
-    border: '#C6C6C8',
-    muted: '#E5E5EA',
-    error: '#FF3B30',
+    primary: '#E63946',
+    background: '#151725',
+    card: '#23263A',
+    text: '#FFFFFF',
+    secondaryText: '#9CA3AF',
+    border: '#38383A',
+    muted: '#2C2C2E',
+    error: '#FF453A',
   },
   dark: {
-    primary: '#b32922',
-    background: '#000000',
-    card: '#1C1C1E',
+    primary: '#E63946',
+    background: '#151725',
+    card: '#23263A',
     text: '#FFFFFF',
-    secondaryText: '#8E8E93',
+    secondaryText: '#9CA3AF',
     border: '#38383A',
     muted: '#2C2C2E',
     error: '#FF453A',
@@ -48,7 +48,7 @@ export const useThemeSpacing = () => {
 export const useTheme = () => {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-  
+
   return {
     colors,
     spacing,
