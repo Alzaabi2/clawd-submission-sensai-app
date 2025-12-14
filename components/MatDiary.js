@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -31,6 +31,8 @@ import {
 
 import { API_BASE_URL } from './ChatHistoryService';
 import TechniqueStudyView from './TechniqueStudyView';
+import TrainingLogService from './TrainingLogService';
+import { supabase } from '../utils/supabase';
 
 const THEME = {
     background: '#151725',
@@ -52,41 +54,8 @@ const MatDiary = ({ isVisible, onClose }) => {
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const monthName = now.toLocaleString('default', { month: 'long' });
 
-    const [entries, setEntries] = useState([
-        {
-            id: 1,
-            date: `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-03`, // Today
-            type: 'Gi',
-            intensity: 4,
-            score: 85,
-            duration: 1.5,
-            summary: 'Worked on spider guard sweeps.',
-            feedback: 'Good use of leverage, but watch your posture.',
-            recommendations: ['Drill spider guard entries', 'Strengthen grip', 'Watch Keenan Cornelius matches']
-        },
-        {
-            id: 2,
-            date: `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-01`,
-            type: 'No-Gi',
-            intensity: 5,
-            score: 92,
-            duration: 2.0,
-            summary: 'Hard sparring session. Hit a darce.',
-            feedback: 'Excellent intensity and submission hunting.',
-            recommendations: ['Refine darce mechanics', 'Work on transitions', 'Recover properly']
-        },
-        {
-            id: 3,
-            date: `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-05`, // Future date for demo
-            type: 'Gi',
-            intensity: 3,
-            score: 78,
-            duration: 1.0,
-            summary: 'Drilled passing. Felt sluggish.',
-            feedback: 'Consistency is key. Focus on technique when tired.',
-            recommendations: ['Drill passing chains', 'Improve cardio', 'Sleep more']
-        },
-    ]);
+    const [entries, setEntries] = useState([]);
+    const [isLoadingEntries, setIsLoadingEntries] = useState(true);
     const [showQuickLog, setShowQuickLog] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [quickNote, setQuickNote] = useState('');
@@ -97,9 +66,99 @@ const MatDiary = ({ isVisible, onClose }) => {
     const [showStudyPlan, setShowStudyPlan] = useState(false);
     const [studyPlan, setStudyPlan] = useState([]);
     const [isLoadingPlan, setIsLoadingPlan] = useState(false);
+    const [userId, setUserId] = useState(null);
+
+    // Get user ID from Supabase session and load training logs
+    useEffect(() => {
+        const getUserIdAndLoadEntries = async () => {
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session?.user) {
+                    const currentUserId = session.user.id;
+                    setUserId(currentUserId);
+                    
+                    // Load training logs from database
+                    setIsLoadingEntries(true);
+                    const result = await TrainingLogService.getTrainingLogs(currentUserId, {
+                        orderBy: 'created_at',
+                        orderDirection: 'desc'
+                    });
+                    
+                    if (result.success && result.data) {
+                        // Transform database entries to match component format
+                        const transformedEntries = result.data.map(entry => {
+                            // Handle date format - ensure it's YYYY-MM-DD
+                            let dateStr = entry.date;
+                            if (dateStr && dateStr.includes('T')) {
+                                dateStr = dateStr.split('T')[0];
+                            }
+                            
+                            return {
+                                id: entry.id,
+                                date: dateStr || new Date().toISOString().split('T')[0],
+                                type: entry.type || 'Gi',
+                                intensity: entry.intensity || 3,
+                                score: entry.score || 0,
+                                duration: parseFloat(entry.duration) || 0,
+                                summary: entry.summary || '',
+                                feedback: entry.feedback || '',
+                                recommendations: Array.isArray(entry.recommendations) 
+                                    ? entry.recommendations 
+                                    : (typeof entry.recommendations === 'string' 
+                                        ? JSON.parse(entry.recommendations || '[]') 
+                                        : [])
+                            };
+                        });
+                        setEntries(transformedEntries);
+                    } else {
+                        console.error('Failed to load training logs:', result.error);
+                        setEntries([]);
+                    }
+                } else {
+                    setEntries([]);
+                }
+            } catch (error) {
+                console.error('Error getting user session or loading entries:', error);
+                setEntries([]);
+            } finally {
+                setIsLoadingEntries(false);
+            }
+        };
+        getUserIdAndLoadEntries();
+    }, []);
 
     // Calculate Total Mat Time
     const totalMatTime = entries.reduce((acc, curr) => acc + (curr.duration || 0), 0);
+    
+    // Calculate Average Score
+    const avgScore = entries.length > 0
+        ? Math.round(entries.reduce((acc, curr) => acc + (curr.score || 0), 0) / entries.length)
+        : 0;
+    
+    // Calculate Streak (consecutive days with entries)
+    const calculateStreak = () => {
+        if (entries.length === 0) return 0;
+        
+        const sortedEntries = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date));
+        let streak = 0;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        for (let i = 0; i < sortedEntries.length; i++) {
+            const entryDate = new Date(sortedEntries[i].date);
+            entryDate.setHours(0, 0, 0, 0);
+            const daysDiff = Math.floor((today - entryDate) / (1000 * 60 * 60 * 24));
+            
+            if (daysDiff === streak) {
+                streak++;
+            } else if (daysDiff > streak) {
+                break;
+            }
+        }
+        
+        return streak;
+    };
+    const streak = calculateStreak();
 
     // Helper to check if a day has an entry
     const getEntryForDay = (day) => {
@@ -151,6 +210,23 @@ const MatDiary = ({ isVisible, onClose }) => {
                 recommendations: aiResult.recommendations
             };
 
+            // Save to Supabase
+            if (userId) {
+                const saveResult = await TrainingLogService.saveTrainingLog(newEntry, userId);
+                if (saveResult.success) {
+                    console.log('Training log saved to database:', saveResult.data);
+                    // Update entry with database ID if available
+                    if (saveResult.data?.id) {
+                        newEntry.id = saveResult.data.id;
+                    }
+                } else {
+                    console.error('Failed to save training log to database:', saveResult.error);
+                    // Continue anyway - entry is saved locally
+                }
+            } else {
+                console.warn('No user ID available, training log not saved to database');
+            }
+
             setEntries([newEntry, ...entries]);
             setShowQuickLog(false);
             setQuickNote('');
@@ -172,7 +248,7 @@ const MatDiary = ({ isVisible, onClose }) => {
         }
     };
 
-    const handleQuickSave = () => {
+    const handleQuickSave = async () => {
         const newEntry = {
             id: Date.now(),
             date: new Date().toISOString().split('T')[0],
@@ -184,6 +260,24 @@ const MatDiary = ({ isVisible, onClose }) => {
             feedback: 'Entry saved without analysis.',
             recommendations: []
         };
+
+        // Save to Supabase
+        if (userId) {
+            const saveResult = await TrainingLogService.saveTrainingLog(newEntry, userId);
+            if (saveResult.success) {
+                console.log('Training log saved to database:', saveResult.data);
+                // Update entry with database ID if available
+                if (saveResult.data?.id) {
+                    newEntry.id = saveResult.data.id;
+                }
+            } else {
+                console.error('Failed to save training log to database:', saveResult.error);
+                // Continue anyway - entry is saved locally
+            }
+        } else {
+            console.warn('No user ID available, training log not saved to database');
+        }
+
         setEntries([newEntry, ...entries]);
         setShowQuickLog(false);
         setQuickNote('');
@@ -272,12 +366,12 @@ const MatDiary = ({ isVisible, onClose }) => {
                 </View>
                 <View style={styles.statCard}>
                     <Award size={20} color={THEME.warning} />
-                    <Text style={styles.statValue}>85</Text>
+                    <Text style={styles.statValue}>{avgScore}</Text>
                     <Text style={styles.statLabel}>Avg Score</Text>
                 </View>
                 <View style={styles.statCard}>
                     <Activity size={20} color={THEME.success} />
-                    <Text style={styles.statValue}>3</Text>
+                    <Text style={styles.statValue}>{streak}</Text>
                     <Text style={styles.statLabel}>Streak</Text>
                 </View>
             </View>
@@ -326,7 +420,18 @@ const MatDiary = ({ isVisible, onClose }) => {
                         </TouchableOpacity>
                     </View>
 
-                    {entries.map((entry) => (
+                    {isLoadingEntries ? (
+                        <View style={styles.loadingContainer}>
+                            <Activity size={24} color={THEME.accent} />
+                            <Text style={styles.loadingText}>Loading training logs...</Text>
+                        </View>
+                    ) : entries.length === 0 ? (
+                        <View style={styles.emptyContainer}>
+                            <Text style={styles.emptyText}>No training logs yet.</Text>
+                            <Text style={styles.emptySubtext}>Tap the + button to create your first entry!</Text>
+                        </View>
+                    ) : (
+                        entries.map((entry) => (
                         <TouchableOpacity
                             key={entry.id}
                             style={styles.entryCard}
@@ -361,7 +466,8 @@ const MatDiary = ({ isVisible, onClose }) => {
                                 </View>
                             </View>
                         </TouchableOpacity>
-                    ))}
+                        ))
+                    )}
                 </View>
             </ScrollView>
 
@@ -881,6 +987,38 @@ const styles = StyleSheet.create({
         color: THEME.textPrimary,
         fontSize: 16,
         fontWeight: '600',
+    },
+    loadingContainer: {
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        padding: 30,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 10,
+    },
+    loadingText: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        marginTop: 10,
+    },
+    emptyContainer: {
+        backgroundColor: THEME.cardBackground,
+        borderRadius: 12,
+        padding: 30,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 10,
+    },
+    emptyText: {
+        color: THEME.textPrimary,
+        fontSize: 16,
+        fontWeight: '600',
+        marginBottom: 8,
+    },
+    emptySubtext: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        textAlign: 'center',
     },
 });
 

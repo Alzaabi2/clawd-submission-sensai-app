@@ -63,6 +63,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [topMatches, setTopMatches] = useState([]);
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
     const [isCoachMode, setIsCoachMode] = useState(true);
+    const [visibleMessageIndex, setVisibleMessageIndex] = useState(null); // Track which message is in view
 
     // Animation for Coach Mode Toggle
     const [coachModeScale] = useState(new Animated.Value(1));
@@ -207,8 +208,37 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     setTopMatches([]);
                 }
             }
+        } else {
+            // Reset when chat history is empty
+            setVisibleMessageIndex(null);
         }
     }, [chatHistory]);
+
+    // Update GIF display based on visible message when scrolling
+    useEffect(() => {
+        if (visibleMessageIndex !== null && chatHistory[visibleMessageIndex]) {
+            const visibleMessage = chatHistory[visibleMessageIndex];
+            if (visibleMessage.type === 'ai') {
+                // Always update GIF when scrolling to an AI message
+                // If it has a GIF, show it; if not, clear it (or keep last one - your choice)
+                if (visibleMessage.gifUrl) {
+                    setCurrentGifUrl(visibleMessage.gifUrl);
+                    if (visibleMessage.topMatches) {
+                        setTopMatches(visibleMessage.topMatches);
+                    } else {
+                        setTopMatches([]);
+                    }
+                } else {
+                    // If AI message has no GIF, clear the display
+                    setCurrentGifUrl(null);
+                    setTopMatches([]);
+                }
+            } else {
+                // If visible message is a user message, don't change the GIF
+                // Keep showing the last AI message's GIF
+            }
+        }
+    }, [visibleMessageIndex, chatHistory]);
 
     const handleSend = async () => {
         if (!inputText.trim()) return;
@@ -346,12 +376,19 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         { id: '16', label: 'Side Control', icon: Layout },
     ];
 
-    const renderChatMessage = ({ item }) => {
+    const renderChatMessage = ({ item, index }) => {
+        // Don't render if item is invalid, empty, or missing text
+        if (!item || !item.type || !item.text) {
+            return null;
+        }
+        
         const isUser = item.type === 'user';
+        const isVisible = visibleMessageIndex === index;
         return (
             <View style={[
                 styles.messageBubble,
-                isUser ? styles.userBubble : styles.aiBubble
+                isUser ? styles.userBubble : styles.aiBubble,
+                isVisible && styles.visibleMessage
             ]}>
                 {/* Simple Markdown Stripper: Remove ** and # characters */}
                 <Text style={styles.messageText}>
@@ -673,17 +710,51 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                 }}
                             />
                             <View style={styles.chatContainer}>
-                                <FlatList
-                                    ref={flatListRef}
-                                    data={chatHistory}
-                                    renderItem={renderChatMessage}
-                                    keyExtractor={(item, index) => index.toString()}
-                                    contentContainerStyle={styles.chatListContent}
-                                    style={styles.chatList}
-                                    keyboardDismissMode="on-drag"
-                                    keyboardShouldPersistTaps="handled"
-                                    onScrollBeginDrag={Keyboard.dismiss}
-                                />
+                                {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
+                                    <FlatList
+                                        ref={flatListRef}
+                                        data={chatHistory.filter(item => item && item.type && item.text)}
+                                        renderItem={renderChatMessage}
+                                        keyExtractor={(item, index) => index.toString()}
+                                        contentContainerStyle={styles.chatListContent}
+                                        style={styles.chatList}
+                                        keyboardDismissMode="on-drag"
+                                        keyboardShouldPersistTaps="handled"
+                                        onScrollBeginDrag={Keyboard.dismiss}
+                                        onViewableItemsChanged={({ viewableItems }) => {
+                                            // Only process if we have messages in chatHistory
+                                            if (chatHistory.length === 0) {
+                                                setVisibleMessageIndex(null);
+                                                return;
+                                            }
+                                            
+                                            // Prioritize AI messages (with or without GIF) for GIF display
+                                            // But also highlight any visible message for the outline
+                                            const visibleAIMessages = viewableItems
+                                                .filter(item => item.item && item.item.type === 'ai')
+                                                .sort((a, b) => b.index - a.index); // Sort by index descending (newest first)
+                                            
+                                            if (visibleAIMessages.length > 0) {
+                                                // Use the most visible AI message (prefer one with GIF if available)
+                                                const withGif = visibleAIMessages.find(item => item.item.gifUrl);
+                                                const mostVisibleMessage = withGif || visibleAIMessages[0];
+                                                setVisibleMessageIndex(mostVisibleMessage.index);
+                                            } else if (viewableItems.length > 0) {
+                                                // If no AI message is visible, highlight the most visible message (for outline)
+                                                const mostVisible = viewableItems
+                                                    .filter(item => item.item) // Ensure item exists
+                                                    .sort((a, b) => b.index - a.index)[0];
+                                                if (mostVisible) {
+                                                    setVisibleMessageIndex(mostVisible.index);
+                                                }
+                                            }
+                                        }}
+                                        viewabilityConfig={{
+                                            itemVisiblePercentThreshold: 30, // Message is considered visible when 30% is shown
+                                            minimumViewTime: 100, // Minimum time in ms before considering item visible
+                                        }}
+                                    />
+                                ) : null}
                             </View>
                         </View>
                     )}
@@ -1227,6 +1298,10 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         marginBottom: 12,
         maxWidth: '85%',
+    },
+    visibleMessage: {
+        borderWidth: 2,
+        borderColor: THEME.accent,
     },
     userBubble: {
         backgroundColor: THEME.accent,

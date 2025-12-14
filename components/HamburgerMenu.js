@@ -35,7 +35,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  const { showManageSubscriptions } = useRevenueCat();
+  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -303,9 +303,43 @@ export default function HamburgerMenu({
             {/* eslint-disable-next-line no-undef */}
             {typeof __DEV__ !== 'undefined' && __DEV__ && (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
+                <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 15 }]}>
                   Development
                 </Text>
+                
+                {/* Dev Premium Toggle */}
+                <TouchableOpacity
+                  style={styles.menuItem(colors, spacing)}
+                  onPress={() => {
+                    // Use the prop if available, otherwise use the hook value
+                    const currentPremiumStatus = isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium;
+                    if (currentPremiumStatus) {
+                      // Turn off premium
+                      if (disableDevModePremium) {
+                        disableDevModePremium();
+                      } else if (setIsPremiumUser) {
+                        setIsPremiumUser(false);
+                      }
+                      Alert.alert('Dev Mode', 'Premium subscription disabled');
+                    } else {
+                      // Turn on premium
+                      if (simulatePremiumInDev) {
+                        simulatePremiumInDev();
+                        Alert.alert('Dev Mode', 'Premium subscription enabled');
+                      }
+                    }
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <Text style={styles.menuItemText(colors)}>🎭 Simulate Premium</Text>
+                    <Text style={{ 
+                      color: (isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? '#4CAF50' : colors.secondaryText, 
+                      fontWeight: '600' 
+                    }}>
+                      {(isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? 'ON' : 'OFF'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               </View>
             )}
             {/* Sign Out Button */}

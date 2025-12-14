@@ -27,6 +27,7 @@ export const RevenueCatProvider = ({ children }) => {
   const [isLoadingPurchases, setIsLoadingPurchases] = useState(false);
   const [customerInfo, setCustomerInfo] = useState(null);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [isDevModePremium, setIsDevModePremium] = useState(false); // Track dev mode premium separately
 
   useEffect(() => {
     initializeRevenueCat();
@@ -80,25 +81,42 @@ export const RevenueCatProvider = ({ children }) => {
     console.log('DEBUG: Active Entitlement Keys:', activeEntitlements);
 
     const isActive = isEntitlementActive(info.entitlements);
-    setIsPremiumUser(isActive);
-    console.log('Customer Info Updated. Calculated isPremiumUser:', isActive);
+    // Only update premium status if not in dev mode premium, or if we have a real subscription
+    // eslint-disable-next-line no-undef
+    if (!isDevModePremium || isActive) {
+      setIsPremiumUser(isActive || isDevModePremium);
+    }
+    console.log('Customer Info Updated. Calculated isPremiumUser:', isActive || isDevModePremium);
   };
 
   const checkUserSubscription = async () => {
+    // eslint-disable-next-line no-undef
+    if (typeof __DEV__ !== 'undefined' && __DEV__ && isDevModePremium) {
+      // In dev mode with premium enabled, return true without checking RevenueCat
+      console.log('🎭 Dev Mode - Returning dev premium status');
+      return true;
+    }
+    
     try {
       if (Purchases) {
         console.log('Checking user subscription status...');
         const info = await Purchases.getCustomerInfo();
         updateCustomerInfo(info);
-        return isEntitlementActive(info.entitlements);
+        const isActive = isEntitlementActive(info.entitlements);
+        // eslint-disable-next-line no-undef
+        return isActive || (typeof __DEV__ !== 'undefined' && __DEV__ && isDevModePremium);
       } else {
-        setIsPremiumUser(false);
-        return false;
+        // eslint-disable-next-line no-undef
+        const devPremium = typeof __DEV__ !== 'undefined' && __DEV__ && isDevModePremium;
+        setIsPremiumUser(devPremium);
+        return devPremium;
       }
     } catch (error) {
       console.log('Error checking subscription:', error);
-      setIsPremiumUser(false);
-      return false;
+      // eslint-disable-next-line no-undef
+      const devPremium = typeof __DEV__ !== 'undefined' && __DEV__ && isDevModePremium;
+      setIsPremiumUser(devPremium);
+      return devPremium;
     }
   };
 
@@ -224,8 +242,31 @@ export const RevenueCatProvider = ({ children }) => {
     }
   };
 
+  // Dev mode function to simulate premium subscription
+  const simulatePremiumInDev = () => {
+    // eslint-disable-next-line no-undef
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      setIsDevModePremium(true);
+      setIsPremiumUser(true);
+      console.log('🎭 Dev Mode - Premium subscription simulated');
+      return true;
+    }
+    return false;
+  };
+
+  // Function to disable dev mode premium
+  const disableDevModePremium = () => {
+    setIsDevModePremium(false);
+    // Only set to false if there's no real subscription
+    if (customerInfo && !isEntitlementActive(customerInfo.entitlements)) {
+      setIsPremiumUser(false);
+    }
+    console.log('🎭 Dev Mode - Premium subscription disabled');
+  };
+
   const value = {
     isPremiumUser,
+    setIsPremiumUser, // Expose setter for dev mode
     isLoadingPurchases,
     customerInfo,
     checkUserSubscription,
@@ -234,7 +275,9 @@ export const RevenueCatProvider = ({ children }) => {
     simulatePurchase,
     presentPaywall,
     showManageSubscriptions,
-    isInitialized
+    isInitialized,
+    simulatePremiumInDev,
+    disableDevModePremium
   };
 
   return (
