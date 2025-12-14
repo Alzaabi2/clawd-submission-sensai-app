@@ -56,7 +56,13 @@ export const useUsageLimit = () => {
     };
 
     const checkAndIncrementUsage = async () => {
-        // 1. LIVE CHECK: Ask RevenueCat for latest status explicitly
+        // 1. Check current state first (faster, especially for dev mode)
+        if (isPremiumUser) {
+            console.log("Usage Limit: User is Premium (from state). Allowing.");
+            return true;
+        }
+        
+        // 2. LIVE CHECK: Ask RevenueCat for latest status explicitly
         // This ensures we don't rely on stale state variables if a purchase just happened
         const isVerifiedPro = await checkUserSubscription();
         

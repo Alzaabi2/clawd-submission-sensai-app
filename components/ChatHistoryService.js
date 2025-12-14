@@ -192,28 +192,30 @@ export class ChatHistoryService {
       }
 
       // Convert server chat history format to local format
-      const localHistory = result.data.history.map(item => {
-        if (item.type === 'user') {
-          return {
-            type: 'user',
-            text: item.message || item.text
-          };
-        } else {
-          return {
-            type: 'ai',
-            text: item.message || item.text,
-            gifUrl: item.gifUrl,
-            metadata: item.metadata,
-            technique: item.metadata?.Technique,
-            description: item.metadata?.Description,
-            category: item.metadata?.Category,
-            counter: item.metadata?.Counter_for,
-            keywords: item.metadata?.Keywords,
-            counterFor: item.metadata?.Counter_for,
-            isCounter: item.metadata?.Is_Counter,
-          };
-        }
-      });
+      const localHistory = result.data.history
+        .map(item => {
+          if (item.type === 'user') {
+            return {
+              type: 'user',
+              text: item.message || item.text
+            };
+          } else {
+            return {
+              type: 'ai',
+              text: item.message || item.text,
+              gifUrl: item.gifUrl,
+              metadata: item.metadata,
+              technique: item.metadata?.Technique,
+              description: item.metadata?.Description,
+              category: item.metadata?.Category,
+              counter: item.metadata?.Counter_for,
+              keywords: item.metadata?.Keywords,
+              counterFor: item.metadata?.Counter_for,
+              isCounter: item.metadata?.Is_Counter,
+            };
+          }
+        })
+        .filter(item => item && item.type && item.text); // Filter out empty/invalid items
 
       return localHistory;
     } catch (error) {
