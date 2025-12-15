@@ -48,6 +48,16 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [inputText, setInputText] = useState('');
     const [suggestedQuestions, setSuggestedQuestions] = useState([]);
+    const [isGifVisible, setIsGifVisible] = useState(true); // Default to true for Standard Mode
+
+    // Update isGifVisible when mode changes
+    useEffect(() => {
+        if (isCoachMode) {
+            setIsGifVisible(false);
+        } else {
+            setIsGifVisible(true);
+        }
+    }, [isCoachMode]);
     const [fundamentalQuestions, setFundamentalQuestions] = useState([]);
     const [randomGif, setRandomGif] = useState(null);
     const [chatHistory, setChatHistory] = useState([]);
@@ -264,6 +274,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         setActiveTab('chat'); // Switch to chat view
 
         try {
+            console.log('🔘 ChatHomeScreen: Sending message with isCoachMode:', isCoachMode);
             await ChatHistoryService.handleAskWithHistory(
                 question,
                 setChatHistory,
@@ -381,7 +392,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         if (!item || !item.type || !item.text) {
             return null;
         }
-        
+
         const isUser = item.type === 'user';
         const isVisible = visibleMessageIndex === index;
         return (
@@ -400,26 +411,40 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         <Text style={styles.coachingQuestionText}>{item.coachingQuestion}</Text>
                     </View>
                 )}
-                {/* We don't need to show the GIF in the bubble if it's shown at the top, 
-                    but keeping it for context or if the user scrolls back might be good.
-                    For now, let's keep it but maybe smaller? Or just rely on the top viewer.
-                    The user asked for the top viewer specifically. */}
+
                 {!isUser && item.gifUrl && (
                     <View style={styles.actionButtonsContainer}>
-                        <TouchableOpacity
-                            style={styles.saveButton}
-                            onPress={() => handleSaveGif(item.gifUrl, item.technique || 'Technique')}
-                        >
-                            <Bookmark size={20} color="#FFF" fill="#FFF" />
-                            <Text style={styles.saveButtonText}>Save</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={styles.counterButton}
-                            onPress={() => handleCounter(item.technique)}
-                        >
-                            <Shield size={18} color={THEME.textPrimary} />
-                            <Text style={styles.counterButtonText}>Counter</Text>
-                        </TouchableOpacity>
+                        {item.mode === 'coach' ? (
+                            // Coach Mode Message: Show "Show Me" button
+                            <TouchableOpacity
+                                style={styles.saveButton}
+                                onPress={() => {
+                                    setCurrentGifUrl(item.gifUrl);
+                                    setIsGifVisible(true);
+                                }}
+                            >
+                                <Zap size={18} color="#FFF" fill="#FFF" />
+                                <Text style={styles.saveButtonText}>Show Me</Text>
+                            </TouchableOpacity>
+                        ) : (
+                            // Standard Mode Message: Show Save and Counter
+                            <>
+                                <TouchableOpacity
+                                    style={styles.saveButton}
+                                    onPress={() => handleSaveGif(item.gifUrl, item.technique || 'Technique')}
+                                >
+                                    <Bookmark size={20} color="#FFF" fill="#FFF" />
+                                    <Text style={styles.saveButtonText}>Save</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.counterButton}
+                                    onPress={() => handleCounter(item.technique)}
+                                >
+                                    <Shield size={18} color={THEME.textPrimary} />
+                                    <Text style={styles.counterButtonText}>Counter</Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
                     </View>
                 )}
             </View>
@@ -696,16 +721,30 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             </TouchableOpacity>
                         </ScrollView>
                     ) : (
+                        // ... (existing code)
+
                         <View style={{ flex: 1 }}>
                             <StaticGifDisplay
                                 currentGifUrl={currentGifUrl}
                                 topMatches={topMatches}
-                                isVisible={hasAsked && !!currentGifUrl}
+                                isVisible={hasAsked && !!currentGifUrl && isGifVisible}
                                 style="split"
+                                allowHide={isCoachMode} // Only allow hiding in Coach Mode
+                                onSave={() => {
+                                    // Save the current GIF
+                                    // We need the name/technique. topMatches[0] might be it, or we need to look it up.
+                                    // Actually, StaticGifDisplay knows the current match.
+                                    // But we can just use the currentGifUrl and find the match in topMatches.
+                                    const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
+                                    handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
+                                }}
                                 onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
                                 onActiveMediaChange={(media) => {
                                     if (media?.uri) {
                                         setCurrentGifUrl(media.uri);
+                                    } else {
+                                        // Handle hide action
+                                        setIsGifVisible(false);
                                     }
                                 }}
                             />
@@ -727,18 +766,24 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                                 setVisibleMessageIndex(null);
                                                 return;
                                             }
-                                            
+
                                             // Prioritize AI messages (with or without GIF) for GIF display
                                             // But also highlight any visible message for the outline
                                             const visibleAIMessages = viewableItems
                                                 .filter(item => item.item && item.item.type === 'ai')
                                                 .sort((a, b) => b.index - a.index); // Sort by index descending (newest first)
-                                            
+
                                             if (visibleAIMessages.length > 0) {
                                                 // Use the most visible AI message (prefer one with GIF if available)
                                                 const withGif = visibleAIMessages.find(item => item.item.gifUrl);
                                                 const mostVisibleMessage = withGif || visibleAIMessages[0];
                                                 setVisibleMessageIndex(mostVisibleMessage.index);
+
+                                                // Only auto-update GIF in Standard Mode
+                                                if (!isCoachMode && withGif) {
+                                                    setCurrentGifUrl(withGif.item.gifUrl);
+                                                    setIsGifVisible(true);
+                                                }
                                             } else if (viewableItems.length > 0) {
                                                 // If no AI message is visible, highlight the most visible message (for outline)
                                                 const mostVisible = viewableItems
@@ -1612,6 +1657,25 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: 'bold',
         marginLeft: 4,
+    },
+    coachingQuestionContainer: {
+        marginTop: 12,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    coachingQuestionLabel: {
+        color: THEME.accent,
+        fontSize: 12,
+        fontWeight: 'bold',
+        marginBottom: 4,
+        textTransform: 'uppercase',
+    },
+    coachingQuestionText: {
+        color: THEME.textPrimary,
+        fontSize: 15,
+        fontStyle: 'italic',
+        lineHeight: 22,
     },
 });
 

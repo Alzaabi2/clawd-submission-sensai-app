@@ -6,8 +6,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // For iOS Simulator, localhost points to your Mac
-export const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//export const API_BASE_URL = 'http://192.168.0.52:3001';
+//export const API_BASE_URL = 'https://subsensai-api.onrender.com';
+export const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'chatSessionId';
 
 // Simple request cache to avoid duplicate calls
@@ -91,6 +91,7 @@ export class ChatHistoryService {
         success: true,
         data: {
           answer: data.answer,
+          coachingQuestion: data.coachingQuestion,
           gifUrl: data.gifUrl,
           topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
           chatHistory: data.chatHistory,
@@ -230,17 +231,19 @@ export class ChatHistoryService {
    * @param {string} question - The original question
    * @returns {Array} - Array of chat messages to add to history
    */
-  static formatChatResponse(chatResult, question) {
+  static formatChatResponse(chatResult, question, mode = 'standard') {
     if (!chatResult.success) {
       return [
         {
           type: 'user',
-          text: question
+          text: question,
+          mode: mode
         },
         {
           type: 'ai',
           text: `Error: ${chatResult.error}`,
-          error: true
+          error: true,
+          mode: mode
         }
       ];
     }
@@ -250,13 +253,15 @@ export class ChatHistoryService {
     return [
       {
         type: 'user',
-        text: question
+        text: question,
+        mode: mode
       },
       {
         type: 'ai',
         text: data.answer,
         coachingQuestion: data.coachingQuestion,
         gifUrl: data.gifUrl,
+        mode: mode,
         // Provide up to three matches for the static GIF carousel
         topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
         // Store the full metadata object
@@ -281,21 +286,24 @@ export class ChatHistoryService {
    * @param {Function} setLoading - Function to update loading state
    * @param {Function} setError - Function to update error state
    * @param {Object} flatListRef - Reference to chat FlatList for scrolling
+   * @param {boolean} isCoachMode - Whether the chat is in coach mode
    */
   // ChatHistoryService.js - Add debugging to handleAskWithHistory
-  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
+  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef, isCoachMode) {
     setLoading(true);
     setError(null);
+    console.log('🛠️ ChatHistoryService: handleAskWithHistory called with isCoachMode:', isCoachMode);
 
     try {
       const sessionId = await this.getOrCreateSessionId();
       console.log('🆔 Session ID:', sessionId);
       console.log('❓ Question:', question);
 
-      const chatResult = await this.askQuestionWithHistory(question, sessionId);
+      const chatResult = await this.askQuestionWithHistory(question, sessionId, isCoachMode);
       console.log('📨 Chat Result:', JSON.stringify(chatResult, null, 2));
 
-      const chatMessages = this.formatChatResponse(chatResult, question);
+      const mode = isCoachMode ? 'coach' : 'standard';
+      const chatMessages = this.formatChatResponse(chatResult, question, mode);
       console.log('💬 Formatted Messages:', JSON.stringify(chatMessages, null, 2));
 
       // Add messages to chat history
