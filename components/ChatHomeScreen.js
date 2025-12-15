@@ -33,6 +33,7 @@ import { useRevenueCat } from './hooks/useRevenueCat';
 import { useUsageLimit } from './hooks/useUsageLimit';
 import MatDiary from './MatDiary';
 import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
+import { supabase } from '../utils/supabase';
 
 const THEME = {
     background: '#151725',
@@ -64,6 +65,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
     const [isCoachMode, setIsCoachMode] = useState(true);
     const [visibleMessageIndex, setVisibleMessageIndex] = useState(null); // Track which message is in view
+    const [userId, setUserId] = useState(null); // User ID from Supabase auth
 
     // Animation for Coach Mode Toggle
     const [coachModeScale] = useState(new Animated.Value(1));
@@ -140,6 +142,29 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     ];
 
     useEffect(() => {
+        // Get current user ID from Supabase
+        const getUserId = async () => {
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session?.user) {
+                    setUserId(session.user.id);
+                }
+            } catch (error) {
+                console.error('Error getting user session:', error);
+            }
+        };
+
+        getUserId();
+
+        // Listen for auth state changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+            if (session?.user) {
+                setUserId(session.user.id);
+            } else {
+                setUserId(null);
+            }
+        });
+
         // Initialize services
         const init = async () => {
             await SampleQuestionsService.initialize();
@@ -160,6 +185,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         };
 
         init();
+
+        return () => {
+            subscription.unsubscribe();
+        };
     }, []);
 
     const loadSavedTechniques = async () => {
@@ -270,7 +299,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 setLoading,
                 setError,
                 flatListRef,
-                isCoachMode
+                isCoachMode,
+                userId
             );
 
         } catch (err) {

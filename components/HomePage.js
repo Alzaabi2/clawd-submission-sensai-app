@@ -588,7 +588,9 @@ export default function HomePage({
                 setHistory,
                 setLoading,
                 setError,
-                flatListRef
+                flatListRef,
+                false, // isCoachMode
+                user?.id // userId
             );
 
             const newCount = responseCounter + 1;
