@@ -8,7 +8,7 @@ import { TechniqueService } from './TechniqueService';
 
 // For iOS Simulator, localhost points to your Mac
 export const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//export const API_BASE_URL = 'http://192.168.0.52:3001';
+//export const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'chatSessionId';
 
 // Simple request cache to avoid duplicate calls
@@ -92,6 +92,7 @@ export class ChatHistoryService {
         success: true,
         data: {
           answer: data.answer,
+          coachingQuestion: data.coachingQuestion,
           gifUrl: data.gifUrl,
           topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
           chatHistory: data.chatHistory,
@@ -231,17 +232,19 @@ export class ChatHistoryService {
    * @param {string} question - The original question
    * @returns {Array} - Array of chat messages to add to history
    */
-  static formatChatResponse(chatResult, question) {
+  static formatChatResponse(chatResult, question, mode = 'standard') {
     if (!chatResult.success) {
       return [
         {
           type: 'user',
-          text: question
+          text: question,
+          mode: mode
         },
         {
           type: 'ai',
           text: `Error: ${chatResult.error}`,
-          error: true
+          error: true,
+          mode: mode
         }
       ];
     }
@@ -251,13 +254,15 @@ export class ChatHistoryService {
     return [
       {
         type: 'user',
-        text: question
+        text: question,
+        mode: mode
       },
       {
         type: 'ai',
         text: data.answer,
         coachingQuestion: data.coachingQuestion,
         gifUrl: data.gifUrl,
+        mode: mode,
         // Provide up to three matches for the static GIF carousel
         topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
         // Store the full metadata object
@@ -289,6 +294,7 @@ export class ChatHistoryService {
   static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef, isCoachMode = false, userId = null) {
     setLoading(true);
     setError(null);
+    console.log('🛠️ ChatHistoryService: handleAskWithHistory called with isCoachMode:', isCoachMode);
 
     try {
       const sessionId = await this.getOrCreateSessionId();
@@ -298,7 +304,8 @@ export class ChatHistoryService {
       const chatResult = await this.askQuestionWithHistory(question, sessionId, isCoachMode);
       console.log('📨 Chat Result:', JSON.stringify(chatResult, null, 2));
 
-      const chatMessages = this.formatChatResponse(chatResult, question);
+      const mode = isCoachMode ? 'coach' : 'standard';
+      const chatMessages = this.formatChatResponse(chatResult, question, mode);
       console.log('💬 Formatted Messages:', JSON.stringify(chatMessages, null, 2));
 
       // Add messages to chat history
@@ -309,13 +316,13 @@ export class ChatHistoryService {
       // Automatically save techniques and GIFs to Supabase if user is authenticated
       if (userId && chatResult.success && chatResult.data) {
         const { data } = chatResult;
-        
+
         // Collect all unique GIFs (up to 3 maximum)
         // The response can have: gifUrl (main) + topMatches (up to 3 additional)
         // We need to consolidate and save all unique GIFs
         const allTechniques = [];
         const seenGifUrls = new Set(); // Track URLs to avoid duplicates
-        
+
         // Add main technique if it has a GIF URL
         if (data.gifUrl && !seenGifUrls.has(data.gifUrl)) {
           seenGifUrls.add(data.gifUrl);
@@ -326,7 +333,7 @@ export class ChatHistoryService {
             name: data.metadata?.Technique || 'Technique'
           });
         }
-        
+
         // Add top matches (up to 3 total, avoiding duplicates)
         if (Array.isArray(data.topMatches)) {
           for (const match of data.topMatches) {
@@ -342,7 +349,7 @@ export class ChatHistoryService {
             }
           }
         }
-        
+
         // Save all collected techniques as a single entry with arrays (up to 3 GIFs)
         if (allTechniques.length > 0) {
           TechniqueService.saveTechniques(allTechniques, question, userId)

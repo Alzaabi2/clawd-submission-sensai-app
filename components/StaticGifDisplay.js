@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard } from 'react-native';
+import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard, TouchableOpacity } from 'react-native';
 import { Video } from 'expo-av';
+import { Bookmark, X } from 'lucide-react-native';
 import { useThemeColors } from '../theme/Colors';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -11,7 +12,9 @@ const StaticGifDisplay = ({
   isVisible = true,
   style = 'fixed', // 'fixed', 'split', 'floating', 'card'
   onGifPress,
-  onActiveMediaChange = () => { }
+  onActiveMediaChange = () => { },
+  onSave,
+  allowHide = true
 }) => {
   const colors = useThemeColors();
   const [fadeAnim] = useState(new Animated.Value(1));
@@ -187,6 +190,32 @@ const StaticGifDisplay = ({
           ) : (
             renderMedia(mediaItems[0], 0)
           )}
+
+          {/* Top Overlay with Hide and Save Buttons */}
+          <View style={styles.topOverlay}>
+            {/* Save Button (if provided) */}
+            {onSave && (
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: colors.primary || '#E63946', marginRight: 8 }]}
+                onPress={onSave}
+              >
+                <Bookmark size={14} color="#FFF" fill="#FFF" style={{ marginRight: 4 }} />
+                <Text style={styles.actionButtonText}>Save</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Hide Button (conditional) */}
+            {allowHide && (
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: 'rgba(0,0,0,0.6)' }]}
+                onPress={() => onActiveMediaChange(null)}
+              >
+                <X size={14} color="#FFF" style={{ marginRight: 4 }} />
+                <Text style={styles.actionButtonText}>Hide</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
           {/* Bottom Overlay Strip */}
           <View style={styles.bottomOverlay}>
             <View style={styles.dotsContainer}>
@@ -359,6 +388,35 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     padding: 20,
   }),
+  topOverlay: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.22,
+    shadowRadius: 2.22,
+    elevation: 3,
+  },
+  actionButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 12,
+  },
 });
 
 export default StaticGifDisplay;
