@@ -4,6 +4,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TechniqueService } from './TechniqueService';
 
 // For iOS Simulator, localhost points to your Mac
 //export const API_BASE_URL = 'https://subsensai-api.onrender.com';
@@ -286,10 +287,11 @@ export class ChatHistoryService {
    * @param {Function} setLoading - Function to update loading state
    * @param {Function} setError - Function to update error state
    * @param {Object} flatListRef - Reference to chat FlatList for scrolling
-   * @param {boolean} isCoachMode - Whether the chat is in coach mode
+   * @param {boolean} isCoachMode - Whether coach mode is enabled
+   * @param {string} userId - Optional user ID for saving techniques to Supabase
    */
   // ChatHistoryService.js - Add debugging to handleAskWithHistory
-  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef, isCoachMode) {
+  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef, isCoachMode = false, userId = null) {
     setLoading(true);
     setError(null);
     console.log('🛠️ ChatHistoryService: handleAskWithHistory called with isCoachMode:', isCoachMode);
@@ -310,6 +312,59 @@ export class ChatHistoryService {
       setHistory((prevHistory) => {
         return [...prevHistory, ...chatMessages];
       });
+
+      // Automatically save techniques and GIFs to Supabase if user is authenticated
+      if (userId && chatResult.success && chatResult.data) {
+        const { data } = chatResult;
+
+        // Collect all unique GIFs (up to 3 maximum)
+        // The response can have: gifUrl (main) + topMatches (up to 3 additional)
+        // We need to consolidate and save all unique GIFs
+        const allTechniques = [];
+        const seenGifUrls = new Set(); // Track URLs to avoid duplicates
+
+        // Add main technique if it has a GIF URL
+        if (data.gifUrl && !seenGifUrls.has(data.gifUrl)) {
+          seenGifUrls.add(data.gifUrl);
+          allTechniques.push({
+            technique: data.metadata?.Technique || 'Technique',
+            gifUrl: data.gifUrl,
+            metadata: data.metadata || {},
+            name: data.metadata?.Technique || 'Technique'
+          });
+        }
+
+        // Add top matches (up to 3 total, avoiding duplicates)
+        if (Array.isArray(data.topMatches)) {
+          for (const match of data.topMatches) {
+            const gifUrl = match?.gifUrl || match?.metadata?.cloudinary_link;
+            if (gifUrl && !seenGifUrls.has(gifUrl) && allTechniques.length < 3) {
+              seenGifUrls.add(gifUrl);
+              allTechniques.push({
+                technique: match?.technique || match?.metadata?.Technique || 'Technique',
+                gifUrl: gifUrl,
+                metadata: match?.metadata || {},
+                name: match?.technique || match?.metadata?.Technique || 'Technique'
+              });
+            }
+          }
+        }
+
+        // Save all collected techniques as a single entry with arrays (up to 3 GIFs)
+        if (allTechniques.length > 0) {
+          TechniqueService.saveTechniques(allTechniques, question, userId)
+            .then(result => {
+              if (result.success) {
+                console.log(`✅ Saved ${allTechniques.length} technique(s) as single entry to Supabase for question: "${question}"`);
+              } else {
+                console.warn('⚠️ Failed to save techniques to Supabase:', result.error);
+              }
+            })
+            .catch(err => {
+              console.error('❌ Error saving techniques to Supabase:', err);
+            });
+        }
+      }
 
       // Wait for everything to load, then scroll once
       setTimeout(() => {
