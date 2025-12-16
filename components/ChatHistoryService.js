@@ -7,8 +7,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TechniqueService } from './TechniqueService';
 
 // For iOS Simulator, localhost points to your Mac
-//export const API_BASE_URL = 'https://subsensai-api.onrender.com';
-export const API_BASE_URL = 'http://localhost:3001';
+export const API_BASE_URL = 'https://subsensai-api.onrender.com';
+//export const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'chatSessionId';
 
 // Simple request cache to avoid duplicate calls
