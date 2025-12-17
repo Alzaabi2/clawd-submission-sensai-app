@@ -76,6 +76,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [isCoachMode, setIsCoachMode] = useState(true);
     const [visibleMessageIndex, setVisibleMessageIndex] = useState(null); // Track which message is in view
     const [userId, setUserId] = useState(null); // User ID from Supabase auth
+    const [user, setUser] = useState(null); // Full user object from Supabase auth
 
     // Animation for Coach Mode Toggle
     const [coachModeScale] = useState(new Animated.Value(1));
@@ -152,26 +153,29 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     ];
 
     useEffect(() => {
-        // Get current user ID from Supabase
-        const getUserId = async () => {
+        // Get current user from Supabase
+        const getUser = async () => {
             try {
                 const { data: { session } } = await supabase.auth.getSession();
                 if (session?.user) {
                     setUserId(session.user.id);
+                    setUser(session.user);
                 }
             } catch (error) {
                 console.error('Error getting user session:', error);
             }
         };
 
-        getUserId();
+        getUser();
 
         // Listen for auth state changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
             if (session?.user) {
                 setUserId(session.user.id);
+                setUser(session.user);
             } else {
                 setUserId(null);
+                setUser(null);
             }
         });
 
@@ -395,7 +399,23 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const handleCounter = (techniqueName) => {
         handleSuggestedQuestionPress(`What is the counter to ${techniqueName || 'this'}?`);
         handleSend();
+    };
 
+    const handleLogout = async () => {
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) {
+                console.error('Error signing out:', error);
+                Alert.alert('Error', 'Failed to sign out. Please try again.');
+            } else {
+                // User will be signed out and app state will update via auth state change listener
+                setUser(null);
+                setUserId(null);
+            }
+        } catch (error) {
+            console.error('Error signing out:', error);
+            Alert.alert('Error', 'Failed to sign out. Please try again.');
+        }
     };
 
     const quickActions = [
@@ -925,9 +945,16 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             <HamburgerMenu
                 isVisible={isMenuVisible}
                 onClose={() => setIsMenuVisible(false)}
-                user={{ name: 'User', email: 'user@example.com' }} // Mock user for now
+                user={user ? {
+                    id: user.id,
+                    name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+                    email: user.email || 'user@example.com'
+                } : null}
                 isPremiumUser={isPremiumUser}
+                onLogout={handleLogout}
                 onPresentPaywall={presentPaywall}
+                isCoachMode={isCoachMode}
+                setIsCoachMode={setIsCoachMode}
             />
 
             {/* Quick Action Carousel Modal */}

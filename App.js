@@ -101,9 +101,20 @@ export default function App() {
     }
   }, [splashElapsed, sessionChecked]);
 
-  const handleLogout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Error signing out:', error);
+      }
+      setUser(null);
+      setIsAuthenticated(false);
+    } catch (error) {
+      console.error('Error signing out:', error);
+      // Still update local state even if signOut fails
+      setUser(null);
+      setIsAuthenticated(false);
+    }
   };
 
   if (isLoading) {
