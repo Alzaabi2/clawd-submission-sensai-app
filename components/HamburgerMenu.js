@@ -10,7 +10,8 @@ import {
   Animated,
   Alert,
   Easing,
-  InteractionManager
+  InteractionManager,
+  Linking
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -35,7 +36,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  const { showManageSubscriptions } = useRevenueCat();
+  const { showManageSubscriptions, presentPaywall } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -299,6 +300,21 @@ export default function HamburgerMenu({
               </View>
             </TouchableOpacity>
 
+            {/* Legal Links */}
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/#:~:text=2.%20Terms%20of%20Service')}
+            >
+              <Text style={styles.menuItemText(colors)}>Terms of Use</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/')}
+            >
+              <Text style={styles.menuItemText(colors)}>Privacy Policy</Text>
+            </TouchableOpacity>
+
             {/* Dev Mode Section - Only show in development */}
             {/* eslint-disable-next-line no-undef */}
             {typeof __DEV__ !== 'undefined' && __DEV__ && (
@@ -306,6 +322,15 @@ export default function HamburgerMenu({
                 <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
                   Development
                 </Text>
+                <TouchableOpacity
+                  style={styles.menuItem(colors, spacing)}
+                  onPress={async () => {
+                    console.log('Testing Paywall...');
+                    await presentPaywall();
+                  }}
+                >
+                  <Text style={styles.menuItemText(colors)}>Test Paywall</Text>
+                </TouchableOpacity>
               </View>
             )}
             {/* Sign Out Button */}

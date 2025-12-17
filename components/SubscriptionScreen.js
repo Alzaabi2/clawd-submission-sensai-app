@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  Image
+  Image,
+  Linking
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import Purchases from 'react-native-purchases';
@@ -267,6 +268,16 @@ const SubscriptionScreen = ({ _navigation }) => {
       >
         <Text style={styles.restoreButtonText(colors)}>Restore Purchases</Text>
       </TouchableOpacity>
+
+      <View style={styles.legalContainer}>
+        <TouchableOpacity onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/#:~:text=2.%20Terms%20of%20Service')}>
+          <Text style={styles.legalText(colors)}>Terms of Use</Text>
+        </TouchableOpacity>
+        <Text style={styles.legalSeparator(colors)}> • </Text>
+        <TouchableOpacity onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/')}>
+          <Text style={styles.legalText(colors)}>Privacy Policy</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -370,6 +381,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#007AFF',
     fontWeight: '600',
+  }),
+  legalContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  legalText: (colors) => ({
+    fontSize: 12,
+    color: colors.secondaryText,
+    textDecorationLine: 'underline',
+  }),
+  legalSeparator: (colors) => ({
+    fontSize: 12,
+    color: colors.secondaryText,
   }),
 });
 
