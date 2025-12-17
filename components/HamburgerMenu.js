@@ -10,7 +10,8 @@ import {
   Animated,
   Alert,
   Easing,
-  InteractionManager
+  InteractionManager,
+  Linking
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -298,6 +299,21 @@ export default function HamburgerMenu({
                   {isCoachMode ? 'ON' : 'OFF'}
                 </Text>
               </View>
+            </TouchableOpacity>
+
+            {/* Legal Links */}
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/#:~:text=2.%20Terms%20of%20Service')}
+            >
+              <Text style={styles.menuItemText(colors)}>Terms of Use</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/')}
+            >
+              <Text style={styles.menuItemText(colors)}>Privacy Policy</Text>
             </TouchableOpacity>
 
             {/* Dev Mode Section - Only show in development */}
