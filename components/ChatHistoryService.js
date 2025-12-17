@@ -4,10 +4,11 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TechniqueService } from './TechniqueService';
 
 // For iOS Simulator, localhost points to your Mac
 export const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//export const API_BASE_URL = 'http://192.168.0.52:3001';
+//export const API_BASE_URL = 'http://localhost:3001';
 const SESSION_ID_KEY = 'chatSessionId';
 
 // Simple request cache to avoid duplicate calls
@@ -91,6 +92,7 @@ export class ChatHistoryService {
         success: true,
         data: {
           answer: data.answer,
+          coachingQuestion: data.coachingQuestion,
           gifUrl: data.gifUrl,
           topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
           chatHistory: data.chatHistory,
@@ -192,28 +194,30 @@ export class ChatHistoryService {
       }
 
       // Convert server chat history format to local format
-      const localHistory = result.data.history.map(item => {
-        if (item.type === 'user') {
-          return {
-            type: 'user',
-            text: item.message || item.text
-          };
-        } else {
-          return {
-            type: 'ai',
-            text: item.message || item.text,
-            gifUrl: item.gifUrl,
-            metadata: item.metadata,
-            technique: item.metadata?.Technique,
-            description: item.metadata?.Description,
-            category: item.metadata?.Category,
-            counter: item.metadata?.Counter_for,
-            keywords: item.metadata?.Keywords,
-            counterFor: item.metadata?.Counter_for,
-            isCounter: item.metadata?.Is_Counter,
-          };
-        }
-      });
+      const localHistory = result.data.history
+        .map(item => {
+          if (item.type === 'user') {
+            return {
+              type: 'user',
+              text: item.message || item.text
+            };
+          } else {
+            return {
+              type: 'ai',
+              text: item.message || item.text,
+              gifUrl: item.gifUrl,
+              metadata: item.metadata,
+              technique: item.metadata?.Technique,
+              description: item.metadata?.Description,
+              category: item.metadata?.Category,
+              counter: item.metadata?.Counter_for,
+              keywords: item.metadata?.Keywords,
+              counterFor: item.metadata?.Counter_for,
+              isCounter: item.metadata?.Is_Counter,
+            };
+          }
+        })
+        .filter(item => item && item.type && item.text); // Filter out empty/invalid items
 
       return localHistory;
     } catch (error) {
@@ -228,17 +232,19 @@ export class ChatHistoryService {
    * @param {string} question - The original question
    * @returns {Array} - Array of chat messages to add to history
    */
-  static formatChatResponse(chatResult, question) {
+  static formatChatResponse(chatResult, question, mode = 'standard') {
     if (!chatResult.success) {
       return [
         {
           type: 'user',
-          text: question
+          text: question,
+          mode: mode
         },
         {
           type: 'ai',
           text: `Error: ${chatResult.error}`,
-          error: true
+          error: true,
+          mode: mode
         }
       ];
     }
@@ -248,13 +254,15 @@ export class ChatHistoryService {
     return [
       {
         type: 'user',
-        text: question
+        text: question,
+        mode: mode
       },
       {
         type: 'ai',
         text: data.answer,
         coachingQuestion: data.coachingQuestion,
         gifUrl: data.gifUrl,
+        mode: mode,
         // Provide up to three matches for the static GIF carousel
         topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
         // Store the full metadata object
@@ -279,27 +287,84 @@ export class ChatHistoryService {
    * @param {Function} setLoading - Function to update loading state
    * @param {Function} setError - Function to update error state
    * @param {Object} flatListRef - Reference to chat FlatList for scrolling
+   * @param {boolean} isCoachMode - Whether coach mode is enabled
+   * @param {string} userId - Optional user ID for saving techniques to Supabase
    */
   // ChatHistoryService.js - Add debugging to handleAskWithHistory
-  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef) {
+  static async handleAskWithHistory(question, setHistory, setLoading, setError, flatListRef, isCoachMode = false, userId = null) {
     setLoading(true);
     setError(null);
+    console.log('🛠️ ChatHistoryService: handleAskWithHistory called with isCoachMode:', isCoachMode);
 
     try {
       const sessionId = await this.getOrCreateSessionId();
       console.log('🆔 Session ID:', sessionId);
       console.log('❓ Question:', question);
 
-      const chatResult = await this.askQuestionWithHistory(question, sessionId);
+      const chatResult = await this.askQuestionWithHistory(question, sessionId, isCoachMode);
       console.log('📨 Chat Result:', JSON.stringify(chatResult, null, 2));
 
-      const chatMessages = this.formatChatResponse(chatResult, question);
+      const mode = isCoachMode ? 'coach' : 'standard';
+      const chatMessages = this.formatChatResponse(chatResult, question, mode);
       console.log('💬 Formatted Messages:', JSON.stringify(chatMessages, null, 2));
 
       // Add messages to chat history
       setHistory((prevHistory) => {
         return [...prevHistory, ...chatMessages];
       });
+
+      // Automatically save techniques and GIFs to Supabase if user is authenticated
+      if (userId && chatResult.success && chatResult.data) {
+        const { data } = chatResult;
+
+        // Collect all unique GIFs (up to 3 maximum)
+        // The response can have: gifUrl (main) + topMatches (up to 3 additional)
+        // We need to consolidate and save all unique GIFs
+        const allTechniques = [];
+        const seenGifUrls = new Set(); // Track URLs to avoid duplicates
+
+        // Add main technique if it has a GIF URL
+        if (data.gifUrl && !seenGifUrls.has(data.gifUrl)) {
+          seenGifUrls.add(data.gifUrl);
+          allTechniques.push({
+            technique: data.metadata?.Technique || 'Technique',
+            gifUrl: data.gifUrl,
+            metadata: data.metadata || {},
+            name: data.metadata?.Technique || 'Technique'
+          });
+        }
+
+        // Add top matches (up to 3 total, avoiding duplicates)
+        if (Array.isArray(data.topMatches)) {
+          for (const match of data.topMatches) {
+            const gifUrl = match?.gifUrl || match?.metadata?.cloudinary_link;
+            if (gifUrl && !seenGifUrls.has(gifUrl) && allTechniques.length < 3) {
+              seenGifUrls.add(gifUrl);
+              allTechniques.push({
+                technique: match?.technique || match?.metadata?.Technique || 'Technique',
+                gifUrl: gifUrl,
+                metadata: match?.metadata || {},
+                name: match?.technique || match?.metadata?.Technique || 'Technique'
+              });
+            }
+          }
+        }
+
+        // Save all collected techniques as a single entry with arrays (up to 3 GIFs)
+        if (allTechniques.length > 0) {
+          TechniqueService.saveTechniques(allTechniques, question, userId)
+            .then(result => {
+              if (result.success) {
+                console.log(`✅ Saved ${allTechniques.length} technique(s) as single entry to Supabase for question: "${question}"`);
+              } else {
+                console.warn('⚠️ Failed to save techniques to Supabase:', result.error);
+              }
+            })
+            .catch(err => {
+              console.error('❌ Error saving techniques to Supabase:', err);
+            });
+        }
+      }
 
       // Wait for everything to load, then scroll once
       setTimeout(() => {

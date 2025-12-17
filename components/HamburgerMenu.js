@@ -16,6 +16,7 @@ import {
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRevenueCat } from './hooks/useRevenueCat';
+import { supabase } from '../utils/supabase';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -36,7 +37,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  const { showManageSubscriptions, presentPaywall } = useRevenueCat();
+  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -319,17 +320,42 @@ export default function HamburgerMenu({
             {/* eslint-disable-next-line no-undef */}
             {typeof __DEV__ !== 'undefined' && __DEV__ && (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
+                <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 15 }]}>
                   Development
                 </Text>
+                
+                {/* Dev Premium Toggle */}
                 <TouchableOpacity
                   style={styles.menuItem(colors, spacing)}
-                  onPress={async () => {
-                    console.log('Testing Paywall...');
-                    await presentPaywall();
+                  onPress={() => {
+                    // Use the prop if available, otherwise use the hook value
+                    const currentPremiumStatus = isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium;
+                    if (currentPremiumStatus) {
+                      // Turn off premium
+                      if (disableDevModePremium) {
+                        disableDevModePremium();
+                      } else if (setIsPremiumUser) {
+                        setIsPremiumUser(false);
+                      }
+                      Alert.alert('Dev Mode', 'Premium subscription disabled');
+                    } else {
+                      // Turn on premium
+                      if (simulatePremiumInDev) {
+                        simulatePremiumInDev();
+                        Alert.alert('Dev Mode', 'Premium subscription enabled');
+                      }
+                    }
                   }}
                 >
-                  <Text style={styles.menuItemText(colors)}>Test Paywall</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <Text style={styles.menuItemText(colors)}>🎭 Simulate Premium</Text>
+                    <Text style={{ 
+                      color: (isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? '#4CAF50' : colors.secondaryText, 
+                      fontWeight: '600' 
+                    }}>
+                      {(isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? 'ON' : 'OFF'}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               </View>
             )}
@@ -353,7 +379,7 @@ export default function HamburgerMenu({
                     onClose();
                     Alert.alert(
                       'Delete Account',
-                      'Are you sure you want to delete your account?',
+                      'Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently deleted.',
                       [
                         {
                           text: 'Cancel',
@@ -364,19 +390,69 @@ export default function HamburgerMenu({
                           style: 'destructive',
                           onPress: async () => {
                             try {
+                              const userId = user?.id;
+                              if (!userId) {
+                                Alert.alert('Error', 'No user found to delete.');
+                                return;
+                              }
+
+                              // Delete user data from database tables
+                              // Delete training logs
+                              const { error: trainingLogsError } = await supabase
+                                .from('training_logs')
+                                .delete()
+                                .eq('user_id', userId);
+                              
+                              if (trainingLogsError) {
+                                console.error('Error deleting training logs:', trainingLogsError);
+                              }
+
+                              // Delete techniques
+                              const { error: techniquesError } = await supabase
+                                .from('techniques')
+                                .delete()
+                                .eq('user_id', userId);
+                              
+                              if (techniquesError) {
+                                console.error('Error deleting techniques:', techniquesError);
+                              }
+
                               // Clear all local storage data
-                              await AsyncStorage.multiRemove([
-                                'savedTechniques',
-                                'chatSessionId',
-                                'scoutChatSessionId',
-                              ]);
-                              // Also clear everything as a fallback
-                              await AsyncStorage.clear();
+                              try {
+                                await AsyncStorage.multiRemove([
+                                  'savedTechniques',
+                                  'chatSessionId',
+                                  'scoutChatSessionId',
+                                ]);
+                                // Also clear everything as a fallback
+                                await AsyncStorage.clear();
+                              } catch (storageError) {
+                                console.error('Error clearing local storage:', storageError);
+                              }
+
+                              // Sign out from Supabase (this will clear the session)
+                              const { error: signOutError } = await supabase.auth.signOut();
+                              
+                              if (signOutError) {
+                                console.error('Error signing out:', signOutError);
+                              }
+                              
+                              // Call logout handler to update app state
+                              onLogout();
+                              
+                              Alert.alert(
+                                'Account Deleted',
+                                'Your account data has been deleted and you have been signed out.',
+                                [{ text: 'OK' }]
+                              );
                             } catch (error) {
-                              console.error('Error clearing local storage:', error);
+                              console.error('Error deleting account:', error);
+                              Alert.alert(
+                                'Error',
+                                'Failed to delete account. Please try again or contact support.',
+                                [{ text: 'OK' }]
+                              );
                             }
-                            // Sign out
-                            onLogout();
                           },
                         },
                       ]

@@ -33,6 +33,7 @@ import { useRevenueCat } from './hooks/useRevenueCat';
 import { useUsageLimit } from './hooks/useUsageLimit';
 import MatDiary from './MatDiary';
 import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
+import { supabase } from '../utils/supabase';
 
 const THEME = {
     background: '#151725',
@@ -48,6 +49,16 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [inputText, setInputText] = useState('');
     const [suggestedQuestions, setSuggestedQuestions] = useState([]);
+    const [isGifVisible, setIsGifVisible] = useState(true); // Default to true for Standard Mode
+
+    // Update isGifVisible when mode changes
+    useEffect(() => {
+        if (isCoachMode) {
+            setIsGifVisible(false);
+        } else {
+            setIsGifVisible(true);
+        }
+    }, [isCoachMode]);
     const [fundamentalQuestions, setFundamentalQuestions] = useState([]);
     const [randomGif, setRandomGif] = useState(null);
     const [chatHistory, setChatHistory] = useState([]);
@@ -63,6 +74,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [topMatches, setTopMatches] = useState([]);
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
     const [isCoachMode, setIsCoachMode] = useState(true);
+    const [visibleMessageIndex, setVisibleMessageIndex] = useState(null); // Track which message is in view
+    const [userId, setUserId] = useState(null); // User ID from Supabase auth
+    const [user, setUser] = useState(null); // Full user object from Supabase auth
 
     // Animation for Coach Mode Toggle
     const [coachModeScale] = useState(new Animated.Value(1));
@@ -139,6 +153,32 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     ];
 
     useEffect(() => {
+        // Get current user from Supabase
+        const getUser = async () => {
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session?.user) {
+                    setUserId(session.user.id);
+                    setUser(session.user);
+                }
+            } catch (error) {
+                console.error('Error getting user session:', error);
+            }
+        };
+
+        getUser();
+
+        // Listen for auth state changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+            if (session?.user) {
+                setUserId(session.user.id);
+                setUser(session.user);
+            } else {
+                setUserId(null);
+                setUser(null);
+            }
+        });
+
         // Initialize services
         const init = async () => {
             await SampleQuestionsService.initialize();
@@ -159,6 +199,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         };
 
         init();
+
+        return () => {
+            subscription.unsubscribe();
+        };
     }, []);
 
     const loadSavedTechniques = async () => {
@@ -207,8 +251,37 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     setTopMatches([]);
                 }
             }
+        } else {
+            // Reset when chat history is empty
+            setVisibleMessageIndex(null);
         }
     }, [chatHistory]);
+
+    // Update GIF display based on visible message when scrolling
+    useEffect(() => {
+        if (visibleMessageIndex !== null && chatHistory[visibleMessageIndex]) {
+            const visibleMessage = chatHistory[visibleMessageIndex];
+            if (visibleMessage.type === 'ai') {
+                // Always update GIF when scrolling to an AI message
+                // If it has a GIF, show it; if not, clear it (or keep last one - your choice)
+                if (visibleMessage.gifUrl) {
+                    setCurrentGifUrl(visibleMessage.gifUrl);
+                    if (visibleMessage.topMatches) {
+                        setTopMatches(visibleMessage.topMatches);
+                    } else {
+                        setTopMatches([]);
+                    }
+                } else {
+                    // If AI message has no GIF, clear the display
+                    setCurrentGifUrl(null);
+                    setTopMatches([]);
+                }
+            } else {
+                // If visible message is a user message, don't change the GIF
+                // Keep showing the last AI message's GIF
+            }
+        }
+    }, [visibleMessageIndex, chatHistory]);
 
     const handleSend = async () => {
         if (!inputText.trim()) return;
@@ -234,13 +307,15 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         setActiveTab('chat'); // Switch to chat view
 
         try {
+            console.log('🔘 ChatHomeScreen: Sending message with isCoachMode:', isCoachMode);
             await ChatHistoryService.handleAskWithHistory(
                 question,
                 setChatHistory,
                 setLoading,
                 setError,
                 flatListRef,
-                isCoachMode
+                isCoachMode,
+                userId
             );
 
         } catch (err) {
@@ -324,7 +399,23 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const handleCounter = (techniqueName) => {
         handleSuggestedQuestionPress(`What is the counter to ${techniqueName || 'this'}?`);
         handleSend();
+    };
 
+    const handleLogout = async () => {
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) {
+                console.error('Error signing out:', error);
+                Alert.alert('Error', 'Failed to sign out. Please try again.');
+            } else {
+                // User will be signed out and app state will update via auth state change listener
+                setUser(null);
+                setUserId(null);
+            }
+        } catch (error) {
+            console.error('Error signing out:', error);
+            Alert.alert('Error', 'Failed to sign out. Please try again.');
+        }
     };
 
     const quickActions = [
@@ -346,12 +437,19 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         { id: '16', label: 'Side Control', icon: Layout },
     ];
 
-    const renderChatMessage = ({ item }) => {
+    const renderChatMessage = ({ item, index }) => {
+        // Don't render if item is invalid, empty, or missing text
+        if (!item || !item.type || !item.text) {
+            return null;
+        }
+
         const isUser = item.type === 'user';
+        const isVisible = visibleMessageIndex === index;
         return (
             <View style={[
                 styles.messageBubble,
-                isUser ? styles.userBubble : styles.aiBubble
+                isUser ? styles.userBubble : styles.aiBubble,
+                isVisible && styles.visibleMessage
             ]}>
                 {/* Simple Markdown Stripper: Remove ** and # characters */}
                 <Text style={styles.messageText}>
@@ -363,26 +461,40 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         <Text style={styles.coachingQuestionText}>{item.coachingQuestion}</Text>
                     </View>
                 )}
-                {/* We don't need to show the GIF in the bubble if it's shown at the top, 
-                    but keeping it for context or if the user scrolls back might be good.
-                    For now, let's keep it but maybe smaller? Or just rely on the top viewer.
-                    The user asked for the top viewer specifically. */}
+
                 {!isUser && item.gifUrl && (
                     <View style={styles.actionButtonsContainer}>
-                        <TouchableOpacity
-                            style={styles.saveButton}
-                            onPress={() => handleSaveGif(item.gifUrl, item.technique || 'Technique')}
-                        >
-                            <Bookmark size={20} color="#FFF" fill="#FFF" />
-                            <Text style={styles.saveButtonText}>Save</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={styles.counterButton}
-                            onPress={() => handleCounter(item.technique)}
-                        >
-                            <Shield size={18} color={THEME.textPrimary} />
-                            <Text style={styles.counterButtonText}>Counter</Text>
-                        </TouchableOpacity>
+                        {item.mode === 'coach' ? (
+                            // Coach Mode Message: Show "Show Me" button
+                            <TouchableOpacity
+                                style={styles.saveButton}
+                                onPress={() => {
+                                    setCurrentGifUrl(item.gifUrl);
+                                    setIsGifVisible(true);
+                                }}
+                            >
+                                <Zap size={18} color="#FFF" fill="#FFF" />
+                                <Text style={styles.saveButtonText}>Show Me</Text>
+                            </TouchableOpacity>
+                        ) : (
+                            // Standard Mode Message: Show Save and Counter
+                            <>
+                                <TouchableOpacity
+                                    style={styles.saveButton}
+                                    onPress={() => handleSaveGif(item.gifUrl, item.technique || 'Technique')}
+                                >
+                                    <Bookmark size={20} color="#FFF" fill="#FFF" />
+                                    <Text style={styles.saveButtonText}>Save</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.counterButton}
+                                    onPress={() => handleCounter(item.technique)}
+                                >
+                                    <Shield size={18} color={THEME.textPrimary} />
+                                    <Text style={styles.counterButtonText}>Counter</Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
                     </View>
                 )}
             </View>
@@ -659,31 +771,85 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             </TouchableOpacity>
                         </ScrollView>
                     ) : (
+                        // ... (existing code)
+
                         <View style={{ flex: 1 }}>
                             <StaticGifDisplay
                                 currentGifUrl={currentGifUrl}
                                 topMatches={topMatches}
-                                isVisible={hasAsked && !!currentGifUrl}
+                                isVisible={hasAsked && !!currentGifUrl && isGifVisible}
                                 style="split"
+                                allowHide={isCoachMode} // Only allow hiding in Coach Mode
+                                onSave={() => {
+                                    // Save the current GIF
+                                    // We need the name/technique. topMatches[0] might be it, or we need to look it up.
+                                    // Actually, StaticGifDisplay knows the current match.
+                                    // But we can just use the currentGifUrl and find the match in topMatches.
+                                    const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
+                                    handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
+                                }}
                                 onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
                                 onActiveMediaChange={(media) => {
                                     if (media?.uri) {
                                         setCurrentGifUrl(media.uri);
+                                    } else {
+                                        // Handle hide action
+                                        setIsGifVisible(false);
                                     }
                                 }}
                             />
                             <View style={styles.chatContainer}>
-                                <FlatList
-                                    ref={flatListRef}
-                                    data={chatHistory}
-                                    renderItem={renderChatMessage}
-                                    keyExtractor={(item, index) => index.toString()}
-                                    contentContainerStyle={styles.chatListContent}
-                                    style={styles.chatList}
-                                    keyboardDismissMode="on-drag"
-                                    keyboardShouldPersistTaps="handled"
-                                    onScrollBeginDrag={Keyboard.dismiss}
-                                />
+                                {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
+                                    <FlatList
+                                        ref={flatListRef}
+                                        data={chatHistory.filter(item => item && item.type && item.text)}
+                                        renderItem={renderChatMessage}
+                                        keyExtractor={(item, index) => index.toString()}
+                                        contentContainerStyle={styles.chatListContent}
+                                        style={styles.chatList}
+                                        keyboardDismissMode="on-drag"
+                                        keyboardShouldPersistTaps="handled"
+                                        onScrollBeginDrag={Keyboard.dismiss}
+                                        onViewableItemsChanged={({ viewableItems }) => {
+                                            // Only process if we have messages in chatHistory
+                                            if (chatHistory.length === 0) {
+                                                setVisibleMessageIndex(null);
+                                                return;
+                                            }
+
+                                            // Prioritize AI messages (with or without GIF) for GIF display
+                                            // But also highlight any visible message for the outline
+                                            const visibleAIMessages = viewableItems
+                                                .filter(item => item.item && item.item.type === 'ai')
+                                                .sort((a, b) => b.index - a.index); // Sort by index descending (newest first)
+
+                                            if (visibleAIMessages.length > 0) {
+                                                // Use the most visible AI message (prefer one with GIF if available)
+                                                const withGif = visibleAIMessages.find(item => item.item.gifUrl);
+                                                const mostVisibleMessage = withGif || visibleAIMessages[0];
+                                                setVisibleMessageIndex(mostVisibleMessage.index);
+
+                                                // Only auto-update GIF in Standard Mode
+                                                if (!isCoachMode && withGif) {
+                                                    setCurrentGifUrl(withGif.item.gifUrl);
+                                                    setIsGifVisible(true);
+                                                }
+                                            } else if (viewableItems.length > 0) {
+                                                // If no AI message is visible, highlight the most visible message (for outline)
+                                                const mostVisible = viewableItems
+                                                    .filter(item => item.item) // Ensure item exists
+                                                    .sort((a, b) => b.index - a.index)[0];
+                                                if (mostVisible) {
+                                                    setVisibleMessageIndex(mostVisible.index);
+                                                }
+                                            }
+                                        }}
+                                        viewabilityConfig={{
+                                            itemVisiblePercentThreshold: 30, // Message is considered visible when 30% is shown
+                                            minimumViewTime: 100, // Minimum time in ms before considering item visible
+                                        }}
+                                    />
+                                ) : null}
                             </View>
                         </View>
                     )}
@@ -779,9 +945,16 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             <HamburgerMenu
                 isVisible={isMenuVisible}
                 onClose={() => setIsMenuVisible(false)}
-                user={{ name: 'User', email: 'user@example.com' }} // Mock user for now
+                user={user ? {
+                    id: user.id,
+                    name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+                    email: user.email || 'user@example.com'
+                } : null}
                 isPremiumUser={isPremiumUser}
+                onLogout={handleLogout}
                 onPresentPaywall={presentPaywall}
+                isCoachMode={isCoachMode}
+                setIsCoachMode={setIsCoachMode}
             />
 
             {/* Quick Action Carousel Modal */}
@@ -1228,6 +1401,10 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         maxWidth: '85%',
     },
+    visibleMessage: {
+        borderWidth: 2,
+        borderColor: THEME.accent,
+    },
     userBubble: {
         backgroundColor: THEME.accent,
         alignSelf: 'flex-end',
@@ -1537,6 +1714,25 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: 'bold',
         marginLeft: 4,
+    },
+    coachingQuestionContainer: {
+        marginTop: 12,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    coachingQuestionLabel: {
+        color: THEME.accent,
+        fontSize: 12,
+        fontWeight: 'bold',
+        marginBottom: 4,
+        textTransform: 'uppercase',
+    },
+    coachingQuestionText: {
+        color: THEME.textPrimary,
+        fontSize: 15,
+        fontStyle: 'italic',
+        lineHeight: 22,
     },
 });
 
