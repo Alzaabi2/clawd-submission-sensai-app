@@ -305,7 +305,6 @@ const MatDiary = ({ isVisible, onClose }) => {
     };
 
     const generateStudyPlanFromFocusAreas = async (focusItems) => {
-        console.log("Generating plan for:", focusItems);
         const response = await fetch(`${API_BASE_URL}/generate-study-plan`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -321,7 +320,6 @@ const MatDiary = ({ isVisible, onClose }) => {
     };
 
     const handleViewStudyPlan = async () => {
-        console.log("View Study Plan pressed");
         if (!analysisResult?.recommendations?.length) {
             alert("No focus areas found to generate a plan.");
             return;
@@ -586,6 +584,22 @@ const MatDiary = ({ isVisible, onClose }) => {
                                     </View>
                                 </View>
 
+                                {/* View Study Plan Button - Prominent */}
+                                <TouchableOpacity
+                                    style={[styles.studyPlanButton, { borderColor: getScoreColor(analysisResult.score) }]}
+                                    onPress={handleViewStudyPlan}
+                                    disabled={isLoadingPlan}
+                                >
+                                    {isLoadingPlan ? (
+                                        <Activity size={20} color={THEME.textPrimary} />
+                                    ) : (
+                                        <Sparkles size={20} color={THEME.textPrimary} style={{ marginRight: 8 }} />
+                                    )}
+                                    <Text style={styles.studyPlanButtonText}>
+                                        {isLoadingPlan ? 'Generating Plan...' : 'View Study Plan (Beta)'}
+                                    </Text>
+                                </TouchableOpacity>
+
                                 {/* Coach Feedback */}
                                 <View style={styles.feedbackSection}>
                                     <Text style={styles.feedbackTitle}>Coach's Feedback</Text>
@@ -612,21 +626,6 @@ const MatDiary = ({ isVisible, onClose }) => {
                                     onPress={() => setShowAnalysisModal(false)}
                                 >
                                     <Text style={styles.saveButtonText}>Got it, Coach!</Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    style={[styles.studyPlanButton, { borderColor: getScoreColor(analysisResult.score) }]}
-                                    onPress={handleViewStudyPlan}
-                                    disabled={isLoadingPlan}
-                                >
-                                    {isLoadingPlan ? (
-                                        <Activity size={20} color={THEME.textPrimary} />
-                                    ) : (
-                                        <Sparkles size={20} color={THEME.textPrimary} style={{ marginRight: 8 }} />
-                                    )}
-                                    <Text style={styles.studyPlanButtonText}>
-                                        {isLoadingPlan ? 'Generating Plan...' : 'View Study Plan (Beta)'}
-                                    </Text>
                                 </TouchableOpacity>
                             </ScrollView>
                         ) : (
@@ -913,17 +912,17 @@ const styles = StyleSheet.create({
         marginVertical: 20,
     },
     scoreCircle: {
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        borderWidth: 8,
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        borderWidth: 4,
         borderColor: THEME.success,
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: 'rgba(76, 175, 80, 0.1)',
     },
     bigScore: {
-        fontSize: 48,
+        fontSize: 40,
         fontWeight: 'bold',
         color: THEME.textPrimary,
     },
@@ -981,6 +980,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         borderWidth: 1,
         marginTop: 12,
+        marginBottom: 20,
         backgroundColor: 'transparent',
     },
     studyPlanButtonText: {
