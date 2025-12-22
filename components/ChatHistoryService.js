@@ -261,7 +261,7 @@ export class ChatHistoryService {
         type: 'ai',
         text: data.answer,
         coachingQuestion: data.coachingQuestion,
-        gifUrl: data.gifUrl,
+        gifUrl: data.gifUrl || data.metadata?.gifUrl || data.metadata?.cloudinary_link || (data.topMatches?.[0]?.gifUrl || data.topMatches?.[0]?.metadata?.cloudinary_link),
         mode: mode,
         // Provide up to three matches for the static GIF carousel
         topMatches: Array.isArray(data.topMatches) ? data.topMatches : [],
