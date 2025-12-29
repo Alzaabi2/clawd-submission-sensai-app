@@ -21,6 +21,7 @@ import {
     Keyboard
 } from 'react-native';
 import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical } from 'lucide-react-native';
+import VideoCoachScreen from './VideoCoachScreen';
 import { Video } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SampleQuestionsService } from './SampleQuestionsService';
@@ -34,6 +35,7 @@ import { useUsageLimit } from './hooks/useUsageLimit';
 import MatDiary from './MatDiary';
 import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
 import { supabase } from '../utils/supabase';
+import { AchievementModal } from './AchievementModal';
 
 const THEME = {
     background: '#151725',
@@ -125,6 +127,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [quickActionItems, setQuickActionItems] = useState([]);
     const [quickActionTitle, setQuickActionTitle] = useState('');
     const [isQuickActionsExpanded, setIsQuickActionsExpanded] = useState(false);
+    const [showAchievement, setShowAchievement] = useState(false);
+
 
     const flatListRef = useRef(null);
 
@@ -322,10 +326,21 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 return;
             }
         }
-
         setInputText(''); // Clear input immediately
+        setSearchResults([]); // Clear search results
         Keyboard.dismiss(); // Dismiss keyboard when sending
         setActiveTab('chat'); // Switch to chat view
+
+        // Check for First Roll Achievement
+        try {
+            const hasRolled = await AsyncStorage.getItem('subsensai_has_rolled');
+            if (!hasRolled) {
+                setShowAchievement(true);
+                await AsyncStorage.setItem('subsensai_has_rolled', 'true');
+            }
+        } catch (e) {
+            console.error("Error checking achievement:", e);
+        }
 
         try {
             console.log('🔘 ChatHomeScreen: Sending message with isCoachMode:', isCoachMode);
@@ -583,340 +598,292 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     >
                         <Text style={[styles.tabText, activeTab === 'saved' && styles.activeTabText]}>Saved</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.tabButton, activeTab === 'labs' && styles.activeTab]}
+                        onPress={() => setActiveTab('labs')}
+                    >
+                        <FlaskConical size={16} color={activeTab === 'labs' ? THEME.textPrimary : THEME.textSecondary} style={{ marginRight: 4 }} />
+                        <Text style={[styles.tabText, activeTab === 'labs' && styles.activeTabText]}>Labs</Text>
+                    </TouchableOpacity>
                 </View>
             </View>
 
             {/* Coach Mode Indicator - Removed and merged into header */}
 
-            {activeTab === 'saved' ? (
-                <ScrollView style={styles.scrollContent} contentContainerStyle={styles.savedGrid}>
-                    {savedTechniques.length === 0 ? (
-                        <Text style={styles.emptyText}>No saved techniques yet.</Text>
-                    ) : (
-                        savedTechniques.map((tech, index) => (
-                            <View key={index} style={styles.savedItemContainer}>
-                                <TouchableOpacity
-                                    style={styles.savedItem}
-                                    onPress={() => setEnlargedGifUrl(tech.gifUrl)}
-                                >
-                                    <Image source={{ uri: tech.gifUrl }} style={styles.savedImage} resizeMode="cover" />
-                                    <Text style={styles.savedTitle} numberOfLines={1}>{tech.name}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={styles.deleteButton}
-                                    onPress={() => handleDeleteSavedGif(tech.gifUrl)}
-                                >
-                                    <Trash2 size={16} color="#FFF" />
-                                </TouchableOpacity>
+            {/* Content Area */}
+            <View style={styles.contentContainer}>
+                {activeTab === 'labs' ? (
+                    <VideoCoachScreen />
+                ) : activeTab === 'home' ? (
+                    <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+                        {/* Coach Persona Section */}
+                        <View style={styles.coachSection}>
+                            <View style={styles.avatarContainer}>
+                                <Image source={InstaIcon} style={styles.avatarImage} resizeMode="contain" />
                             </View>
-                        ))
-                    )}
-                </ScrollView>
-            ) : activeTab === 'diary' ? (
-                <MatDiary />
-            ) : activeTab === 'labs' ? (
-                <View style={styles.scrollContent}>
-                    <View style={{ padding: 20 }}>
-                        <Text style={styles.sectionTitle}>Experimental Features</Text>
-                        <View style={{ gap: 20 }}>
-                            <BlueBeltBlueprint />
-                            <FightIQTrainer />
+                            <View style={styles.bubbleContainer}>
+                                <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
+                                <View style={styles.bubbleArrow} />
+                            </View>
                         </View>
-                    </View>
-                </View>
-            ) : (
-                <>
-                    {/* Static GIF Display at the top - Show on Home and Chat if active */}
 
-
-                    {/* Main Content */}
-                    {activeTab === 'home' ? (
-                        <ScrollView
-                            style={styles.scrollContent}
-                            contentContainerStyle={styles.scrollContentContainer}
-                            showsVerticalScrollIndicator={false}
+                        {/* Did You Train Today? Card */}
+                        <TouchableOpacity
+                            style={styles.didYouTrainCard}
+                            onPress={() => setActiveTab('diary')}
                         >
-                            {/* Coach Persona Section */}
-                            <View style={styles.coachSection}>
-                                <View style={styles.avatarContainer}>
-                                    <Image source={InstaIcon} style={styles.avatarImage} resizeMode="contain" />
-                                </View>
-                                <View style={styles.bubbleContainer}>
-                                    <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
-                                    <View style={styles.bubbleArrow} />
-                                </View>
+                            <View style={styles.didYouTrainContent}>
+                                <Text style={styles.didYouTrainTitle}>Did you train today?</Text>
+                                <Text style={styles.didYouTrainSubtitle}>Keep your streak alive! Log your session now.</Text>
                             </View>
+                            <View style={styles.didYouTrainIcon}>
+                                <Activity size={24} color="#FFF" />
+                            </View>
+                        </TouchableOpacity>
 
-                            {/* Did You Train Today? Card */}
-                            <TouchableOpacity
-                                style={styles.didYouTrainCard}
-                                onPress={() => setActiveTab('diary')}
-                            >
-                                <View style={styles.didYouTrainContent}>
-                                    <Text style={styles.didYouTrainTitle}>Did you train today?</Text>
-                                    <Text style={styles.didYouTrainSubtitle}>Keep your streak alive! Log your session now.</Text>
-                                </View>
-                                <View style={styles.didYouTrainIcon}>
-                                    <Activity size={24} color="#FFF" />
-                                </View>
-                            </TouchableOpacity>
-
-                            {/* Technique of the Day Card */}
-                            <View style={styles.card}>
-                                <View style={styles.cardImageContainer}>
-                                    {randomGif ? (
-                                        <Image
-                                            source={{ uri: randomGif.url }}
-                                            style={styles.gifImage}
-                                            resizeMode="cover"
-                                        />
-                                    ) : (
-                                        <View style={styles.placeholderImage}>
-                                            <Text style={{ color: THEME.textSecondary }}>Loading GIF...</Text>
-                                        </View>
-                                    )}
-                                    <View style={styles.badge}>
-                                        <Text style={styles.badgeText}>GIF</Text>
+                        {/* Technique of the Day Card */}
+                        <View style={styles.card}>
+                            <View style={styles.cardImageContainer}>
+                                {randomGif ? (
+                                    <Image
+                                        source={{ uri: randomGif.url }}
+                                        style={styles.gifImage}
+                                        resizeMode="cover"
+                                    />
+                                ) : (
+                                    <View style={styles.placeholderImage}>
+                                        <Text style={{ color: THEME.textSecondary }}>Loading GIF...</Text>
                                     </View>
-                                </View>
-                                <Text style={styles.subTitle}>Technique of the Day</Text>
-                                <View style={styles.cardContent}>
-                                    <Text style={styles.cardTitle}>{randomGif?.name || 'Technique of the Day'}</Text>
-                                    <TouchableOpacity
-                                        style={styles.saveButton}
-                                        onPress={() => handleSaveGif(randomGif?.url, randomGif?.name || 'Technique of the Day')}
-                                    >
-                                        <Bookmark size={20} color="#FFF" fill="#FFF" />
-                                        <Text style={styles.saveButtonText}>Save</Text>
-                                    </TouchableOpacity>
+                                )}
+                                <View style={styles.badge}>
+                                    <Text style={styles.badgeText}>GIF</Text>
                                 </View>
                             </View>
+                            <Text style={styles.subTitle}>Technique of the Day</Text>
+                            <View style={styles.cardContent}>
+                                <Text style={styles.cardTitle}>{randomGif?.name || 'Technique of the Day'}</Text>
+                                <TouchableOpacity
+                                    style={styles.saveButton}
+                                    onPress={() => handleSaveGif(randomGif?.url, randomGif?.name || 'Technique of the Day')}
+                                >
+                                    <Bookmark size={20} color="#FFF" fill="#FFF" />
+                                    <Text style={styles.saveButtonText}>Save</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
 
-                            {/* Suggested Questions */}
-                            {suggestedQuestions.length > 0 && (
-                                <View style={styles.suggestedSection}>
-                                    <Text style={styles.sectionTitle}>Suggested Questions</Text>
-                                    {suggestedQuestions.map((q, index) => (
+                        {/* Suggested Questions */}
+                        {suggestedQuestions.length > 0 && (
+                            <View style={styles.suggestedSection}>
+                                <Text style={styles.sectionTitle}>Suggested Questions</Text>
+                                {suggestedQuestions.map((q, index) => (
+                                    <TouchableOpacity
+                                        key={index}
+                                        style={styles.suggestedChip}
+                                        onPress={() => handleSuggestedQuestionPress(q)}
+                                    >
+                                        <MessageSquare size={16} color={THEME.textSecondary} style={{ marginRight: 8 }} />
+                                        <Text style={styles.suggestedText}>{q}</Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        )}
+
+                        {/* Fundamental Questions */}
+                        <View style={styles.suggestedSection}>
+                            <Text style={styles.sectionTitle}>Fundamentals</Text>
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContainer}>
+                                {fundamentalQuestions.map((q, index) => (
+                                    <TouchableOpacity
+                                        key={index}
+                                        style={styles.fundamentalChip}
+                                        onPress={() => {
+                                            handleSuggestedQuestionPress(q);
+                                            handleSend();
+                                        }}
+                                    >
+                                        <Text style={styles.fundamentalText}>{q}</Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </ScrollView>
+                        </View>
+
+                        {/* Quick Actions Section */}
+                        <View style={styles.quickActionsSection}>
+                            <Text style={styles.sectionTitle}>Quick Actions</Text>
+
+                            {/* Core Actions - Horizontal Scroll */}
+                            <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={styles.chipsContainer}
+                            >
+                                {quickActions.slice(0, 4).map((action) => (
+                                    <TouchableOpacity
+                                        key={action.id}
+                                        style={styles.chip}
+                                        onPress={() => handleQuickAction(action.label)}
+                                    >
+                                        <action.icon size={16} color={THEME.textPrimary} style={styles.chipIcon} />
+                                        <Text style={styles.chipText}>{action.label}</Text>
+                                    </TouchableOpacity>
+                                ))}
+
+                                {/* More Button */}
+                                <TouchableOpacity
+                                    style={[styles.chip, { backgroundColor: isQuickActionsExpanded ? THEME.accent : '#333' }]}
+                                    onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
+                                >
+                                    <Grid size={16} color={THEME.textPrimary} style={styles.chipIcon} />
+                                    <Text style={styles.chipText}>{isQuickActionsExpanded ? 'Less' : 'More'}</Text>
+                                </TouchableOpacity>
+                            </ScrollView>
+
+                            {/* Expanded Grid */}
+                            {isQuickActionsExpanded && (
+                                <View style={[styles.gridContainer, { marginTop: 16 }]}>
+                                    {quickActions.slice(4).map((action) => (
                                         <TouchableOpacity
-                                            key={index}
-                                            style={styles.suggestedChip}
-                                            onPress={() => handleSuggestedQuestionPress(q)}
+                                            key={action.id}
+                                            style={styles.gridButton}
+                                            onPress={() => handleQuickAction(action.label)}
                                         >
-                                            <MessageSquare size={16} color={THEME.textSecondary} style={{ marginRight: 8 }} />
-                                            <Text style={styles.suggestedText}>{q}</Text>
+                                            <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
+                                            <Text style={styles.gridText}>{action.label}</Text>
                                         </TouchableOpacity>
                                     ))}
                                 </View>
                             )}
+                        </View>
 
-                            {/* Fundamental Questions */}
-                            <View style={styles.suggestedSection}>
-                                <Text style={styles.sectionTitle}>Fundamentals</Text>
-                                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContainer}>
-                                    {fundamentalQuestions.map((q, index) => (
-                                        <TouchableOpacity
-                                            key={index}
-                                            style={styles.fundamentalChip}
-                                            onPress={() => {
-                                                handleSuggestedQuestionPress(q);
-                                                handleSend();
-                                            }}
-                                        >
-                                            <Text style={styles.fundamentalText}>{q}</Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </ScrollView>
-                            </View>
-
-                            {/* Quick Actions Section */}
-                            <View style={styles.quickActionsSection}>
-                                <Text style={styles.sectionTitle}>Quick Actions</Text>
-
-                                {/* Core Actions - Horizontal Scroll */}
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={styles.chipsContainer}
-                                >
-                                    {quickActions.slice(0, 4).map((action) => (
-                                        <TouchableOpacity
-                                            key={action.id}
-                                            style={styles.chip}
-                                            onPress={() => handleQuickAction(action.label)}
-                                        >
-                                            <action.icon size={16} color={THEME.textPrimary} style={styles.chipIcon} />
-                                            <Text style={styles.chipText}>{action.label}</Text>
-                                        </TouchableOpacity>
-                                    ))}
-
-                                    {/* More Button */}
+                        {/* Labs Entry */}
+                        <TouchableOpacity
+                            style={styles.labsButton}
+                            onPress={() => setActiveTab('labs')}
+                        >
+                            <FlaskConical size={20} color={THEME.accent} style={{ marginRight: 10 }} />
+                            <Text style={styles.labsText}>Try Experimental Features</Text>
+                        </TouchableOpacity>
+                    </ScrollView>
+                ) : activeTab === 'saved' ? (
+                    <ScrollView style={styles.scrollContent} contentContainerStyle={styles.savedGrid}>
+                        {savedTechniques.length === 0 ? (
+                            <Text style={styles.emptyText}>No saved techniques yet.</Text>
+                        ) : (
+                            savedTechniques.map((tech, index) => (
+                                <View key={index} style={styles.savedItemContainer}>
                                     <TouchableOpacity
-                                        style={[styles.chip, { backgroundColor: isQuickActionsExpanded ? THEME.accent : '#333' }]}
-                                        onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
+                                        style={styles.savedItem}
+                                        onPress={() => setEnlargedGifUrl(tech.gifUrl)}
                                     >
-                                        <Grid size={16} color={THEME.textPrimary} style={styles.chipIcon} />
-                                        <Text style={styles.chipText}>{isQuickActionsExpanded ? 'Less' : 'More'}</Text>
+                                        <Image source={{ uri: tech.gifUrl }} style={styles.savedImage} resizeMode="cover" />
+                                        <Text style={styles.savedTitle} numberOfLines={1}>{tech.name}</Text>
                                     </TouchableOpacity>
-                                </ScrollView>
+                                    <TouchableOpacity
+                                        style={styles.deleteButton}
+                                        onPress={() => handleDeleteSavedGif(tech.gifUrl)}
+                                    >
+                                        <Trash2 size={16} color="#FFF" />
+                                    </TouchableOpacity>
+                                </View>
+                            ))
+                        )}
+                    </ScrollView>
+                ) : activeTab === 'diary' ? (
+                    <MatDiary />
+                ) : (
+                    // ... (existing code)
 
-                                {/* Expanded Grid */}
-                                {isQuickActionsExpanded && (
-                                    <View style={[styles.gridContainer, { marginTop: 16 }]}>
-                                        {quickActions.slice(4).map((action) => (
-                                            <TouchableOpacity
-                                                key={action.id}
-                                                style={styles.gridButton}
-                                                onPress={() => handleQuickAction(action.label)}
-                                            >
-                                                <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
-                                                <Text style={styles.gridText}>{action.label}</Text>
-                                            </TouchableOpacity>
-                                        ))}
-                                    </View>
-                                )}
-                            </View>
+                    <View style={{ flex: 1 }}>
+                        <StaticGifDisplay
+                            currentGifUrl={currentGifUrl}
+                            topMatches={topMatches}
+                            isVisible={hasAsked && !!currentGifUrl && isGifVisible}
+                            style="split"
+                            allowHide={isCoachMode} // Only allow hiding in Coach Mode
+                            onSave={() => {
+                                // Save the current GIF
+                                // We need the name/technique. topMatches[0] might be it, or we need to look it up.
+                                // Actually, StaticGifDisplay knows the current match.
+                                // But we can just use the currentGifUrl and find the match in topMatches.
+                                const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
+                                handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
+                            }}
+                            onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
+                            onActiveMediaChange={(media) => {
+                                if (media?.uri) {
+                                    setCurrentGifUrl(media.uri);
+                                } else {
+                                    // Handle hide action
+                                    setIsGifVisible(false);
+                                }
+                            }}
+                        />
+                        <View style={styles.chatContainer}>
+                            {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
+                                <FlatList
+                                    ref={flatListRef}
+                                    data={chatHistory.filter(item => item && item.type && item.text)}
+                                    renderItem={renderChatMessage}
+                                    keyExtractor={(item, index) => index.toString()}
+                                    contentContainerStyle={styles.chatListContent}
+                                    style={styles.chatList}
+                                    keyboardDismissMode="on-drag"
+                                    keyboardShouldPersistTaps="handled"
+                                    onScrollBeginDrag={Keyboard.dismiss}
+                                    onViewableItemsChanged={({ viewableItems }) => {
+                                        // Only process if we have messages in chatHistory
+                                        if (chatHistory.length === 0) {
+                                            setVisibleMessageIndex(null);
+                                            return;
+                                        }
 
-                            {/* Labs Entry */}
-                            <TouchableOpacity
-                                style={styles.labsButton}
-                                onPress={() => setActiveTab('labs')}
-                            >
-                                <FlaskConical size={20} color={THEME.accent} style={{ marginRight: 10 }} />
-                                <Text style={styles.labsText}>Try Experimental Features</Text>
-                            </TouchableOpacity>
-                        </ScrollView>
-                    ) : (
-                        // ... (existing code)
+                                        // Prioritize AI messages (with or without GIF) for GIF display
+                                        // But also highlight any visible message for the outline
+                                        const visibleAIMessages = viewableItems
+                                            .filter(item => item.item && item.item.type === 'ai')
+                                            .sort((a, b) => b.index - a.index); // Sort by index descending (newest first)
 
-                        <View style={{ flex: 1 }}>
-                            <StaticGifDisplay
-                                currentGifUrl={currentGifUrl}
-                                topMatches={topMatches}
-                                isVisible={hasAsked && !!currentGifUrl && isGifVisible}
-                                style="split"
-                                allowHide={isCoachMode} // Only allow hiding in Coach Mode
-                                onSave={() => {
-                                    // Save the current GIF
-                                    // We need the name/technique. topMatches[0] might be it, or we need to look it up.
-                                    // Actually, StaticGifDisplay knows the current match.
-                                    // But we can just use the currentGifUrl and find the match in topMatches.
-                                    const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
-                                    handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
-                                }}
-                                onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
-                                onActiveMediaChange={(media) => {
-                                    if (media?.uri) {
-                                        setCurrentGifUrl(media.uri);
-                                    } else {
-                                        // Handle hide action
-                                        setIsGifVisible(false);
-                                    }
-                                }}
-                            />
-                            <View style={styles.chatContainer}>
-                                {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
-                                    <FlatList
-                                        ref={flatListRef}
-                                        data={chatHistory.filter(item => item && item.type && item.text)}
-                                        renderItem={renderChatMessage}
-                                        keyExtractor={(item, index) => index.toString()}
-                                        contentContainerStyle={styles.chatListContent}
-                                        style={styles.chatList}
-                                        keyboardDismissMode="on-drag"
-                                        keyboardShouldPersistTaps="handled"
-                                        onScrollBeginDrag={Keyboard.dismiss}
-                                        onViewableItemsChanged={({ viewableItems }) => {
-                                            // Only process if we have messages in chatHistory
-                                            if (chatHistory.length === 0) {
-                                                setVisibleMessageIndex(null);
-                                                return;
+                                        if (visibleAIMessages.length > 0) {
+                                            // Use the most visible AI message (prefer one with GIF if available)
+                                            const withGif = visibleAIMessages.find(item => item.item.gifUrl);
+                                            const mostVisibleMessage = withGif || visibleAIMessages[0];
+                                            setVisibleMessageIndex(mostVisibleMessage.index);
+
+                                            // Only auto-update GIF in Standard Mode
+                                            if (!isCoachMode && withGif) {
+                                                setCurrentGifUrl(withGif.item.gifUrl);
+                                                setIsGifVisible(true);
                                             }
-
-                                            // Prioritize AI messages (with or without GIF) for GIF display
-                                            // But also highlight any visible message for the outline
-                                            const visibleAIMessages = viewableItems
-                                                .filter(item => item.item && item.item.type === 'ai')
-                                                .sort((a, b) => b.index - a.index); // Sort by index descending (newest first)
-
-                                            if (visibleAIMessages.length > 0) {
-                                                // Use the most visible AI message (prefer one with GIF if available)
-                                                const withGif = visibleAIMessages.find(item => item.item.gifUrl);
-                                                const mostVisibleMessage = withGif || visibleAIMessages[0];
-                                                setVisibleMessageIndex(mostVisibleMessage.index);
-
-                                                // Only auto-update GIF in Standard Mode
-                                                if (!isCoachMode && withGif) {
-                                                    setCurrentGifUrl(withGif.item.gifUrl);
-                                                    setIsGifVisible(true);
-                                                }
-                                            } else if (viewableItems.length > 0) {
-                                                // If no AI message is visible, highlight the most visible message (for outline)
-                                                const mostVisible = viewableItems
-                                                    .filter(item => item.item) // Ensure item exists
-                                                    .sort((a, b) => b.index - a.index)[0];
-                                                if (mostVisible) {
-                                                    setVisibleMessageIndex(mostVisible.index);
-                                                }
+                                        } else if (viewableItems.length > 0) {
+                                            // If no AI message is visible, highlight the most visible message (for outline)
+                                            const mostVisible = viewableItems
+                                                .filter(item => item.item) // Ensure item exists
+                                                .sort((a, b) => b.index - a.index)[0];
+                                            if (mostVisible) {
+                                                setVisibleMessageIndex(mostVisible.index);
                                             }
-                                        }}
-                                        viewabilityConfig={{
-                                            itemVisiblePercentThreshold: 30, // Message is considered visible when 30% is shown
-                                            minimumViewTime: 100, // Minimum time in ms before considering item visible
-                                        }}
-                                    />
-                                ) : null}
-                            </View>
-                        </View>
-                    )}
-
-                    {/* Bottom Input Area */}
-                    <KeyboardAvoidingView
-                        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                        keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 20}
-                        style={styles.inputWrapper}
-                    >
-                        <View style={styles.inputContainer}>
-                            <View style={styles.textInputWrapper}>
-                                <TextInput
-                                    style={styles.textInput}
-                                    placeholder="Ask a question... (e.g., Mount Escape)"
-                                    placeholderTextColor={THEME.textSecondary}
-                                    value={inputText}
-                                    onChangeText={handleSearch}
-                                    onSubmitEditing={handleSend}
+                                        }
+                                    }}
+                                    viewabilityConfig={{
+                                        itemVisiblePercentThreshold: 30, // Message is considered visible when 30% is shown
+                                        minimumViewTime: 100, // Minimum time in ms before considering item visible
+                                    }}
                                 />
-                                {searchResults.length > 0 && (
-                                    <View style={styles.searchResultsContainer}>
-                                        <ScrollView keyboardShouldPersistTaps="handled">
-                                            {searchResults.map((result, index) => (
-                                                <TouchableOpacity
-                                                    key={index}
-                                                    style={styles.searchResultItem}
-                                                    onPress={() => handleSuggestedQuestionPress(result)}
-                                                >
-                                                    <Search size={14} color={THEME.textSecondary} style={{ marginRight: 8 }} />
-                                                    <Text style={styles.searchResultText}>{result}</Text>
-                                                </TouchableOpacity>
-                                            ))}
-                                        </ScrollView>
-                                    </View>
-                                )}
-                                <TouchableOpacity style={styles.micButton}>
-                                    <Mic size={20} color={THEME.textSecondary} />
-                                </TouchableOpacity>
-                            </View>
-                            <TouchableOpacity style={styles.sendButton} onPress={handleSend} disabled={loading}>
-                                {loading ? (
-                                    <ActivityIndicator color="#FFF" />
-                                ) : (
-                                    <Send size={20} color="#FFF" />
-                                )}
-                            </TouchableOpacity>
+                            ) : null}
+
+
+
+                            {/* Achievement Modal */}
+                            <AchievementModal
+                                visible={showAchievement}
+                                onClose={() => setShowAchievement(false)}
+                            />
                         </View>
-                    </KeyboardAvoidingView>
-                </>
-            )
-            }
+                    </View>
+                )}
+            </View>
+
 
             {/* Enlarged GIF Modal */}
             {
@@ -956,6 +923,54 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     </View>
                 )
             }
+
+            {/* Persistent Bottom Input Area (Visible on Home and Chat) */}
+            {(activeTab === 'home' || activeTab === 'chat') && (
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 20}
+                    style={styles.inputWrapper}
+                >
+                    <View style={styles.inputContainer}>
+                        <View style={styles.textInputWrapper}>
+                            <TextInput
+                                style={styles.textInput}
+                                placeholder="Ask a question... (e.g., Mount Escape)"
+                                placeholderTextColor={THEME.textSecondary}
+                                value={inputText}
+                                onChangeText={handleSearch}
+                                onSubmitEditing={handleSend}
+                            />
+                            {searchResults.length > 0 && (
+                                <View style={styles.searchResultsContainer}>
+                                    <ScrollView keyboardShouldPersistTaps="handled">
+                                        {searchResults.map((result, index) => (
+                                            <TouchableOpacity
+                                                key={index}
+                                                style={styles.searchResultItem}
+                                                onPress={() => handleSuggestedQuestionPress(result)}
+                                            >
+                                                <Search size={14} color={THEME.textSecondary} style={{ marginRight: 8 }} />
+                                                <Text style={styles.searchResultText}>{result}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </ScrollView>
+                                </View>
+                            )}
+                            <TouchableOpacity style={styles.micButton}>
+                                <Mic size={20} color={THEME.textSecondary} />
+                            </TouchableOpacity>
+                        </View>
+                        <TouchableOpacity style={styles.sendButton} onPress={handleSend} disabled={loading}>
+                            {loading ? (
+                                <ActivityIndicator color="#FFF" />
+                            ) : (
+                                <Send size={20} color="#FFF" />
+                            )}
+                        </TouchableOpacity>
+                    </View>
+                </KeyboardAvoidingView>
+            )}
 
             <HamburgerMenu
                 isVisible={isMenuVisible}
@@ -1416,6 +1431,9 @@ const styles = StyleSheet.create({
     chatContainer: {
         flex: 1,
         backgroundColor: THEME.background, // Ensure visibility
+    },
+    contentContainer: {
+        flex: 1,
     },
     chatList: {
         flex: 1,
