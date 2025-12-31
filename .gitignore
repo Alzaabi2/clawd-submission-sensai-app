@@ -44,3 +44,7 @@ yarn-error.*
 *.avi
 # After Effects exports
 *.aep_AME/
+android/
+ios/
+.env
+.gitignore
