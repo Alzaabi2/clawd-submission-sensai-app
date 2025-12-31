@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRevenueCat } from './useRevenueCat';
 
 const USAGE_KEY = 'free_usage_tracking';
-const LIMIT = 3;
+const LIMIT = 10;
 
 export const useUsageLimit = () => {
     const [usageCount, setUsageCount] = useState(0);

@@ -37,7 +37,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser } = useRevenueCat();
+  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser, presentPaywall } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -355,6 +355,22 @@ export default function HamburgerMenu({
                     }}>
                       {(isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? 'ON' : 'OFF'}
                     </Text>
+                  </View>
+                </TouchableOpacity>
+
+                {/* Test Paywall Button */}
+                <TouchableOpacity
+                  style={styles.menuItem(colors, spacing)}
+                  onPress={() => {
+                     onClose();
+                     setTimeout(() => {
+                        presentPaywall();
+                     }, 1000);
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <Text style={styles.menuItemText(colors)}>💰 Test Paywall</Text>
+                    <Text style={{ color: colors.primary, fontWeight: '600' }}>OPEN</Text>
                   </View>
                 </TouchableOpacity>
               </View>
