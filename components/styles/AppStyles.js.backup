@@ -1,0 +1,174 @@
+// styles/AppStyles.js
+import { StyleSheet, Platform, Dimensions } from 'react-native';
+
+const TAB_HEIGHT = 60;
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
+export const createAppStyles = () => StyleSheet.create({
+  container: (colors) => ({
+    flex: 1,
+    backgroundColor: colors.background,
+  }),
+  screenWrapper: (colors) => ({
+    flex: 1,
+    backgroundColor: colors.background,
+  }),
+  topHeader: {
+    paddingTop: 60,
+    paddingBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    position: 'relative',
+  },
+  menuButton: {
+    position: 'absolute',
+    left: 15,
+    top: 60,
+    zIndex: 10,
+    padding: 10,
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoImage: {
+    width: 120,
+    height: 120,
+    marginBottom: 16,
+  },
+  title: (colors) => ({
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: colors.text,
+    marginBottom: 8,
+  }),
+  subtitle: (colors) => ({
+    fontSize: 16,
+    color: colors.secondaryText,
+    textAlign: 'center',
+    lineHeight: 24,
+  }),
+  aiText: (colors) => ({
+    color: colors.primary,
+  }),
+  chatContainer: {
+    flex: 1,
+  },
+  chatList: {
+    flex: 1,
+  },
+  chatListContent: {
+    padding: 16,
+    paddingBottom: 20,
+  },
+  messageBubble: (spacing) => ({
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+    borderRadius: 10,
+    maxWidth: '85%',
+  }),
+  messageBubbleUser: (colors) => ({
+    backgroundColor: colors.primary,
+    alignSelf: 'flex-end',
+  }),
+  messageBubbleAI: (colors) => ({
+    backgroundColor: colors.card,
+    alignSelf: 'flex-start',
+  }),
+  messageText: {
+    fontSize: 16,
+  },
+  messageTextAI: (colors) => ({
+    color: colors.text,
+  }),
+  gif: (spacing) => ({
+    width: '100%',
+    height: 200,
+    marginTop: spacing.sm,
+    borderRadius: 10,
+    alignSelf: 'center',
+  }),
+  actionRow: {
+    flexDirection: 'row',
+    marginTop: 4,
+  },
+  smallButton: (colors, spacing) => ({
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 8,
+    marginRight: spacing.sm,
+  }),
+  smallButtonText: (colors) => ({
+    color: colors.background,
+    fontSize: 14,
+    fontWeight: 'bold',
+  }),
+  inputContainer: (colors, spacing) => ({
+    padding: spacing.md,
+    backgroundColor: colors.background,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    marginBottom: TAB_HEIGHT,
+    paddingBottom: spacing.md + (Platform.OS === 'ios' ? 0 : 10)
+  }),
+  styledInput: (colors, spacing) => ({
+    width: '100%',
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.muted,
+    borderRadius: 10,
+    fontSize: 16,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.card,
+    color: colors.text,
+  }),
+  button: (colors, spacing) => ({
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.md,
+    borderRadius: 10,
+    alignItems: 'center',
+    width: '100%',
+  }),
+  buttonText: (colors) => ({
+    color: colors.background,
+    fontWeight: 'bold',
+    fontSize: 16,
+  }),
+  tabBar: (colors) => ({
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: TAB_HEIGHT,
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  }),
+  tabButton: (colors) => ({
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  }),
+  tabButtonActive: (colors) => ({
+    backgroundColor: colors.card,
+  }),
+  tabText: (colors) => ({
+    color: colors.text,
+    fontWeight: 'bold',
+  }),
+  tabTextActive: (colors) => ({
+    color: colors.primary,
+  }),
+  emptyText: (colors, spacing) => ({
+    textAlign: 'center',
+    marginTop: spacing.lg,
+    color: colors.secondaryText,
+  }),
+  screenContainer: {
+    flex: 1,
+  },
+});

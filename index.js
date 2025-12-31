@@ -1,13 +1,5 @@
-// import 'expo-dev-client';
 import { registerRootComponent } from 'expo';
-import App from './App';
+import App from './App.js';
 
-// Add error boundary to catch initialization errors
-console.log('Starting app registration...');
-
-try {
-  registerRootComponent(App);
-  console.log('App registered successfully');
-} catch (error) {
-  console.error('Error registering app:', error);
-}
+registerRootComponent(App);
+// AppRegistry.registerComponent(appName, () => App);

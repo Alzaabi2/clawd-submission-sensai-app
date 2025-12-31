@@ -32,19 +32,9 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
 
 # typescript
 *.tsbuildinfo
-
-# Large media files
-*.gif
-*.aep
-*.mov
-*.mp4
-*.avi
-# After Effects exports
-*.aep_AME/
 android/
 ios/
-.env
-.gitignore

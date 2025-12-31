@@ -1,40 +1,44 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
   Modal,
   ScrollView,
-  Image,
   Dimensions,
   Animated,
   Alert,
-  Easing
+  Easing,
+  InteractionManager,
+  Linking
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRevenueCat } from './hooks/useRevenueCat';
+import { supabase } from '../utils/supabase';
 
 const { width: screenWidth } = Dimensions.get('window');
 
-const HamburgerMenu = ({ 
-  isVisible, 
-  onClose, 
-  navigation, 
+export default function HamburgerMenu({
+  isVisible,
+  onClose,
+  // navigation,
   user,
-  isDevMode,
-  toggleDevMode,
-  freeResponsesUsed,
-  freeResponseLimit,
-  simulatePremiumPurchase,
-  resetDevLimits,
-  isPremiumUser
-}) => {
 
+  isPremiumUser,
+  onLogout,
+  onPresentPaywall,
+  isCoachMode,
+  setIsCoachMode
+}) {
+  console.log(user)
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  
+  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser } = useRevenueCat();
+
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
   const opacityAnim = React.useRef(new Animated.Value(0)).current;
@@ -79,31 +83,31 @@ const HamburgerMenu = ({
   }, [isVisible, user]);
 
   // Mock implementation for subscription status
-  const fetchSubscriptionStatus = async () => {
-    try {
-      // Simulate API delay
-      setTimeout(() => {
-        // For testing, you can toggle this to simulate different states
-        // In real app, this would get data from RevenueCat
-        const hasSubscription = user?.isPremium || false;
-        setSubscriptionStatus(hasSubscription ? 'active' : 'inactive');
-      }, 500);
-    } catch (error) {
-      console.error('Error fetching subscription status:', error);
-      setSubscriptionStatus('error');
-    }
-  };
+  // const _fetchSubscriptionStatus = async () => {
+  //   try {
+  //     // Simulate API delay
+  //     setTimeout(() => {
+  //       // For testing, you can toggle this to simulate different states
+  //       // In real app, this would get data from RevenueCat
+  //       const hasSubscription = user?.isPremium || false;
+  //       setSubscriptionStatus(hasSubscription ? 'active' : 'inactive');
+  //     }, 500);
+  //   } catch (error) {
+  //     console.error('Error fetching subscription status:', error);
+  //     setSubscriptionStatus('error');
+  //   }
+  // };
 
   // Regular navigation handler
-  const handleNavigation = (screen) => {
-    onClose();
-    navigation.navigate(screen);
-  };
+  // const handleNavigation = (screen) => {
+  //   onClose();
+  //   navigation.navigate(screen);
+  // };
 
   // Mock implementation for subscription paywall
   const showSubscriptionOptions = () => {
     onClose();
-    
+
     // Show a simple dialog to simulate subscription options
     Alert.alert(
       "Subscription Options",
@@ -113,9 +117,9 @@ const HamburgerMenu = ({
         {
           text: "Monthly Plan ($9.99)",
           onPress: () => {
-            Alert.alert("Subscription", 
+            Alert.alert("Subscription",
               "In a production app, this would process payment for the monthly plan.",
-              [{ 
+              [{
                 text: "OK",
                 onPress: () => {
                   // Simulate successful purchase
@@ -128,9 +132,9 @@ const HamburgerMenu = ({
         {
           text: "Annual Plan ($79.99)",
           onPress: () => {
-            Alert.alert("Subscription", 
+            Alert.alert("Subscription",
               "In a production app, this would process payment for the annual plan.",
-              [{ 
+              [{
                 text: "OK",
                 onPress: () => {
                   // Simulate successful purchase
@@ -151,15 +155,15 @@ const HamburgerMenu = ({
       "Restore Purchases",
       "In a production app, this would contact the App Store to restore your purchases.",
       [
-        { 
-          text: "Simulate Successful Restore", 
+        {
+          text: "Simulate Successful Restore",
           onPress: () => {
             Alert.alert("Success", "Your purchases have been restored!");
             setSubscriptionStatus('active');
           }
         },
-        { 
-          text: "Simulate Failed Restore", 
+        {
+          text: "Simulate Failed Restore",
           onPress: () => {
             Alert.alert("Info", "No previous purchases found");
             setSubscriptionStatus('inactive');
@@ -180,7 +184,7 @@ const HamburgerMenu = ({
     >
       <View style={styles.overlay}>
         {/* Menu slides in from left side */}
-        <Animated.View 
+        <Animated.View
           style={[
             styles.menuContainer(colors, spacing),
             { transform: [{ translateX: slideAnim }] }
@@ -210,141 +214,307 @@ const HamburgerMenu = ({
                 </Text>
               </View>
             </View>
-            
+
             {/* Subscription Badge */}
             {subscriptionStatus && (
               <View style={styles.subscriptionBadge(colors, subscriptionStatus)}>
                 <Text style={styles.subscriptionText(colors)}>
-                  {subscriptionStatus === 'active' 
-                    ? 'Premium Subscription Active' 
+                  {subscriptionStatus === 'active'
+                    ? 'Premium Subscription Active'
                     : 'Free Plan'}
                 </Text>
               </View>
             )}
-            
+
             {/* Menu Items */}
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Home')}
             >
               <Text style={styles.menuItemText(colors)}>Home</Text>
+            </TouchableOpacity> */}
+
+            {/* <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => handleNavigation('ScoutCoach')}
+            >
+              <Text style={styles.menuItemText(colors)}>Coach SensAI</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('Account')}
             >
               <Text style={styles.menuItemText(colors)}>Account Settings</Text>
-            </TouchableOpacity>
-            
-            {/* Modified to use mock implementation */}
-            <TouchableOpacity
-              style={styles.menuItem(colors, spacing)}
-              onPress={showSubscriptionOptions}
-            >
-              <Text style={styles.menuItemText(colors)}>Manage Subscription</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
+            </TouchableOpacity> */}
+
+
+
+            {/* <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
               onPress={() => handleNavigation('SavedTechniques')}
             >
               <Text style={styles.menuItemText(colors)}>Saved Techniques</Text>
+            </TouchableOpacity> */}
+
+            {/* Subscription Action Button */}
+            <TouchableOpacity
+              style={[
+                styles.menuItem(colors, spacing),
+                !isPremiumUser && { backgroundColor: 'rgba(255, 215, 0, 0.1)' } // Gold tint only for upgrade
+              ]}
+              onPress={() => {
+                if (isPremiumUser) {
+                  showManageSubscriptions();
+                } else {
+                  onClose();
+                  // Wait for menu to close before presenting paywall to avoid Modal conflicts
+                  setTimeout(() => {
+                    InteractionManager.runAfterInteractions(() => {
+                      if (onPresentPaywall) {
+                        onPresentPaywall();
+                      } else {
+                        Alert.alert('Error', 'Paywall not available');
+                      }
+                    });
+                  }, 1000);
+                }
+              }}
+            >
+              <Text style={[
+                styles.menuItemText(colors),
+                !isPremiumUser && { color: '#FFD700', fontWeight: 'bold' }
+              ]}>
+                {isPremiumUser ? 'Manage Subscription' : 'Upgrade to Pro+'}
+              </Text>
             </TouchableOpacity>
-            
-            {/* Modified to use mock implementation */}
+            {/* Coach Mode Toggle */}
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
-              onPress={handleRestorePurchases}
+              onPress={() => setIsCoachMode && setIsCoachMode(!isCoachMode)}
             >
-              <Text style={styles.menuItemText(colors)}>Restore Purchases</Text>
-            </TouchableOpacity>
-            
-            {/* Dev Mode Section */}
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>
-                Development
-              </Text>
-              
-              <TouchableOpacity 
-                style={[
-                  styles.menuItem(colors, spacing),
-                  { backgroundColor: isDevMode ? '#ff6b6b' : colors.card }
-                ]}
-                onPress={toggleDevMode}
-              >
-                <Text style={[
-                  styles.menuItemText(colors), 
-                  { color: isDevMode ? 'white' : colors.text }
-                ]}>
-                  Dev Toggle {isDevMode ? 'ON' : 'OFF'}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                <Text style={styles.menuItemText(colors)}>Coach Mode</Text>
+                <Text style={{ color: isCoachMode ? colors.primary : colors.secondaryText, fontWeight: '600' }}>
+                  {isCoachMode ? 'ON' : 'OFF'}
                 </Text>
-              </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
 
-              {isDevMode && (
-                <>
-                  <View style={[styles.statusContainer, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.statusText, { color: colors.secondaryText }]}>
-                      Free responses: {freeResponsesUsed}/{freeResponseLimit}
+            {/* Legal Links */}
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/#:~:text=2.%20Terms%20of%20Service')}
+            >
+              <Text style={styles.menuItemText(colors)}>Terms of Use</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.menuItem(colors, spacing)}
+              onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/')}
+            >
+              <Text style={styles.menuItemText(colors)}>Privacy Policy</Text>
+            </TouchableOpacity>
+
+            {/* Dev Mode Section - Only show in development */}
+            {/* eslint-disable-next-line no-undef */}
+            {typeof __DEV__ !== 'undefined' && __DEV__ && (
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 15 }]}>
+                  Development
+                </Text>
+                
+                {/* Dev Premium Toggle */}
+                <TouchableOpacity
+                  style={styles.menuItem(colors, spacing)}
+                  onPress={() => {
+                    // Use the prop if available, otherwise use the hook value
+                    const currentPremiumStatus = isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium;
+                    if (currentPremiumStatus) {
+                      // Turn off premium
+                      if (disableDevModePremium) {
+                        disableDevModePremium();
+                      } else if (setIsPremiumUser) {
+                        setIsPremiumUser(false);
+                      }
+                      Alert.alert('Dev Mode', 'Premium subscription disabled');
+                    } else {
+                      // Turn on premium
+                      if (simulatePremiumInDev) {
+                        simulatePremiumInDev();
+                        Alert.alert('Dev Mode', 'Premium subscription enabled');
+                      }
+                    }
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <Text style={styles.menuItemText(colors)}>🎭 Simulate Premium</Text>
+                    <Text style={{ 
+                      color: (isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? '#4CAF50' : colors.secondaryText, 
+                      fontWeight: '600' 
+                    }}>
+                      {(isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? 'ON' : 'OFF'}
                     </Text>
-                    {isPremiumUser && (
-                      <Text style={[styles.statusText, { color: colors.primary }]}>
-                        Premium Active (Unlimited)
-                      </Text>
-                    )}
                   </View>
-
-                  <View style={styles.devControls}>
-                    <TouchableOpacity 
-                      style={[styles.devButton, { backgroundColor: '#28a745' }]}
-                      onPress={simulatePremiumPurchase}
-                    >
-                      <Text style={styles.devButtonText}>Simulate Premium</Text>
-                    </TouchableOpacity>
-                    
-                    <TouchableOpacity 
-                      style={[styles.devButton, { backgroundColor: '#dc3545' }]}
-                      onPress={resetDevLimits}
-                    >
-                      <Text style={styles.devButtonText}>Reset Limits</Text>
-                    </TouchableOpacity>
-                  </View>
-                </>
-              )}
-            </View>
-
+                </TouchableOpacity>
+              </View>
+            )}
             {/* Sign Out Button */}
             {user?.id && (
-              <TouchableOpacity
-                style={styles.signOutButton(colors, spacing)}
-                onPress={() => {
-                  onClose();
-                  // Handle sign out logic
-                }}
-              >
-                <Text style={styles.signOutText(colors)}>Sign Out</Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  style={styles.signOutButton(colors, spacing)}
+                  onPress={() => {
+                    onClose();
+                    onLogout();
+                    // Handle sign out logic
+                  }}
+                >
+                  <Text style={styles.signOutText(colors)}>Sign Out</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.deleteAccountButton(colors, spacing)}
+                  onPress={() => {
+                    onClose();
+                    Alert.alert(
+                      'Delete Account',
+                      'Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently deleted.',
+                      [
+                        {
+                          text: 'Cancel',
+                          style: 'cancel',
+                        },
+                        {
+                          text: 'Delete',
+                          style: 'destructive',
+                          onPress: async () => {
+                            try {
+                              const userId = user?.id;
+                              if (!userId) {
+                                Alert.alert('Error', 'No user found to delete.');
+                                return;
+                              }
+
+                              // Delete user data from database tables
+                              // Delete training logs
+                              const { error: trainingLogsError } = await supabase
+                                .from('training_logs')
+                                .delete()
+                                .eq('user_id', userId);
+                              
+                              if (trainingLogsError) {
+                                console.error('Error deleting training logs:', trainingLogsError);
+                              }
+
+                              // Delete techniques
+                              const { error: techniquesError } = await supabase
+                                .from('techniques')
+                                .delete()
+                                .eq('user_id', userId);
+                              
+                              if (techniquesError) {
+                                console.error('Error deleting techniques:', techniquesError);
+                              }
+
+                              // Clear all local storage data
+                              try {
+                                await AsyncStorage.multiRemove([
+                                  'savedTechniques',
+                                  'chatSessionId',
+                                  'scoutChatSessionId',
+                                ]);
+                                // Also clear everything as a fallback
+                                await AsyncStorage.clear();
+                              } catch (storageError) {
+                                console.error('Error clearing local storage:', storageError);
+                              }
+
+                              // Sign out from Supabase (this will clear the session)
+                              const { error: signOutError } = await supabase.auth.signOut();
+                              
+                              if (signOutError) {
+                                console.error('Error signing out:', signOutError);
+                              }
+                              
+                              // Call logout handler to update app state
+                              onLogout();
+                              
+                              Alert.alert(
+                                'Account Deleted',
+                                'Your account data has been deleted and you have been signed out.',
+                                [{ text: 'OK' }]
+                              );
+                            } catch (error) {
+                              console.error('Error deleting account:', error);
+                              Alert.alert(
+                                'Error',
+                                'Failed to delete account. Please try again or contact support.',
+                                [{ text: 'OK' }]
+                              );
+                            }
+                          },
+                        },
+                      ]
+                    );
+                  }}
+                >
+                  <Text style={styles.deleteAccountText(colors)}>Delete Account</Text>
+                </TouchableOpacity>
+              </>
             )}
           </ScrollView>
         </Animated.View>
-        
+
         {/* Animated background opacity */}
-        <Animated.View 
+        <Animated.View
           style={[
             styles.dismissArea,
             { opacity: opacityAnim }
           ]}
         >
-          <TouchableOpacity 
-            style={styles.touchableArea} 
-            activeOpacity={1} 
+          <TouchableOpacity
+            style={styles.touchableArea}
+            activeOpacity={1}
             onPress={onClose}
           />
         </Animated.View>
       </View>
     </Modal>
   );
-};
+}
+
+export function HamburgerButton({ isMenuVisible, setIsMenuVisible }) {
+  return (
+    <View>
+      <TouchableOpacity
+        style={{
+          position: 'absolute',
+          top: 60,
+          left: 20,
+          zIndex: 100,
+          width: 35,
+          height: 30,
+          justifyContent: 'space-around',
+          backgroundColor: 'rgba(179, 41, 34, 0.2)', // Red theme
+          borderRadius: 6,
+          paddingVertical: 6,
+          paddingHorizontal: 5,
+        }}
+        onPress={() => {
+          console.log('🍔 Hamburger menu opening');
+          setIsMenuVisible(true);
+        }}
+      >
+        <View style={{ width: 22, height: 2.5, backgroundColor: '#B32922', borderRadius: 1 }} />
+        <View style={{ width: 22, height: 2.5, backgroundColor: '#B32922', borderRadius: 1 }} />
+        <View style={{ width: 22, height: 2.5, backgroundColor: '#B32922', borderRadius: 1 }} />
+      </TouchableOpacity>
+
+
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   overlay: {
@@ -364,7 +534,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  menuContainer: (colors, spacing) => ({
+  menuContainer: (colors, _spacing) => ({
     width: screenWidth * 0.75,
     height: '100%', // Add this line
     backgroundColor: colors.background,
@@ -381,12 +551,14 @@ const styles = StyleSheet.create({
     zIndex: 999, // Try adding this
   }),
   header: (colors) => ({
-    height: 60,
+    height: 90,
     borderBottomWidth: 1,
     borderBottomColor: colors.muted,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
+    paddingTop: 40,
+    justifyContent: 'center',
   }),
   headerTitle: (colors) => ({
     fontSize: 18,
@@ -399,7 +571,8 @@ const styles = StyleSheet.create({
     padding: 10,
     position: 'absolute',
     left: 10,
-    zIndex: 1,
+    top: 45,
+    zIndex: 10,
   },
   closeButtonText: (colors) => ({
     fontSize: 20,
@@ -424,7 +597,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 15,
   }),
-  avatarText: (colors) => ({
+  avatarText: (_colors) => ({
     fontSize: 22,
     fontWeight: 'bold',
     color: '#fff',
@@ -449,7 +622,7 @@ const styles = StyleSheet.create({
     backgroundColor: status === 'active' ? '#4CAF50' : colors.muted,
     alignItems: 'center',
   }),
-  subscriptionText: (colors) => ({
+  subscriptionText: (_colors) => ({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
@@ -466,13 +639,26 @@ const styles = StyleSheet.create({
   }),
   signOutButton: (colors, spacing) => ({
     margin: spacing.md,
+    marginBottom: spacing.sm,
     padding: spacing.sm,
     borderRadius: spacing.sm,
     backgroundColor: 'rgba(255, 59, 48, 0.1)',
     alignItems: 'center',
   }),
-  signOutText: (colors) => ({
+  signOutText: (_colors) => ({
     color: '#FF3B30',
+    fontWeight: '600',
+  }),
+  deleteAccountButton: (colors, spacing) => ({
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.sm,
+    borderRadius: spacing.sm,
+    backgroundColor: 'rgba(142, 142, 147, 0.1)',
+    alignItems: 'center',
+  }),
+  deleteAccountText: (_colors) => ({
+    color: '#8E8E93',
     fontWeight: '600',
   }),
   section: {
@@ -511,5 +697,3 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
-
-export default HamburgerMenu;

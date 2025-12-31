@@ -4,17 +4,16 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
   ActivityIndicator,
   Alert,
   Image,
-  Platform
+  Linking
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import Purchases from 'react-native-purchases';
 import Constants from 'expo-constants';
 
-const SubscriptionScreen = ({ navigation }) => {
+const SubscriptionScreen = ({ _navigation }) => {
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   
@@ -269,6 +268,16 @@ const SubscriptionScreen = ({ navigation }) => {
       >
         <Text style={styles.restoreButtonText(colors)}>Restore Purchases</Text>
       </TouchableOpacity>
+
+      <View style={styles.legalContainer}>
+        <TouchableOpacity onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/#:~:text=2.%20Terms%20of%20Service')}>
+          <Text style={styles.legalText(colors)}>Terms of Use</Text>
+        </TouchableOpacity>
+        <Text style={styles.legalSeparator(colors)}> • </Text>
+        <TouchableOpacity onPress={() => Linking.openURL('https://submissionsensai.com/privacy-policy-2/')}>
+          <Text style={styles.legalText(colors)}>Privacy Policy</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -312,7 +321,7 @@ const styles = StyleSheet.create({
     borderRadius: spacing.sm,
     marginTop: 10,
   }),
-  subscribeButtonText: (colors) => ({
+  subscribeButtonText: (_colors) => ({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
@@ -328,10 +337,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.background,
   }),
-  loadingText: (colors) => ({
+  loadingText: (_colors) => ({
     marginTop: 20,
     fontSize: 16,
-    color: colors.text,
+    color: '#000000',
   }),
   header: (colors) => ({
     fontSize: 24,
@@ -347,18 +356,18 @@ const styles = StyleSheet.create({
     marginVertical: spacing.lg,
     alignItems: 'center',
   }),
-  currentPlanTitle: (colors) => ({
+  currentPlanTitle: (_colors) => ({
     fontSize: 16,
     color: '#FFFFFF',
     marginBottom: 10,
   }),
-  currentPlanName: (colors) => ({
+  currentPlanName: (_colors) => ({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#FFFFFF',
     marginBottom: 5,
   }),
-  currentPlanExpiry: (colors) => ({
+  currentPlanExpiry: (_colors) => ({
     fontSize: 14,
     color: '#FFFFFF',
     opacity: 0.8,
@@ -368,10 +377,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
   }),
-  restoreButtonText: (colors) => ({
+  restoreButtonText: (_colors) => ({
     fontSize: 16,
-    color: colors.primary,
+    color: '#007AFF',
     fontWeight: '600',
+  }),
+  legalContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  legalText: (colors) => ({
+    fontSize: 12,
+    color: colors.secondaryText,
+    textDecorationLine: 'underline',
+  }),
+  legalSeparator: (colors) => ({
+    fontSize: 12,
+    color: colors.secondaryText,
   }),
 });
 
