@@ -3,8 +3,8 @@
  * Handles counter technique searches with intelligent metadata detection
  */
 
-const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//const API_BASE_URL = 'http://localhost:3001';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 
 
 // Simple request cache to avoid duplicate calls
@@ -65,6 +65,9 @@ export class CounterService {
         return requestCache.get(cacheKey);
       }
       
+      // Get auth headers
+      const authHeaders = await getAuthHeaders();
+      
       // Add timeout and abort controller for faster failure handling
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
@@ -76,7 +79,8 @@ export class CounterService {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache',
           'Connection': 'keep-alive',
-          'Accept-Encoding': 'gzip, deflate, br'
+          'Accept-Encoding': 'gzip, deflate, br',
+          ...authHeaders
         },
         body: JSON.stringify(requestBody),
         signal: controller.signal
