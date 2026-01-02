@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//const API_BASE_URL = 'http://localhost:3001';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 const SESSION_ID_KEY = 'scoutChatSessionId';
 
 const requestCache = new Map();
@@ -48,6 +47,7 @@ export class ScoutCoachService {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          ...authHeaders
         },
         body: JSON.stringify({
           question,
@@ -64,14 +64,14 @@ export class ScoutCoachService {
       }
 
       const responseData = await response.json();
-      
+
       // Log raw backend response
       console.log('🔵 Scout Backend Response:', JSON.stringify(responseData, null, 2));
-      
+
       // Handle nested response structure: backend may return { success: true, data: {...} }
       // or just { responseType: ..., answer: ..., ... }
       const actualData = responseData.data || responseData;
-      
+
       console.log('📊 Response Summary:', {
         responseType: actualData.responseType,
         hasAnswer: !!actualData.answer,
@@ -83,7 +83,7 @@ export class ScoutCoachService {
         principle: actualData.principle,
         hasMetadata: !!actualData.metadata,
       });
-      
+
       const result = {
         success: true,
         data: actualData,
@@ -108,8 +108,8 @@ export class ScoutCoachService {
       // Return a friendly message instead of showing the error
       return [
         { type: 'user', text: question },
-        { 
-          type: 'ai', 
+        {
+          type: 'ai',
           text: "I'm having trouble with that question right now. Could you try asking it another way?",
           isScoutMode: true,
           responseType: 'error_recovery',
@@ -119,7 +119,7 @@ export class ScoutCoachService {
 
     const data = chatResult.data || {};
     const responseType = data.responseType || (data.needsClarification ? 'coaching_question' : 'final_answer');
-    
+
     console.log('🔄 Formatting Scout Messages:', {
       question,
       responseType,
@@ -127,12 +127,12 @@ export class ScoutCoachService {
       rawCoachingQuestion: data.coachingQuestion,
       hasTopMatches: Array.isArray(data.topMatches) && data.topMatches.length > 0,
     });
-    
+
     // For coaching questions, keep answer and coachingQuestion separate
     // text will contain the answer (if present), coachingQuestion will be separate
     const isCoachingQuestion = responseType === 'coaching_question';
     const displayText = data.answer || ''; // Always use answer for text field
-    
+
     const baseAssistantMessage = {
       type: 'ai',
       text: displayText,
@@ -186,10 +186,10 @@ export class ScoutCoachService {
     try {
       const sessionId = await this.getOrCreateSessionId();
       console.log('🧭 Scout received question:', question, 'for session:', sessionId);
-      
+
       const chatResult = await this.askQuestion(question, sessionId);
       console.log('📨 Scout chatResult:', JSON.stringify(chatResult, null, 2));
-      
+
       const messages = this.formatChatMessages(chatResult, question);
       console.log('💬 Scout formatted messages:', JSON.stringify(messages, null, 2));
 
@@ -215,8 +215,8 @@ export class ScoutCoachService {
       setHistory((prev) => [
         ...prev,
         { type: 'user', text: question },
-        { 
-          type: 'ai', 
+        {
+          type: 'ai',
           text: friendlyMessage,
           isScoutMode: true,
           responseType: 'error_recovery',

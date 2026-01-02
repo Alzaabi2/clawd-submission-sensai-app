@@ -73,7 +73,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
     const [topMatches, setTopMatches] = useState([]);
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
-    const [isCoachMode, setIsCoachMode] = useState(true);
+    const [isCoachMode, setIsCoachMode] = useState(false);
     const [visibleMessageIndex, setVisibleMessageIndex] = useState(null); // Track which message is in view
     const [userId, setUserId] = useState(null); // User ID from Supabase auth
     const [user, setUser] = useState(null); // Full user object from Supabase auth
@@ -283,8 +283,30 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         }
     }, [visibleMessageIndex, chatHistory]);
 
-    const handleSend = async () => {
-        if (!inputText.trim()) return;
+    const handleClearChat = () => {
+        Alert.alert(
+            "Clear Chat",
+            "Are you sure you want to clear the conversation?",
+            [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Clear",
+                    style: "destructive",
+                    onPress: () => {
+                        setChatHistory([]);
+                        setCurrentGifUrl(null);
+                        setTopMatches([]);
+                        setActiveTab('home'); // Optional: return to home view
+                    }
+                }
+            ]
+        );
+    };
+
+    const handleSend = async (textOverride = null) => {
+        // If textOverride is an event (object), ignore it and use inputText
+        const question = (typeof textOverride === 'string' && textOverride) ? textOverride : inputText;
+        if (!question || !question.trim()) return;
 
         // Check usage request limit
         const canProceed = await checkAndIncrementUsage();
@@ -301,7 +323,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             }
         }
 
-        const question = inputText;
         setInputText(''); // Clear input immediately
         Keyboard.dismiss(); // Dismiss keyboard when sending
         setActiveTab('chat'); // Switch to chat view
@@ -325,11 +346,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     };
 
     const handleSuggestedQuestionPress = (question) => {
-        setInputText(question);
-        setSearchQuery('');
-        setSearchResults([]);
-        setActiveTab('chat'); // Switch to chat view
-        // Optional: Auto-send or just populate
+        // Automatically send the message
+        handleSend(question);
     };
 
     const handleSearch = async (text) => {
@@ -486,13 +504,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     <Bookmark size={20} color="#FFF" fill="#FFF" />
                                     <Text style={styles.saveButtonText}>Save</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={styles.counterButton}
-                                    onPress={() => handleCounter(item.technique)}
-                                >
-                                    <Shield size={18} color={THEME.textPrimary} />
-                                    <Text style={styles.counterButtonText}>Counter</Text>
-                                </TouchableOpacity>
                             </>
                         )}
                     </View>
@@ -533,6 +544,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                 <ToggleLeft color={THEME.textSecondary} size={24} />
                             )}
                         </Animated.View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity onPress={handleClearChat} style={styles.menuButton}>
+                        <Trash2 color={THEME.textSecondary} size={24} />
                     </TouchableOpacity>
 
                     <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
@@ -892,9 +907,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             </View>
                             <TouchableOpacity style={styles.sendButton} onPress={handleSend} disabled={loading}>
                                 {loading ? (
-                                    <ActivityIndicator color={THEME.textPrimary} />
+                                    <ActivityIndicator color="#FFF" />
                                 ) : (
-                                    <Send size={20} color={THEME.textPrimary} />
+                                    <Send size={20} color="#FFF" />
                                 )}
                             </TouchableOpacity>
                         </View>
@@ -1165,7 +1180,7 @@ const styles = StyleSheet.create({
     },
     bubbleText: {
         color: THEME.textPrimary,
-        fontSize: 16,
+        fontSize: 18, // Increased from 16
         fontWeight: '500',
     },
     bubbleArrow: {
@@ -1339,49 +1354,64 @@ const styles = StyleSheet.create({
     },
     inputWrapper: {
         position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: THEME.background,
-        borderTopWidth: 1,
-        borderTopColor: '#333',
-        paddingHorizontal: 16,
-        paddingTop: 8, // Compact input area
-        paddingBottom: Platform.OS === 'ios' ? 10 : 10,
+        bottom: Platform.OS === 'ios' ? 34 : 24,
+        left: 16,
+        right: 16,
+        backgroundColor: '#23263A',
+        borderRadius: 35,
+        padding: 4, // Tighter padding for better fit
+        shadowColor: THEME.accent,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 10,
+        borderWidth: 2,
+        borderColor: THEME.accent,
+        justifyContent: 'center',
     },
     inputContainer: {
         flexDirection: 'row',
-        alignItems: 'center',
-        paddingBottom: Platform.OS === 'ios' ? 20 : 0,
+        alignItems: 'center', // Strict vertical centering
+        justifyContent: 'space-between',
+        height: 44,
+        paddingHorizontal: 4, // Add slight internal padding
     },
     textInputWrapper: {
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: THEME.inputBackground,
-        borderRadius: 25,
-        paddingHorizontal: 16,
-        height: 50,
-        marginRight: 12,
-        borderWidth: 1,
-        borderColor: '#333',
+        backgroundColor: 'transparent',
+        paddingHorizontal: 8, // Reduced from 12
+        height: '100%',
+        marginRight: 4,
     },
     textInput: {
         flex: 1,
         color: THEME.textPrimary,
-        fontSize: 16,
+        fontSize: 16, // Slightly smaller to match button scale better
         height: '100%',
+        fontWeight: '500',
+        textAlignVertical: 'center',
+        paddingVertical: 0,
     },
     micButton: {
-        padding: 4,
+        padding: 8,
     },
     sendButton: {
-        width: 50,
-        height: 50,
+        width: 40, // Slightly smaller button (was 44) to fit tighter padding
+        height: 40,
         backgroundColor: THEME.accent,
-        borderRadius: 14,
+        borderRadius: 20,
         justifyContent: 'center',
         alignItems: 'center',
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 0 }, // Centered shadow
+        shadowOpacity: 0.3,
+        shadowRadius: 2,
+        elevation: 2,
+        margin: 0,
+        alignSelf: 'center',
+        transform: [{ translateY: -3 }], // Move up 3 points vertically
     },
     chatContainer: {
         flex: 1,
@@ -1392,7 +1422,7 @@ const styles = StyleSheet.create({
     },
     chatListContent: {
         paddingHorizontal: 20,
-        paddingBottom: 80, // Adjusted for compact input
+        paddingBottom: 120, // Increased padding to clear floating input
         paddingTop: 0, // Remove top padding
     },
     messageBubble: {

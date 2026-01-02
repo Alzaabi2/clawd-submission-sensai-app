@@ -8,8 +8,10 @@ import {
     Dimensions,
     Image,
     Modal,
-    SafeAreaView
+    SafeAreaView,
+    Alert
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Video } from 'expo-av';
 import { X, Share2, Bookmark, ChevronLeft } from 'lucide-react-native';
 
@@ -25,11 +27,40 @@ const THEME = {
 
 const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
     const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+    const [savedTechniques, setSavedTechniques] = useState([]);
 
     // If no plan or empty, show loading or empty state
     if (!plan || plan.length === 0) {
         return null; // Or a loading spinner
     }
+
+    const handleSaveGif = async (gifUrl, name) => {
+        try {
+            // Load current saved techniques
+            const saved = await AsyncStorage.getItem('savedTechniques');
+            const currentSaved = saved ? JSON.parse(saved) : [];
+            
+            // Check if already saved
+            const alreadySaved = currentSaved.some(t => t.gifUrl === gifUrl);
+            if (alreadySaved) {
+                Alert.alert('Already Saved', 'This technique is already in your collection.');
+                return;
+            }
+            
+            const newTechnique = { 
+                name: name || 'Saved Technique', 
+                gifUrl, 
+                date: new Date().toISOString() 
+            };
+            const updated = [...currentSaved, newTechnique];
+            setSavedTechniques(updated);
+            await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+            Alert.alert('Saved!', 'Technique saved to your collection.');
+        } catch (error) {
+            console.error('Error saving technique:', error);
+            Alert.alert('Error', 'Failed to save technique. Please try again.');
+        }
+    };
 
     return (
         <Modal
@@ -99,7 +130,10 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                                 )}
 
                                 <View style={styles.cardActions}>
-                                    <TouchableOpacity style={styles.actionButton}>
+                                    <TouchableOpacity 
+                                        style={styles.actionButton}
+                                        onPress={() => handleSaveGif(item.gifUrl, item.technique)}
+                                    >
                                         <Bookmark size={20} color={THEME.textSecondary} />
                                         <Text style={styles.actionText}>Save</Text>
                                     </TouchableOpacity>
