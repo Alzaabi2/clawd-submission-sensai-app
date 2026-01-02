@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect } from 'react';
 import { Platform, Alert, Linking } from 'react-native';
 import Constants from 'expo-constants';
 
@@ -138,7 +138,7 @@ export const RevenueCatProvider = ({ children }) => {
   const purchasePackage = async (packageToPurchase) => {
     try {
       setIsLoadingPurchases(true);
-      const { customerInfo, productIdentifier } = await Purchases.purchasePackage(packageToPurchase);
+      const { customerInfo } = await Purchases.purchasePackage(packageToPurchase);
       
       updateCustomerInfo(customerInfo);
       return { success: true, customerInfo };

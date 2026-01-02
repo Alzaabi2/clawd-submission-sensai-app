@@ -8,24 +8,14 @@ import {
     Modal,
     TextInput,
     Dimensions,
-    Image,
+
     KeyboardAvoidingView,
     Platform,
     TouchableWithoutFeedback,
     Keyboard
 } from 'react-native';
 import {
-    Calendar,
-    Mic,
-    Save,
-    X,
-    Activity,
-    Clock,
-    Award,
-    ChevronRight,
     Plus,
-    BookOpen,
-    BarChart2,
     Sparkles
 } from 'lucide-react-native';
 
@@ -46,7 +36,7 @@ const THEME = {
 
 const { width } = Dimensions.get('window');
 
-const MatDiary = ({ isVisible, onClose }) => {
+const MatDiary = () => {
     // Get current date info
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -616,7 +606,7 @@ const MatDiary = ({ isVisible, onClose }) => {
                                     <Text style={styles.feedbackTitle}>Coach's Feedback</Text>
                                     <View style={[styles.feedbackCard, { borderLeftColor: getScoreColor(analysisResult.score) }]}>
                                         <Text style={styles.feedbackText}>
-                                            "{analysisResult.feedback || 'Great job on the mats today!'}"
+                                            &quot;{analysisResult.feedback || 'Great job on the mats today!'}&quot;
                                         </Text>
                                     </View>
                                 </View>
@@ -626,7 +616,7 @@ const MatDiary = ({ isVisible, onClose }) => {
                                     <Text style={styles.feedbackTitle}>Focus Areas</Text>
                                     {analysisResult.recommendations?.map((rec, index) => (
                                         <View key={index} style={styles.recommendationItem}>
-                                            <View style={[styles.bulletPoint, { backgroundColor: getScoreColor(analysisResult.score) }]} />
+                                        <View style={[styles.bulletPoint, { backgroundColor: getScoreColor(analysisResult.score) }]} />
                                             <Text style={styles.recommendationText}>{rec}</Text>
                                         </View>
                                     ))}

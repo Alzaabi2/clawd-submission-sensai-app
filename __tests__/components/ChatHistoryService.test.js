@@ -76,7 +76,8 @@ describe('ChatHistoryService', () => {
         },
         body: JSON.stringify({
           question: 'Test question',
-          sessionId: 'session_123'
+          sessionId: 'session_123',
+          mode: 'standard'
         }),
         signal: expect.any(AbortSignal)
       });

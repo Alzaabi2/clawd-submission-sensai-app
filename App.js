@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { RevenueCatProvider } from './components/RevenueCatProvider';
 
@@ -6,7 +7,7 @@ import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Logo from './assets/images/logo.png';
 import { useDevMode } from './components/hooks/useDevMode';
 import LoadingAnimation from './components/LoadingAnimation';
-import HomePage from './components/HomePage';
+
 import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
@@ -127,9 +128,24 @@ export default function App() {
     <RevenueCatProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         {isAuthenticated ? (
-          <ChatHomeScreen
-            onMenuPress={() => setIsMenuVisible(true)}
-          />
+          hasCompletedOnboarding ? (
+            <ChatHomeScreen
+              onMenuPress={() => setIsMenuVisible(true)}
+            />
+          ) : (
+            <OnboardingSequence
+              onComplete={async (data) => {
+                console.log('Onboarding completed with data:', data);
+                try {
+                  await AsyncStorage.setItem('userOnboardingData', JSON.stringify(data));
+                  console.log('Onboarding data saved to AsyncStorage');
+                } catch (e) {
+                  console.error('Failed to save onboarding data:', e);
+                }
+                setHasCompletedOnboarding(true);
+              }}
+            />
+          )
         ) : (
           <View style={{ flex: 1 }} >
             <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />

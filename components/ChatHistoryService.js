@@ -5,10 +5,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TechniqueService } from './TechniqueService';
-
-// For iOS Simulator, localhost points to your Mac
-export const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//export const API_BASE_URL = 'http://localhost:3001';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 const SESSION_ID_KEY = 'chatSessionId';
 
 // Simple request cache to avoid duplicate calls
@@ -54,6 +52,9 @@ export class ChatHistoryService {
         return requestCache.get(cacheKey);
       }
 
+      // Get auth headers (includes JWT token if user is authenticated)
+      const authHeaders = await getAuthHeaders();
+
       // Add timeout and abort controller for faster failure handling
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
@@ -65,7 +66,8 @@ export class ChatHistoryService {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache',
           'Connection': 'keep-alive',
-          'Accept-Encoding': 'gzip, deflate, br'
+          'Accept-Encoding': 'gzip, deflate, br',
+          ...authHeaders  // Add authentication token
         },
         body: JSON.stringify({
           question: question,
@@ -123,7 +125,10 @@ export class ChatHistoryService {
    */
   static async getChatHistory(sessionId) {
     try {
-      const response = await fetch(`${API_BASE_URL}/chat-history/${sessionId}`);
+      const authHeaders = await getAuthHeaders();
+      const response = await fetch(`${API_BASE_URL}/chat-history/${sessionId}`, {
+        headers: authHeaders
+      });
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -154,8 +159,10 @@ export class ChatHistoryService {
    */
   static async clearChatHistory(sessionId) {
     try {
+      const authHeaders = await getAuthHeaders();
       const response = await fetch(`${API_BASE_URL}/chat-history/${sessionId}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: authHeaders
       });
 
       if (!response.ok) {

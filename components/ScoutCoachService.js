@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const API_BASE_URL = 'https://subsensai-api.onrender.com';
-//const API_BASE_URL = 'http://localhost:3001';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 const SESSION_ID_KEY = 'scoutChatSessionId';
 
 const requestCache = new Map();
@@ -30,6 +29,16 @@ export class ScoutCoachService {
     }
 
     try {
+      let onboardingData = null;
+      try {
+        const storedData = await AsyncStorage.getItem('userOnboardingData');
+        if (storedData) {
+          onboardingData = JSON.parse(storedData);
+        }
+      } catch (e) {
+        console.error('ScoutCoachService: Error reading onboarding data', e);
+      }
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
 
@@ -38,10 +47,12 @@ export class ScoutCoachService {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          ...authHeaders
         },
         body: JSON.stringify({
           question,
           sessionId,
+          onboardingData,
         }),
         signal: controller.signal,
       });

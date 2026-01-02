@@ -17,7 +17,6 @@ import {
     Alert,
     Modal,
     Animated,
-    TouchableWithoutFeedback,
     Keyboard
 } from 'react-native';
 import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit } from 'lucide-react-native';
@@ -151,9 +150,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
-    const { simulatePurchase, presentPaywall, isPremiumUser } = useRevenueCat();
+    const { presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
-    const { checkAndIncrementUsage, getRemainingRequests } = useUsageLimit();
+    const { checkAndIncrementUsage } = useUsageLimit();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -272,7 +271,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [isMenuVisible, setIsMenuVisible] = useState(false);
-    const [isSearching, setIsSearching] = useState(false);
 
     // Quick Action Carousel State
     const [quickActionModalVisible, setQuickActionModalVisible] = useState(false);
@@ -518,10 +516,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             // If the user pauses typing, we could trigger backend search.
 
             setSearchResults(localMatches);
-            setIsSearching(false);
         } else {
             setSearchResults([]);
-            setIsSearching(false);
         }
     };
 
@@ -568,10 +564,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         }
     };
 
-    const handleCounter = (techniqueName) => {
-        handleSuggestedQuestionPress(`What is the counter to ${techniqueName || 'this'}?`);
-        handleSend();
-    };
+
 
     const handleLogout = async () => {
         try {

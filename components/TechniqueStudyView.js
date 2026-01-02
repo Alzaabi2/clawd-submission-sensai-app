@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
     View,
     Text,
@@ -13,9 +13,9 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Video } from 'expo-av';
-import { X, Share2, Bookmark, ChevronLeft } from 'lucide-react-native';
+import { X, Share2, Bookmark } from 'lucide-react-native';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 const THEME = {
     background: '#F5F5F7', // Editorial light gray/white feel
@@ -26,9 +26,12 @@ const THEME = {
 };
 
 const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
+<<<<<<< HEAD
+=======
     const [activeVideoIndex, setActiveVideoIndex] = useState(0);
     const [savedTechniques, setSavedTechniques] = useState([]);
 
+>>>>>>> 3c04f008c4edbfb96180c163a9f9ed05dfe8fb86
     // If no plan or empty, show loading or empty state
     if (!plan || plan.length === 0) {
         return null; // Or a loading spinner
