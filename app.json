@@ -18,9 +18,19 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.sensai.submission",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to analyze your BJJ sparring videos.",
+        "NSMicrophoneUsageDescription": "This app needs access to your microphone for video analysis."
       }
     },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to let you upload sparring videos for analysis."
+        }
+      ]
+    ],
     "android": {
       "package": "com.sensai.submission"
     },

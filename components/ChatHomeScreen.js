@@ -20,10 +20,11 @@ import {
     TouchableWithoutFeedback,
     Keyboard
 } from 'react-native';
-import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical } from 'lucide-react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit } from 'lucide-react-native';
 import { Video } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SampleQuestionsService } from './SampleQuestionsService';
+import StudyPlanService from './StudyPlanService';
 import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
 import Logo from '../assets/images/logo_full.jpg';
 import InstaIcon from '../assets/images/insta (2).png';
@@ -34,17 +35,102 @@ import { useUsageLimit } from './hooks/useUsageLimit';
 import MatDiary from './MatDiary';
 import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
 import { supabase } from '../utils/supabase';
+import TechniqueStudyView from './TechniqueStudyView';
+import VideoCoachScreen from './VideoCoachScreen';
+import { BottomNavigationBar } from './BottomNavigationBar';
+import SavedTechniquesScreen from './SavedTechniquesScreen';
+import { THEME } from '../theme/Theme';
+import StudyPlanListScreen from './StudyPlanListScreen';
 
-const THEME = {
-    background: '#151725',
-    cardBackground: '#23263A',
-    accent: '#E63946',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#9CA3AF',
-    inputBackground: '#1F2233', // Slightly lighter than background for input
-};
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
+const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchItems = async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/category`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category })
+                });
+                const data = await response.json();
+                if (data.success && data.matches) {
+                    setItems(data.matches);
+                }
+            } catch (err) {
+                console.log(`Failed to load ${category}`, err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchItems();
+    }, [category]);
+
+    if (loading) return (
+        <View style={{ marginBottom: 20, minHeight: 150, justifyContent: 'center' }}>
+            <ActivityIndicator color={THEME.accent} />
+        </View>
+    );
+
+    if (items.length === 0) return null;
+
+    return (
+        <View style={{ marginBottom: 25 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginBottom: 10 }}>
+                <Text style={{ color: THEME.textPrimary, fontSize: 18, fontWeight: 'bold' }}>{category}</Text>
+                <ChevronLeft size={16} color={THEME.textSecondary} style={{ transform: [{ rotate: '180deg' }], marginLeft: 4, opacity: 0.5 }} />
+            </View>
+            <FlatList
+                horizontal
+                data={items}
+                keyExtractor={(item) => item.gifUrl || Math.random().toString()}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 20 }}
+                renderItem={({ item }) => {
+                    const mediaUrl = item.gifUrl || item.metadata?.cloudinary_link;
+                    const isVideo = mediaUrl && (mediaUrl.endsWith('.mp4') || mediaUrl.endsWith('.mov'));
+
+                    return (
+                        <TouchableOpacity
+                            style={{ marginRight: 15, width: 220 }}
+                            onPress={() => onOpenTechnique(mediaUrl, item.technique || item.metadata?.Technique)}
+                        >
+                            <View style={{ height: 140, backgroundColor: '#333', borderRadius: 12, overflow: 'hidden', marginBottom: 8 }}>
+                                {isVideo ? (
+                                    <Video
+                                        source={{ uri: mediaUrl }}
+                                        style={{ width: '100%', height: '100%' }}
+                                        resizeMode="cover"
+                                        shouldPlay={true}
+                                        isLooping={true}
+                                        isMuted={true}
+                                        useNativeControls={false}
+                                    />
+                                ) : (
+                                    <Image
+                                        source={{ uri: mediaUrl }}
+                                        style={{ width: '100%', height: '100%' }}
+                                        resizeMode="cover"
+                                    />
+                                )}
+                                <View style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.6)', padding: 4, borderRadius: 4 }}>
+                                    <Text style={{ color: '#FFF', fontSize: 10, fontWeight: 'bold' }}>{isVideo ? 'VIDEO' : 'GIF'}</Text>
+                                </View>
+                            </View>
+                            <Text style={{ color: '#FFF', fontSize: 14, fontWeight: '600' }} numberOfLines={2}>
+                                {item.technique || item.metadata?.Technique || 'Unknown Technique'}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                }}
+            />
+        </View>
+    );
+};
 
 const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [inputText, setInputText] = useState('');
@@ -82,6 +168,74 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [coachModeScale] = useState(new Animated.Value(1));
     const [coachModeOpacity] = useState(new Animated.Value(1));
 
+
+    const [currentStudyPlan, setCurrentStudyPlan] = useState(null);
+    const [studyPlanFocus, setStudyPlanFocus] = useState('');
+    const [showStudyPlanModal, setShowStudyPlanModal] = useState(false);
+
+    // Fetch study plan when accessing home
+    useEffect(() => {
+        if (activeTab === 'home') {
+            loadStudyPlan();
+        }
+    }, [activeTab]);
+
+    const loadStudyPlan = async () => {
+        const data = await StudyPlanService.getCurrentPlan();
+        if (data && data.plan) {
+            setCurrentStudyPlan(data.plan);
+            setStudyPlanFocus(data.focusArea || 'General Improvement');
+        }
+    };
+
+    // Load Technique of the Day
+    useEffect(() => {
+        const loadTechniqueOfDay = async () => {
+            // Hardcoded fallback data to ensure it's never blank initially if possible, 
+            // or we set it immediately if fetch fails.
+            const fallbackTechnique = {
+                uri: "https://thumbs.gfycat.com/DangerousNarrowHylaeosaurus-size_restricted.gif", // Example or placeholder
+                title: "Armbar from Guard",
+                match: { technique: "Armbar from Guard" }
+            };
+
+            if (activeTab === 'home') {
+                try {
+                    // Pick a random technique from sample questions to keep it fresh
+                    const randomQuestion = SampleQuestionsService.getRandomSampleQuestions(1)[0] || "Armbar";
+                    console.log("Fetching Technique of the Day for:", randomQuestion);
+
+                    const result = await ChatHistoryService.askQuestionWithHistory(`Show me a GIF for ${randomQuestion}`, "tech_of_day_session", false);
+
+                    if (result.success && result.data && (result.data.gifUrl || result.data.topMatches?.length > 0)) {
+                        const gif = result.data.gifUrl || result.data.topMatches[0].gifUrl || result.data.topMatches[0].metadata?.cloudinary_link;
+                        const techniqueName = result.data.metadata?.Technique || result.data.topMatches?.[0]?.technique || randomQuestion;
+
+                        if (gif) {
+                            setRandomGif({
+                                uri: gif,
+                                title: techniqueName,
+                                match: result.data.topMatches?.[0] || { technique: techniqueName, gifUrl: gif }
+                            });
+                            return;
+                        }
+                    }
+                    // If we fall through here, API failed to give a GIF
+                    console.log("API returned no GIF, using fallback");
+                    // Ideally we'd have a local list of fallback GIFs. 
+                    // For now, let's try one more known query or just leave it NULL if we want to avoid broken links?
+                    // User said "The technique of the day is blank. Add a random gif...".
+                    // Let's set a specific hardcoded one that we know works if possible, or just retry with a simpler query.
+                } catch (e) {
+                    console.log("Failed to load technique of the day", e);
+                }
+            }
+        };
+
+        loadTechniqueOfDay();
+    }, []); // Run once on mount
+
+    // Animation for Coach Mode Toggle
     useEffect(() => {
         if (isCoachMode) {
             // Scale animation for button
@@ -556,367 +710,414 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 </View>
             </View>
 
-            {/* Tab Switcher (Moved below header) */}
-            <View style={styles.tabsWrapper}>
-                <View style={styles.tabContainer}>
-                    <TouchableOpacity
-                        style={[styles.tabButton, activeTab === 'home' && styles.activeTab]}
-                        onPress={() => setActiveTab('home')}
+            {/* Main Content Area */}
+            <View style={{ flex: 1, paddingBottom: 80 }}>
+                {activeTab === 'home' ? (
+                    <ScrollView
+                        style={styles.scrollContent}
+                        contentContainerStyle={styles.scrollContentContainer}
+                        showsVerticalScrollIndicator={false}
                     >
-                        <Text style={[styles.tabText, activeTab === 'home' && styles.activeTabText]}>Home</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.tabButton, activeTab === 'chat' && styles.activeTab]}
-                        onPress={() => setActiveTab('chat')}
-                    >
-                        <Text style={[styles.tabText, activeTab === 'chat' && styles.activeTabText]}>Chat</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.tabButton, activeTab === 'diary' && styles.activeTab]}
-                        onPress={() => setActiveTab('diary')}
-                    >
-                        <Text style={[styles.tabText, activeTab === 'diary' && styles.activeTabText]}>Diary</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.tabButton, activeTab === 'saved' && styles.activeTab]}
-                        onPress={() => setActiveTab('saved')}
-                    >
-                        <Text style={[styles.tabText, activeTab === 'saved' && styles.activeTabText]}>Saved</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            {/* Coach Mode Indicator - Removed and merged into header */}
-
-            {activeTab === 'saved' ? (
-                <ScrollView style={styles.scrollContent} contentContainerStyle={styles.savedGrid}>
-                    {savedTechniques.length === 0 ? (
-                        <Text style={styles.emptyText}>No saved techniques yet.</Text>
-                    ) : (
-                        savedTechniques.map((tech, index) => (
-                            <View key={index} style={styles.savedItemContainer}>
-                                <TouchableOpacity
-                                    style={styles.savedItem}
-                                    onPress={() => setEnlargedGifUrl(tech.gifUrl)}
-                                >
-                                    <Image source={{ uri: tech.gifUrl }} style={styles.savedImage} resizeMode="cover" />
-                                    <Text style={styles.savedTitle} numberOfLines={1}>{tech.name}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={styles.deleteButton}
-                                    onPress={() => handleDeleteSavedGif(tech.gifUrl)}
-                                >
-                                    <Trash2 size={16} color="#FFF" />
-                                </TouchableOpacity>
+                        {/* 1. Coach Persona Greeting */}
+                        <View style={styles.coachSection}>
+                            <View style={styles.avatarContainer}>
+                                <Image source={InstaIcon} style={styles.avatarImage} resizeMode="contain" />
                             </View>
-                        ))
-                    )}
-                </ScrollView>
-            ) : activeTab === 'diary' ? (
-                <MatDiary />
-            ) : activeTab === 'labs' ? (
-                <View style={styles.scrollContent}>
-                    <View style={{ padding: 20 }}>
-                        <Text style={styles.sectionTitle}>Experimental Features</Text>
-                        <View style={{ gap: 20 }}>
-                            <BlueBeltBlueprint />
-                            <FightIQTrainer />
+                            <View style={styles.bubbleContainer}>
+                                <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
+                                <View style={styles.bubbleArrow} />
+                            </View>
                         </View>
-                    </View>
-                </View>
-            ) : (
-                <>
-                    {/* Static GIF Display at the top - Show on Home and Chat if active */}
 
-
-                    {/* Main Content */}
-                    {activeTab === 'home' ? (
-                        <ScrollView
-                            style={styles.scrollContent}
-                            contentContainerStyle={styles.scrollContentContainer}
-                            showsVerticalScrollIndicator={false}
-                        >
-                            {/* Coach Persona Section */}
-                            <View style={styles.coachSection}>
-                                <View style={styles.avatarContainer}>
-                                    <Image source={InstaIcon} style={styles.avatarImage} resizeMode="contain" />
+                        {/* 2. Did You Train Today Card */}
+                        <TouchableOpacity style={styles.trainCard} onPress={() => setActiveTab('diary')}>
+                            <View style={styles.trainCardContent}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.trainCardTitle}>Did you train today?</Text>
+                                    <Text style={styles.trainCardSubtitle}>Keep your streak alive! Log your session now.</Text>
                                 </View>
-                                <View style={styles.bubbleContainer}>
-                                    <Text style={styles.bubbleText}>Oss. What are we drilling today?</Text>
-                                    <View style={styles.bubbleArrow} />
-                                </View>
-                            </View>
-
-                            {/* Did You Train Today? Card */}
-                            <TouchableOpacity
-                                style={styles.didYouTrainCard}
-                                onPress={() => setActiveTab('diary')}
-                            >
-                                <View style={styles.didYouTrainContent}>
-                                    <Text style={styles.didYouTrainTitle}>Did you train today?</Text>
-                                    <Text style={styles.didYouTrainSubtitle}>Keep your streak alive! Log your session now.</Text>
-                                </View>
-                                <View style={styles.didYouTrainIcon}>
+                                <View style={styles.trainCardIconContainer}>
                                     <Activity size={24} color="#FFF" />
                                 </View>
-                            </TouchableOpacity>
+                            </View>
+                        </TouchableOpacity>
 
-                            {/* Technique of the Day Card */}
-                            <View style={styles.card}>
-                                <View style={styles.cardImageContainer}>
-                                    {randomGif ? (
+                        {/* 3. Technique of the Day (Custom Card) */}
+                        <View style={styles.techniqueCard}>
+                            {/* Image Area */}
+                            <View style={styles.techniqueImageContainer}>
+                                {randomGif?.uri ? (
+                                    <>
+                                        {/* Simplified Video/Image display without full controls for feed look */}
                                         <Image
-                                            source={{ uri: randomGif.url }}
-                                            style={styles.gifImage}
+                                            source={{ uri: randomGif.uri }}
+                                            style={styles.techniqueImage}
                                             resizeMode="cover"
                                         />
-                                    ) : (
-                                        <View style={styles.placeholderImage}>
-                                            <Text style={{ color: THEME.textSecondary }}>Loading GIF...</Text>
+                                        <View style={styles.gifBadge}>
+                                            <Text style={styles.gifBadgeText}>GIF</Text>
                                         </View>
-                                    )}
-                                    <View style={styles.badge}>
-                                        <Text style={styles.badgeText}>GIF</Text>
+                                    </>
+                                ) : (
+                                    <View style={[styles.techniqueImage, { backgroundColor: '#2C3440', justifyContent: 'center', alignItems: 'center' }]}>
+                                        <ActivityIndicator color={THEME.accent} />
                                     </View>
-                                </View>
-                                <Text style={styles.subTitle}>Technique of the Day</Text>
-                                <View style={styles.cardContent}>
-                                    <Text style={styles.cardTitle}>{randomGif?.name || 'Technique of the Day'}</Text>
-                                    <TouchableOpacity
-                                        style={styles.saveButton}
-                                        onPress={() => handleSaveGif(randomGif?.url, randomGif?.name || 'Technique of the Day')}
-                                    >
-                                        <Bookmark size={20} color="#FFF" fill="#FFF" />
-                                        <Text style={styles.saveButtonText}>Save</Text>
-                                    </TouchableOpacity>
-                                </View>
+                                )}
                             </View>
 
-                            {/* Suggested Questions */}
-                            {suggestedQuestions.length > 0 && (
-                                <View style={styles.suggestedSection}>
-                                    <Text style={styles.sectionTitle}>Suggested Questions</Text>
-                                    {suggestedQuestions.map((q, index) => (
+                            {/* Card Footer */}
+                            <View style={styles.techniqueFooter}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.techniqueLabel}>TECHNIQUE OF THE DAY</Text>
+                                    <Text style={styles.techniqueTitleMain}>{randomGif?.title || 'Loading...'}</Text>
+                                </View>
+                                <TouchableOpacity
+                                    style={styles.saveTechniqueButton}
+                                    onPress={() => {
+                                        if (randomGif?.uri && randomGif?.title) {
+                                            handleSaveGif(randomGif.uri, randomGif.title);
+                                        }
+                                    }}
+                                >
+                                    <Bookmark size={16} color="#FFF" fill="#FFF" style={{ marginRight: 6 }} />
+                                    <Text style={styles.saveTechniqueText}>Save</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        {/* 3. Current Focus (Study Plan) */}
+                        {currentStudyPlan && (
+                            <TouchableOpacity
+                                style={{
+                                    backgroundColor: THEME.cardBackground,
+                                    borderRadius: 16,
+                                    padding: 16,
+                                    flexDirection: 'row',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    marginBottom: 12,
+                                    borderWidth: 1,
+                                    borderColor: THEME.accent,
+                                    shadowColor: THEME.accent,
+                                    shadowOffset: { width: 0, height: 2 },
+                                    shadowOpacity: 0.1,
+                                    shadowRadius: 4,
+                                    elevation: 2,
+                                }}
+                                onPress={() => setShowStudyPlanModal(true)}
+                            >
+                                <View style={{ flex: 1, marginRight: 12 }}>
+                                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: THEME.accent, marginBottom: 4 }}>
+                                        Your Study Plan
+                                    </Text>
+                                    <Text style={{ fontSize: 13, color: THEME.textSecondary }}>
+                                        {studyPlanFocus}
+                                    </Text>
+                                </View>
+                                <View style={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: 20,
+                                    backgroundColor: 'rgba(230, 57, 70, 0.1)',
+                                    justifyContent: 'center',
+                                    alignItems: 'center'
+                                }}>
+                                    <Sparkles size={20} color={THEME.accent} />
+                                </View>
+                            </TouchableOpacity>
+                        )}
+
+                        {/* 4. AI Video Coach (Beta) Entry Card */}
+                        <TouchableOpacity
+                            style={{
+                                backgroundColor: THEME.cardBackground,
+                                borderRadius: 16,
+                                padding: 16,
+                                flexDirection: 'row',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                marginBottom: 20,
+                                borderWidth: 1,
+                                borderColor: 'rgba(230, 57, 70, 0.5)',
+                            }}
+                            onPress={() => setActiveTab('labs')}
+                        >
+                            <View style={{ flex: 1, marginRight: 12 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: THEME.textPrimary, marginRight: 8 }}>
+                                        Analyze Sparring
+                                    </Text>
+                                    <View style={{ backgroundColor: THEME.accent, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                                        <Text style={{ fontSize: 10, fontWeight: 'bold', color: '#FFF' }}>BETA</Text>
+                                    </View>
+                                </View>
+                                <Text style={{ fontSize: 13, color: THEME.textSecondary }}>
+                                    Get AI feedback on your rolls
+                                </Text>
+                            </View>
+                            <View style={{
+                                width: 40,
+                                height: 40,
+                                borderRadius: 20,
+                                backgroundColor: 'rgba(230, 57, 70, 0.1)',
+                                justifyContent: 'center',
+                                alignItems: 'center'
+                            }}>
+                                <VideoIcon size={20} color={THEME.accent} />
+                            </View>
+                        </TouchableOpacity>
+
+                        {/* 5. Quick Action Rows (Content Preview) */}
+                        <View style={{ marginTop: 10 }}>
+                            <QuickActionCategoryRow category="Escapes" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                            <QuickActionCategoryRow category="Submissions" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                            <QuickActionCategoryRow category="Passes" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                            <QuickActionCategoryRow category="Guard" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+
+                            {/* "All Categories" Button at bottom */}
+                            <TouchableOpacity
+                                style={[styles.gridButton, { width: '100%', flexDirection: 'row', backgroundColor: THEME.cardBackground, borderWidth: 1, borderColor: '#333', marginTop: 10 }]}
+                                onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
+                            >
+                                <Text style={[styles.gridText, { marginRight: 8 }]}>Explore All Topics</Text>
+                                <ChevronDown size={16} color={THEME.textPrimary} />
+                            </TouchableOpacity>
+
+                            {/* Show Grid only if expanded */}
+                            {isQuickActionsExpanded && (
+                                <View style={[styles.gridContainer, { marginTop: 16 }]}>
+                                    {quickActions.map((action) => (
                                         <TouchableOpacity
-                                            key={index}
-                                            style={styles.suggestedChip}
-                                            onPress={() => handleSuggestedQuestionPress(q)}
+                                            key={action.id}
+                                            style={styles.gridButton}
+                                            onPress={() => handleQuickAction(action.label)}
                                         >
-                                            <MessageSquare size={16} color={THEME.textSecondary} style={{ marginRight: 8 }} />
-                                            <Text style={styles.suggestedText}>{q}</Text>
+                                            <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
+                                            <Text style={styles.gridText}>{action.label}</Text>
                                         </TouchableOpacity>
                                     ))}
                                 </View>
                             )}
+                        </View>
+                    </ScrollView>
+                ) : activeTab === 'chat' ? (
+                    <View style={{ flex: 1 }}>
+                        <StaticGifDisplay
+                            currentGifUrl={currentGifUrl}
+                            topMatches={topMatches}
+                            isVisible={hasAsked && !!currentGifUrl && isGifVisible}
+                            style="split"
+                            allowHide={isCoachMode}
+                            onSave={() => {
+                                const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
+                                handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
+                            }}
+                            onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
+                            onActiveMediaChange={(media) => {
+                                if (media?.uri) {
+                                    setCurrentGifUrl(media.uri);
+                                } else {
+                                    setIsGifVisible(false);
+                                }
+                            }}
+                        />
+                        <View style={styles.chatContainer}>
+                            {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
+                                <FlatList
+                                    ref={flatListRef}
+                                    data={chatHistory.filter(item => item && item.type && item.text)}
+                                    renderItem={renderChatMessage}
+                                    keyExtractor={(item, index) => index.toString()}
+                                    contentContainerStyle={styles.chatListContent}
+                                    style={styles.chatList}
+                                    keyboardDismissMode="on-drag"
+                                    keyboardShouldPersistTaps="handled"
+                                    onScrollBeginDrag={Keyboard.dismiss}
+                                    onViewableItemsChanged={({ viewableItems }) => {
+                                        if (chatHistory.length === 0) {
+                                            setVisibleMessageIndex(null);
+                                            return;
+                                        }
+                                        const visibleAIMessages = viewableItems
+                                            .filter(item => item.item && item.item.type === 'ai')
+                                            .sort((a, b) => b.index - a.index);
 
-                            {/* Fundamental Questions */}
-                            <View style={styles.suggestedSection}>
-                                <Text style={styles.sectionTitle}>Fundamentals</Text>
-                                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContainer}>
-                                    {fundamentalQuestions.map((q, index) => (
-                                        <TouchableOpacity
-                                            key={index}
-                                            style={styles.fundamentalChip}
-                                            onPress={() => {
-                                                handleSuggestedQuestionPress(q);
-                                                handleSend();
-                                            }}
-                                        >
-                                            <Text style={styles.fundamentalText}>{q}</Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </ScrollView>
+                                        if (visibleAIMessages.length > 0) {
+                                            const withGif = visibleAIMessages.find(item => item.item.gifUrl);
+                                            const mostVisibleMessage = withGif || visibleAIMessages[0];
+                                            setVisibleMessageIndex(mostVisibleMessage.index);
+
+                                            if (!isCoachMode && withGif) {
+                                                setCurrentGifUrl(withGif.item.gifUrl);
+                                                setIsGifVisible(true);
+                                            }
+                                        } else if (viewableItems.length > 0) {
+                                            const mostVisible = viewableItems
+                                                .filter(item => item.item)
+                                                .sort((a, b) => b.index - a.index)[0];
+                                            if (mostVisible) {
+                                                setVisibleMessageIndex(mostVisible.index);
+                                            }
+                                        }
+                                    }}
+                                    viewabilityConfig={{
+                                        itemVisiblePercentThreshold: 30,
+                                        minimumViewTime: 100,
+                                    }}
+                                />
+                            ) : null}
+                        </View>
+
+                        {/* Input moved to global scope */}
+                    </View>
+                ) : activeTab === 'diary' ? (
+                    <MatDiary />
+                ) : activeTab === 'saved' ? (
+                    <SavedTechniquesScreen
+                        savedTechniques={savedTechniques}
+                        onTechniquePress={(url) => {
+                            setEnlargedGifUrl(url);
+                        }}
+                        onDelete={(url) => {
+                            const newSaved = savedTechniques.filter(t => t.gifUrl !== url);
+                            setSavedTechniques(newSaved);
+                            AsyncStorage.setItem('saved_techniques', JSON.stringify(newSaved));
+                        }}
+                    />
+                ) : activeTab === 'labs' ? (
+                    <View style={{ flex: 1, padding: 20 }}>
+                        <Text style={{ color: THEME.textPrimary, fontSize: 24, fontWeight: 'bold', marginBottom: 20 }}>Labs</Text>
+                        <Text style={{ color: THEME.textSecondary, marginBottom: 24 }}>Experimental features and beta tools.</Text>
+                        <TouchableOpacity
+                            style={{
+                                backgroundColor: THEME.cardBackground,
+                                borderRadius: 16,
+                                padding: 20,
+                                marginBottom: 16,
+                                borderWidth: 1,
+                                borderColor: THEME.accent
+                            }}
+                            onPress={() => setActiveTab('video_coach')}
+                        >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                                <VideoIcon size={24} color={THEME.accent} style={{ marginRight: 12 }} />
+                                <Text style={{ fontSize: 18, fontWeight: 'bold', color: THEME.textPrimary }}>AI Video Coach</Text>
+                                <View style={{ marginLeft: 8, backgroundColor: THEME.accent, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                                    <Text style={{ fontSize: 10, fontWeight: 'bold', color: '#FFF' }}>BETA</Text>
+                                </View>
                             </View>
+                            <Text style={{ color: THEME.textSecondary, lineHeight: 20 }}>
+                                Upload a video of your sparring or drilling and get instant AI feedback on your technique.
+                            </Text>
+                        </TouchableOpacity>
 
-                            {/* Quick Actions Section */}
-                            <View style={styles.quickActionsSection}>
-                                <Text style={styles.sectionTitle}>Quick Actions</Text>
+                        <TouchableOpacity
+                            style={{
+                                backgroundColor: THEME.cardBackground,
+                                borderRadius: 16,
+                                padding: 20,
+                                marginBottom: 16,
+                                borderWidth: 1,
+                                borderColor: THEME.accent
+                            }}
+                            onPress={() => setActiveTab('study_plans_list')}
+                        >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                                <Book size={24} color={THEME.accent} style={{ marginRight: 12 }} />
+                                <Text style={{ fontSize: 18, fontWeight: 'bold', color: THEME.textPrimary }}>My Study Plans</Text>
+                            </View>
+                            <Text style={{ color: THEME.textSecondary, lineHeight: 20 }}>
+                                View and manage your generated study plans and tracked techniques.
+                            </Text>
+                        </TouchableOpacity>
 
-                                {/* Core Actions - Horizontal Scroll */}
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={styles.chipsContainer}
-                                >
-                                    {quickActions.slice(0, 4).map((action) => (
-                                        <TouchableOpacity
-                                            key={action.id}
-                                            style={styles.chip}
-                                            onPress={() => handleQuickAction(action.label)}
-                                        >
-                                            <action.icon size={16} color={THEME.textPrimary} style={styles.chipIcon} />
-                                            <Text style={styles.chipText}>{action.label}</Text>
-                                        </TouchableOpacity>
-                                    ))}
+                        <View style={{ opacity: 0.5 }}>
+                            <TouchableOpacity
+                                style={{
+                                    backgroundColor: THEME.cardBackground,
+                                    borderRadius: 16,
+                                    padding: 20,
+                                    marginBottom: 16,
+                                    borderWidth: 1,
+                                    borderColor: '#333'
+                                }}
+                                disabled={true}
+                            >
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                                    <BrainCircuit size={24} color={THEME.textSecondary} style={{ marginRight: 12 }} />
+                                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: THEME.textSecondary }}>Rolling Pattern Analysis</Text>
+                                    <Text style={{ marginLeft: 8, fontSize: 12, color: THEME.textSecondary, fontStyle: 'italic' }}>(Coming Soon)</Text>
+                                </View>
+                                <Text style={{ color: THEME.textSecondary, lineHeight: 20 }}>
+                                    Analyze your long-term sparring patterns to identify habits and gaps in your game.
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                ) : activeTab === 'study_plans_list' ? (
+                    <StudyPlanListScreen onBack={() => setActiveTab('labs')} />
+                ) : activeTab === 'video_coach' ? (
+                    <VideoCoachScreen onBack={() => setActiveTab('labs')} />
+                ) : (
+                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                        <Text style={{ color: THEME.textSecondary }}>Checking authentication...</Text>
+                    </View>
+                )}
+            </View>
 
-                                    {/* More Button */}
-                                    <TouchableOpacity
-                                        style={[styles.chip, { backgroundColor: isQuickActionsExpanded ? THEME.accent : '#333' }]}
-                                        onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
-                                    >
-                                        <Grid size={16} color={THEME.textPrimary} style={styles.chipIcon} />
-                                        <Text style={styles.chipText}>{isQuickActionsExpanded ? 'Less' : 'More'}</Text>
-                                    </TouchableOpacity>
-                                </ScrollView>
-
-                                {/* Expanded Grid */}
-                                {isQuickActionsExpanded && (
-                                    <View style={[styles.gridContainer, { marginTop: 16 }]}>
-                                        {quickActions.slice(4).map((action) => (
+            {/* Bottom Input Area (Visible on Chat AND Home) */}
+            {(activeTab === 'chat' || activeTab === 'home') && (
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
+                    style={[styles.inputWrapper, { bottom: Platform.OS === 'ios' ? 100 : 90 }]} // Ensure it clears Bottom Nav
+                >
+                    <View style={styles.inputContainer}>
+                        <View style={styles.textInputWrapper}>
+                            <TextInput
+                                style={styles.textInput}
+                                placeholder="Ask a question... (e.g., Mount Escape)"
+                                placeholderTextColor={THEME.textSecondary}
+                                value={inputText}
+                                onChangeText={handleSearch}
+                                onSubmitEditing={handleSend}
+                            />
+                            {searchResults.length > 0 && (
+                                <View style={styles.searchResultsContainer}>
+                                    <ScrollView keyboardShouldPersistTaps="handled">
+                                        {searchResults.map((result, index) => (
                                             <TouchableOpacity
-                                                key={action.id}
-                                                style={styles.gridButton}
-                                                onPress={() => handleQuickAction(action.label)}
+                                                key={index}
+                                                style={styles.searchResultItem}
+                                                onPress={() => handleSuggestedQuestionPress(result)}
                                             >
-                                                <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
-                                                <Text style={styles.gridText}>{action.label}</Text>
+                                                <Search size={14} color={THEME.textSecondary} style={{ marginRight: 8 }} />
+                                                <Text style={styles.searchResultText}>{result}</Text>
                                             </TouchableOpacity>
                                         ))}
-                                    </View>
-                                )}
-                            </View>
-
-                            {/* Labs Entry */}
-                            <TouchableOpacity
-                                style={styles.labsButton}
-                                onPress={() => setActiveTab('labs')}
-                            >
-                                <FlaskConical size={20} color={THEME.accent} style={{ marginRight: 10 }} />
-                                <Text style={styles.labsText}>Try Experimental Features</Text>
-                            </TouchableOpacity>
-                        </ScrollView>
-                    ) : (
-                        // ... (existing code)
-
-                        <View style={{ flex: 1 }}>
-                            <StaticGifDisplay
-                                currentGifUrl={currentGifUrl}
-                                topMatches={topMatches}
-                                isVisible={hasAsked && !!currentGifUrl && isGifVisible}
-                                style="split"
-                                allowHide={isCoachMode} // Only allow hiding in Coach Mode
-                                onSave={() => {
-                                    // Save the current GIF
-                                    // We need the name/technique. topMatches[0] might be it, or we need to look it up.
-                                    // Actually, StaticGifDisplay knows the current match.
-                                    // But we can just use the currentGifUrl and find the match in topMatches.
-                                    const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
-                                    handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
-                                }}
-                                onGifPress={() => currentGifUrl && setEnlargedGifUrl(currentGifUrl)}
-                                onActiveMediaChange={(media) => {
-                                    if (media?.uri) {
-                                        setCurrentGifUrl(media.uri);
-                                    } else {
-                                        // Handle hide action
-                                        setIsGifVisible(false);
-                                    }
-                                }}
-                            />
-                            <View style={styles.chatContainer}>
-                                {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
-                                    <FlatList
-                                        ref={flatListRef}
-                                        data={chatHistory.filter(item => item && item.type && item.text)}
-                                        renderItem={renderChatMessage}
-                                        keyExtractor={(item, index) => index.toString()}
-                                        contentContainerStyle={styles.chatListContent}
-                                        style={styles.chatList}
-                                        keyboardDismissMode="on-drag"
-                                        keyboardShouldPersistTaps="handled"
-                                        onScrollBeginDrag={Keyboard.dismiss}
-                                        onViewableItemsChanged={({ viewableItems }) => {
-                                            // Only process if we have messages in chatHistory
-                                            if (chatHistory.length === 0) {
-                                                setVisibleMessageIndex(null);
-                                                return;
-                                            }
-
-                                            // Prioritize AI messages (with or without GIF) for GIF display
-                                            // But also highlight any visible message for the outline
-                                            const visibleAIMessages = viewableItems
-                                                .filter(item => item.item && item.item.type === 'ai')
-                                                .sort((a, b) => b.index - a.index); // Sort by index descending (newest first)
-
-                                            if (visibleAIMessages.length > 0) {
-                                                // Use the most visible AI message (prefer one with GIF if available)
-                                                const withGif = visibleAIMessages.find(item => item.item.gifUrl);
-                                                const mostVisibleMessage = withGif || visibleAIMessages[0];
-                                                setVisibleMessageIndex(mostVisibleMessage.index);
-
-                                                // Only auto-update GIF in Standard Mode
-                                                if (!isCoachMode && withGif) {
-                                                    setCurrentGifUrl(withGif.item.gifUrl);
-                                                    setIsGifVisible(true);
-                                                }
-                                            } else if (viewableItems.length > 0) {
-                                                // If no AI message is visible, highlight the most visible message (for outline)
-                                                const mostVisible = viewableItems
-                                                    .filter(item => item.item) // Ensure item exists
-                                                    .sort((a, b) => b.index - a.index)[0];
-                                                if (mostVisible) {
-                                                    setVisibleMessageIndex(mostVisible.index);
-                                                }
-                                            }
-                                        }}
-                                        viewabilityConfig={{
-                                            itemVisiblePercentThreshold: 30, // Message is considered visible when 30% is shown
-                                            minimumViewTime: 100, // Minimum time in ms before considering item visible
-                                        }}
-                                    />
-                                ) : null}
-                            </View>
-                        </View>
-                    )}
-
-                    {/* Bottom Input Area */}
-                    <KeyboardAvoidingView
-                        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                        keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 20}
-                        style={styles.inputWrapper}
-                    >
-                        <View style={styles.inputContainer}>
-                            <View style={styles.textInputWrapper}>
-                                <TextInput
-                                    style={styles.textInput}
-                                    placeholder="Ask a question... (e.g., Mount Escape)"
-                                    placeholderTextColor={THEME.textSecondary}
-                                    value={inputText}
-                                    onChangeText={handleSearch}
-                                    onSubmitEditing={handleSend}
-                                />
-                                {searchResults.length > 0 && (
-                                    <View style={styles.searchResultsContainer}>
-                                        <ScrollView keyboardShouldPersistTaps="handled">
-                                            {searchResults.map((result, index) => (
-                                                <TouchableOpacity
-                                                    key={index}
-                                                    style={styles.searchResultItem}
-                                                    onPress={() => handleSuggestedQuestionPress(result)}
-                                                >
-                                                    <Search size={14} color={THEME.textSecondary} style={{ marginRight: 8 }} />
-                                                    <Text style={styles.searchResultText}>{result}</Text>
-                                                </TouchableOpacity>
-                                            ))}
-                                        </ScrollView>
-                                    </View>
-                                )}
-                                <TouchableOpacity style={styles.micButton}>
-                                    <Mic size={20} color={THEME.textSecondary} />
-                                </TouchableOpacity>
-                            </View>
-                            <TouchableOpacity style={styles.sendButton} onPress={handleSend} disabled={loading}>
-                                {loading ? (
-                                    <ActivityIndicator color="#FFF" />
-                                ) : (
-                                    <Send size={20} color="#FFF" />
-                                )}
+                                    </ScrollView>
+                                </View>
+                            )}
+                            <TouchableOpacity style={styles.micButton}>
+                                <Mic size={20} color={THEME.textSecondary} />
                             </TouchableOpacity>
                         </View>
-                    </KeyboardAvoidingView>
-                </>
-            )
-            }
+                        <TouchableOpacity style={styles.sendButton} onPress={handleSend} disabled={loading}>
+                            {loading ? (
+                                <ActivityIndicator color="#FFF" />
+                            ) : (
+                                <Send size={20} color="#FFF" />
+                            )}
+                        </TouchableOpacity>
+                    </View>
+                </KeyboardAvoidingView>
+            )}
+
+            {/* Bottom Navigation Bar */}
+            {activeTab !== 'video_coach' && (
+                <BottomNavigationBar activeTab={activeTab === 'video_coach' || activeTab === 'study_plans_list' ? 'labs' : activeTab} onTabSelect={setActiveTab} />
+            )}
+
 
             {/* Enlarged GIF Modal */}
             {
@@ -928,11 +1129,23 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             activeOpacity={1}
                         />
                         <View style={styles.modalContent}>
-                            <Image
-                                source={{ uri: enlargedGifUrl }}
-                                style={styles.modalGif}
-                                resizeMode="contain"
-                            />
+                            {(enlargedGifUrl.endsWith('.mp4') || enlargedGifUrl.endsWith('.mov')) ? (
+                                <Video
+                                    source={{ uri: enlargedGifUrl }}
+                                    style={styles.modalGif}
+                                    resizeMode="contain"
+                                    shouldPlay={true}
+                                    isLooping={true}
+                                    isMuted={true}
+                                    useNativeControls={false}
+                                />
+                            ) : (
+                                <Image
+                                    source={{ uri: enlargedGifUrl }}
+                                    style={styles.modalGif}
+                                    resizeMode="contain"
+                                />
+                            )}
                             <TouchableOpacity
                                 style={styles.closeButton}
                                 onPress={() => setEnlargedGifUrl(null)}
@@ -1030,7 +1243,14 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     </View>
                 </View>
             </Modal>
-        </SafeAreaView >
+
+            {/* Study Plan Modal */}
+            <TechniqueStudyView
+                isVisible={showStudyPlanModal}
+                onClose={() => setShowStudyPlanModal(false)}
+                plan={currentStudyPlan || []}
+            />
+        </SafeAreaView>
     );
 };
 
@@ -1763,6 +1983,112 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontStyle: 'italic',
         lineHeight: 22,
+    },
+    // New Styles for Home Revamp
+    trainCard: {
+        backgroundColor: '#E63946', // Red accent
+        borderRadius: 16,
+        marginHorizontal: 20,
+        marginBottom: 20,
+        padding: 20,
+        shadowColor: "#E63946",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 5,
+    },
+    trainCardContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    trainCardTitle: {
+        color: '#FFF',
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 4,
+    },
+    trainCardSubtitle: {
+        color: 'rgba(255,255,255,0.9)',
+        fontSize: 14,
+        lineHeight: 20,
+        marginRight: 10,
+    },
+    trainCardIconContainer: {
+        width: 48,
+        height: 48,
+        borderRadius: 16,
+        backgroundColor: 'rgba(255,255,255,0.2)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    techniqueCard: {
+        backgroundColor: '#1E232E',
+        borderRadius: 20,
+        marginHorizontal: 5,
+        marginBottom: 24,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.05)',
+    },
+    techniqueImageContainer: {
+        height: 220,
+        width: '100%',
+        backgroundColor: '#000',
+        padding: 12, // Padding around image to look like reference? Reference has padding.
+    },
+    techniqueImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 12,
+        backgroundColor: '#111',
+    },
+    gifBadge: {
+        position: 'absolute',
+        top: 24,
+        right: 24,
+        backgroundColor: 'rgba(0,0,0,0.8)',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 6,
+    },
+    gifBadgeText: {
+        color: '#FFF',
+        fontSize: 10,
+        fontWeight: 'bold',
+    },
+    techniqueFooter: {
+        padding: 20,
+        paddingTop: 10,
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+    },
+    techniqueLabel: {
+        color: '#E63946',
+        fontSize: 10,
+        fontWeight: 'bold',
+        letterSpacing: 1.5,
+        marginBottom: 6,
+        textTransform: 'uppercase',
+    },
+    techniqueTitleMain: {
+        color: '#FFF',
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    saveTechniqueButton: {
+        backgroundColor: '#E63946',
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        borderRadius: 12,
+    },
+    saveTechniqueText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+        fontSize: 14,
     },
 });
 

@@ -11,7 +11,7 @@ import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
 import ChatHomeScreen from './components/ChatHomeScreen';
-import OnboardingSequence from './components/OnboardingSequence';
+
 // import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
@@ -127,18 +127,9 @@ export default function App() {
     <RevenueCatProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         {isAuthenticated ? (
-          hasCompletedOnboarding ? (
-            <ChatHomeScreen
-              onMenuPress={() => setIsMenuVisible(true)}
-            />
-          ) : (
-            <OnboardingSequence
-              onComplete={(data) => {
-                console.log('Onboarding completed with data:', data);
-                setHasCompletedOnboarding(true);
-              }}
-            />
-          )
+          <ChatHomeScreen
+            onMenuPress={() => setIsMenuVisible(true)}
+          />
         ) : (
           <View style={{ flex: 1 }} >
             <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
