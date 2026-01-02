@@ -4,16 +4,10 @@ import {
     Text,
     StyleSheet,
     ScrollView,
-    TouchableOpacity,
-    Dimensions
+    TouchableOpacity
 } from 'react-native';
 import {
-    CheckCircle,
-    Circle,
-    Brain,
-    Trophy,
-    Target,
-    Zap
+    Trophy
 } from 'lucide-react-native';
 
 const THEME = {
