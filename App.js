@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { RevenueCatProvider } from './components/RevenueCatProvider';
 
@@ -133,8 +134,14 @@ export default function App() {
             />
           ) : (
             <OnboardingSequence
-              onComplete={(data) => {
+              onComplete={async (data) => {
                 console.log('Onboarding completed with data:', data);
+                try {
+                  await AsyncStorage.setItem('userOnboardingData', JSON.stringify(data));
+                  console.log('Onboarding data saved to AsyncStorage');
+                } catch (e) {
+                  console.error('Failed to save onboarding data:', e);
+                }
                 setHasCompletedOnboarding(true);
               }}
             />
