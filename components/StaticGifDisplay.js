@@ -4,7 +4,7 @@ import { Video } from 'expo-av';
 import { Bookmark, X } from 'lucide-react-native';
 import { useThemeColors } from '../theme/Colors';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 const StaticGifDisplay = ({
   currentGifUrl,

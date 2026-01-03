@@ -36,7 +36,7 @@ export default function HamburgerMenu({
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-  const [subscriptionStatus, setSubscriptionStatus] = useState(null);
+  const [subscriptionStatus /* , setSubscriptionStatus */] = useState(null);
   const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser } = useRevenueCat();
 
   // Animation values
@@ -105,74 +105,73 @@ export default function HamburgerMenu({
   // };
 
   // Mock implementation for subscription paywall
-  const showSubscriptionOptions = () => {
-    onClose();
-
-    // Show a simple dialog to simulate subscription options
-    Alert.alert(
-      "Subscription Options",
-      "Choose a subscription plan:",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Monthly Plan ($9.99)",
-          onPress: () => {
-            Alert.alert("Subscription",
-              "In a production app, this would process payment for the monthly plan.",
-              [{
-                text: "OK",
-                onPress: () => {
-                  // Simulate successful purchase
-                  setSubscriptionStatus('active');
-                }
-              }]
-            );
-          }
-        },
-        {
-          text: "Annual Plan ($79.99)",
-          onPress: () => {
-            Alert.alert("Subscription",
-              "In a production app, this would process payment for the annual plan.",
-              [{
-                text: "OK",
-                onPress: () => {
-                  // Simulate successful purchase
-                  setSubscriptionStatus('active');
-                }
-              }]
-            );
-          }
-        }
-      ]
-    );
-  };
+  // const _showSubscriptionOptions = () => {
+  //   onClose();
+  //   // Show a simple dialog to simulate subscription options
+  //   Alert.alert(
+  //     "Subscription Options",
+  //     "Choose a subscription plan:",
+  //     [
+  //       { text: "Cancel", style: "cancel" },
+  //       {
+  //         text: "Monthly Plan ($9.99)",
+  //         onPress: () => {
+  //           Alert.alert("Subscription",
+  //             "In a production app, this would process payment for the monthly plan.",
+  //             [{
+  //               text: "OK",
+  //               onPress: () => {
+  //                 // Simulate successful purchase
+  //                 setSubscriptionStatus('active');
+  //               }
+  //             }]
+  //           );
+  //         }
+  //       },
+  //       {
+  //         text: "Annual Plan ($79.99)",
+  //         onPress: () => {
+  //           Alert.alert("Subscription",
+  //             "In a production app, this would process payment for the annual plan.",
+  //             [{
+  //               text: "OK",
+  //               onPress: () => {
+  //                 // Simulate successful purchase
+  //                 setSubscriptionStatus('active');
+  //               }
+  //             }]
+  //           );
+  //         }
+  //       }
+  //     ]
+  //   );
+  // };
 
   // Mock implementation for restoring purchases
-  const handleRestorePurchases = () => {
-    onClose();
-    Alert.alert(
-      "Restore Purchases",
-      "In a production app, this would contact the App Store to restore your purchases.",
-      [
-        {
-          text: "Simulate Successful Restore",
-          onPress: () => {
-            Alert.alert("Success", "Your purchases have been restored!");
-            setSubscriptionStatus('active');
-          }
-        },
-        {
-          text: "Simulate Failed Restore",
-          onPress: () => {
-            Alert.alert("Info", "No previous purchases found");
-            setSubscriptionStatus('inactive');
-          }
-        },
-        { text: "Cancel", style: "cancel" }
-      ]
-    );
-  };
+  // const _handleRestorePurchases = () => {
+  //   onClose();
+  //   Alert.alert(
+  //     "Restore Purchases",
+  //     "In a production app, this would contact the App Store to restore your purchases.",
+  //     [
+  //       {
+  //         text: "Simulate Successful Restore",
+  //         onPress: () => {
+  //           Alert.alert("Success", "Your purchases have been restored!");
+  //           setSubscriptionStatus('active');
+  //         }
+  //       },
+  //       {
+  //         text: "Simulate Failed Restore",
+  //         onPress: () => {
+  //           Alert.alert("Info", "No previous purchases found");
+  //           setSubscriptionStatus('inactive');
+  //         }
+  //       },
+  //       { text: "Cancel", style: "cancel" }
+  //     ]
+  //   );
+  // };
 
   return (
     <Modal
@@ -484,7 +483,7 @@ export default function HamburgerMenu({
   );
 }
 
-export function HamburgerButton({ isMenuVisible, setIsMenuVisible }) {
+export function HamburgerButton({ isMenuVisible: _isMenuVisible, setIsMenuVisible }) {
   return (
     <View>
       <TouchableOpacity

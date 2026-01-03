@@ -8,24 +8,24 @@ import {
     Modal,
     TextInput,
     Dimensions,
-    Image,
+    // Image,
     KeyboardAvoidingView,
     Platform,
     TouchableWithoutFeedback,
     Keyboard
 } from 'react-native';
 import {
-    Calendar,
+    // Calendar,
     Mic,
-    Save,
+    // Save,
     X,
     Activity,
     Clock,
     Award,
     ChevronRight,
     Plus,
-    BookOpen,
-    BarChart2,
+    // BookOpen,
+    // BarChart2,
     Sparkles
 } from 'lucide-react-native';
 
@@ -46,7 +46,7 @@ const THEME = {
 
 const { width } = Dimensions.get('window');
 
-const MatDiary = ({ isVisible, onClose }) => {
+const MatDiary = ({ isVisible: _isVisible, onClose: _onClose }) => {
     // Get current date info
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -602,10 +602,10 @@ const MatDiary = ({ isVisible, onClose }) => {
 
                                 {/* Coach Feedback */}
                                 <View style={styles.feedbackSection}>
-                                    <Text style={styles.feedbackTitle}>Coach's Feedback</Text>
+                                    <Text style={styles.feedbackTitle}>Coach&apos;s Feedback</Text>
                                     <View style={[styles.feedbackCard, { borderLeftColor: getScoreColor(analysisResult.score) }]}>
                                         <Text style={styles.feedbackText}>
-                                            "{analysisResult.feedback || 'Great job on the mats today!'}"
+                                            &quot;{analysisResult.feedback || 'Great job on the mats today!'}&quot;
                                         </Text>
                                     </View>
                                 </View>

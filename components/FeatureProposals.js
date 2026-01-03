@@ -5,15 +5,15 @@ import {
     StyleSheet,
     ScrollView,
     TouchableOpacity,
-    Dimensions
+    // Dimensions
 } from 'react-native';
 import {
-    CheckCircle,
-    Circle,
+    // CheckCircle,
+    // Circle,
     Brain,
     Trophy,
-    Target,
-    Zap
+    // Target,
+    // Zap
 } from 'lucide-react-native';
 
 const THEME = {

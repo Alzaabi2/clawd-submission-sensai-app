@@ -17,10 +17,10 @@ import {
     Alert,
     Modal,
     Animated,
-    TouchableWithoutFeedback,
+    // TouchableWithoutFeedback,
     Keyboard
 } from 'react-native';
-import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical } from 'lucide-react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, /* Target, */ UserCheck, RefreshCcw, Circle, Layout, LogOut, /* Layers, Box, Book, */ FlaskConical } from 'lucide-react-native';
 import { Video } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SampleQuestionsService } from './SampleQuestionsService';
@@ -46,7 +46,7 @@ const THEME = {
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
+const ChatHomeScreen = ({ onMenuPress: _onMenuPress, onBackPress }) => {
     const [inputText, setInputText] = useState('');
     const [suggestedQuestions, setSuggestedQuestions] = useState([]);
     const [isGifVisible, setIsGifVisible] = useState(true); // Default to true for Standard Mode
@@ -63,11 +63,11 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [randomGif, setRandomGif] = useState(null);
     const [chatHistory, setChatHistory] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const [/* _error */, setError] = useState(null);
 
-    const { simulatePurchase, presentPaywall, isPremiumUser } = useRevenueCat();
+    const { /* simulatePurchase, */ presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
-    const { checkAndIncrementUsage, getRemainingRequests } = useUsageLimit();
+    const { checkAndIncrementUsage, /* getRemainingRequests */ } = useUsageLimit();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -115,10 +115,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [activeTab, setActiveTab] = useState('home'); // 'home', 'chat', 'saved', 'diary', 'labs'
 
     // Search & Menu State
-    const [searchQuery, setSearchQuery] = useState('');
+    const [/* _searchQuery */, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [isMenuVisible, setIsMenuVisible] = useState(false);
-    const [isSearching, setIsSearching] = useState(false);
+    const [/* _isSearching */, setIsSearching] = useState(false);
 
     // Quick Action Carousel State
     const [quickActionModalVisible, setQuickActionModalVisible] = useState(false);
@@ -414,10 +414,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         }
     };
 
-    const handleCounter = (techniqueName) => {
-        handleSuggestedQuestionPress(`What is the counter to ${techniqueName || 'this'}?`);
-        handleSend();
-    };
+    // const handleCounter = (techniqueName) => {
+    //     handleSuggestedQuestionPress(`What is the counter to ${techniqueName || 'this'}?`);
+    //     handleSend();
+    // };
 
     const handleLogout = async () => {
         try {

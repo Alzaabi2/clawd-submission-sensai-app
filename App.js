@@ -6,7 +6,7 @@ import Svg, { Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Logo from './assets/images/logo.png';
 import { useDevMode } from './components/hooks/useDevMode';
 import LoadingAnimation from './components/LoadingAnimation';
-import HomePage from './components/HomePage';
+// import HomePage from './components/HomePage';
 import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
