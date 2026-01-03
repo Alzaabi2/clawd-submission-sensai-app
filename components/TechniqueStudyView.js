@@ -26,12 +26,9 @@ const THEME = {
 };
 
 const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
-<<<<<<< HEAD
-=======
     const [activeVideoIndex, setActiveVideoIndex] = useState(0);
     const [savedTechniques, setSavedTechniques] = useState([]);
 
->>>>>>> 3c04f008c4edbfb96180c163a9f9ed05dfe8fb86
     // If no plan or empty, show loading or empty state
     if (!plan || plan.length === 0) {
         return null; // Or a loading spinner
