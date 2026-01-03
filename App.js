@@ -12,7 +12,7 @@ import { HamburgerButton } from './components/HamburgerMenu';
 import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
 import ChatHomeScreen from './components/ChatHomeScreen';
-import OnboardingSequence from './components/OnboardingSequence';
+
 // import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
