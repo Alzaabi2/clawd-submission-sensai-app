@@ -10,13 +10,14 @@ import {
     Platform,
     Animated,
     Image,
-    SafeAreaView
+    SafeAreaView,
+    TextInput
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Video } from 'expo-av';
 import Markdown from 'react-native-markdown-display';
-import { Upload, Play, CheckCircle, Smartphone, Film, X } from 'lucide-react-native';
-import { API_BASE_URL } from './ChatHistoryService';
+import { Upload, Play, CheckCircle, Smartphone, Film, X, AlertTriangle } from 'lucide-react-native';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 import { THEME } from '../theme/Theme';
 
 const VideoCoachScreen = () => {
@@ -28,13 +29,13 @@ const VideoCoachScreen = () => {
 
     // Sport Selection State
     const [selectedSport, setSelectedSport] = useState('bjj'); // Default to BJJ
+    
+    // Additional context fields
+    const [playerDescription, setPlayerDescription] = useState('');
+    const [specificQuestions, setSpecificQuestions] = useState('');
     const sports = [
-        { id: 'bjj', label: 'BJJ', icon: '🥋' },
-        { id: 'wrestling', label: 'Wrestling', icon: '🤼' },
-        { id: 'judo', label: 'Judo', icon: '🥋' },
-        { id: 'boxing', label: 'Boxing', icon: '🥊' },
-        { id: 'muay_thai', label: 'Muay Thai', icon: '🥊' },
-        { id: 'mma', label: 'MMA', icon: '👊' }
+        // placeholder for more sports, use this format:
+        // { id: 'bjj', label: 'BJJ', icon: '🥋' }
     ];
 
     useEffect(() => {
@@ -46,24 +47,33 @@ const VideoCoachScreen = () => {
     }, []);
 
     const pickVideo = async () => {
-        // Request permissions first
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-            Alert.alert('Permission needed', 'Please grant access to your photo library to select a video.');
-            return;
-        }
+        console.log("pickVideo called"); // Debug log
+        try {
+            // Request permissions first
+            const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            console.log("Permission status:", status); // Debug log
+            
+            if (status !== 'granted') {
+                Alert.alert('Permission needed', 'Please grant access to your photo library to select a video.');
+                return;
+            }
 
-        let result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Videos,
-            allowsEditing: true,
-            quality: 1,
-            videoMaxDuration: 120, // 2 minutes max
-        });
+            let result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['videos'],
+                allowsEditing: true,
+                quality: 1,
+                videoMaxDuration: 120, // 2 minutes max
+            });
+            console.log("ImagePicker result:", result); // Debug log
 
-        if (!result.canceled) {
-            console.log("Video Selected:", result.assets[0]);
-            setSelectedVideo(result.assets[0]);
-            setResult(null);
+            if (!result.canceled) {
+                console.log("Video Selected:", result.assets[0]);
+                setSelectedVideo(result.assets[0]);
+                setResult(null);
+            }
+        } catch (error) {
+            console.error("pickVideo error:", error);
+            Alert.alert('Error', 'Failed to open video picker. Please try again.');
         }
     };
 
@@ -76,6 +86,9 @@ const VideoCoachScreen = () => {
         try {
             console.log("Analyzing video for sport:", selectedSport);
 
+            // Get auth headers (includes JWT token if user is authenticated)
+            const authHeaders = await getAuthHeaders();
+
             const formData = new FormData();
             formData.append('video', {
                 uri: selectedVideo.uri,
@@ -83,6 +96,8 @@ const VideoCoachScreen = () => {
                 name: 'upload.mp4',
             });
             formData.append('sport', selectedSport); // Send selected sport
+            formData.append('playerDescription', playerDescription); // Player context
+            formData.append('specificQuestions', specificQuestions); // User questions
 
             // Use XMLHttpRequest to track upload progress (optional, but good UX)
             // For simplicity in MVP, we'll use fetch but simulate progress or just wait
@@ -97,16 +112,26 @@ const VideoCoachScreen = () => {
                 body: formData,
                 headers: {
                     'Content-Type': 'multipart/form-data',
+                    ...authHeaders
                 },
             });
+            console.log("Response:", response);
 
             clearInterval(progressInterval);
             setUploadProgress(1);
 
+            // Check response status before parsing JSON
+            if (!response.ok) {
+                console.error("API Error:", response.status, response.statusText);
+                Alert.alert("Error", `Server error (${response.status}). The video analysis endpoint may not be available.`);
+                return;
+            }
+
             const data = await response.json();
             console.log("Analysis Result:", data);
 
-            if (data.analysis) {
+            if (data?.analysis) {
+                console.log("Analysis Result set");
                 setResult(data.analysis);
             } else {
                 Alert.alert("Error", "Could not analyze video. Please try again.");
@@ -124,6 +149,8 @@ const VideoCoachScreen = () => {
         setSelectedVideo(null);
         setResult(null);
         setUploadProgress(0);
+        setPlayerDescription('');
+        setSpecificQuestions('');
     };
 
     return (
@@ -134,6 +161,14 @@ const VideoCoachScreen = () => {
                 <View style={styles.header}>
                     <Text style={styles.headerTitle}>AI Video Coach</Text>
                     <Text style={styles.headerSubtitle}>Upload sparring footage for instant breakdown.</Text>
+                </View>
+
+                {/* Beta Warning */}
+                <View style={styles.betaWarning}>
+                    <AlertTriangle color="#92400E" size={18} style={{ marginRight: 8 }} />
+                    <Text style={styles.betaWarningText}>
+                        This is still a beta feature. Results may not be accurate. We are working on a much more accurate Analyzer.
+                    </Text>
                 </View>
 
                 {/* Sport Selector */}
@@ -171,21 +206,55 @@ const VideoCoachScreen = () => {
                     </View>
                 ) : (
                     <View style={styles.previewContainer}>
-                        {/* Video Thumbnail/Icon Placeholder since we aren't using a heavy Video component for preview yet unless requested */}
+                        {/* Video Thumbnail/Icon Placeholder */}
                         <View style={styles.videoPlaceholder}>
-                            <Film color={THEME.textSecondary} size={48} />
+                            <Film color={THEME.textSecondary} size={32} />
                             <Text style={styles.videoFilename}>Video Selected</Text>
                             <TouchableOpacity style={styles.removeButton} onPress={resetAnalysis} disabled={loading}>
-                                <X color="#FFF" size={20} />
+                                <X color="#FFF" size={18} />
                             </TouchableOpacity>
                         </View>
+
+                        {/* Player Description Input */}
+                        {!loading && !result && (
+                            <View style={styles.inputSection}>
+                                <Text style={styles.inputLabel}>Player Description</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="e.g, Blue Rashguard ..."
+                                    placeholderTextColor={THEME.textSecondary}
+                                    value={playerDescription}
+                                    onChangeText={setPlayerDescription}
+                                    multiline
+                                    numberOfLines={3}
+                                    textAlignVertical="top"
+                                />
+                            </View>
+                        )}
+
+                        {/* Specific Questions Input */}
+                        {!loading && !result && (
+                            <View style={styles.inputSection}>
+                                <Text style={styles.inputLabel}>Specific Questions</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Default is 'General Analysis'"
+                                    placeholderTextColor={THEME.textSecondary}
+                                    value={specificQuestions}
+                                    onChangeText={setSpecificQuestions}
+                                    multiline
+                                    numberOfLines={3}
+                                    textAlignVertical="top"
+                                />
+                            </View>
+                        )}
 
                         {/* Action Buttons */}
                         {!loading && !result && (
                             <TouchableOpacity style={styles.analyzeButton} onPress={handleAnalyze}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                     <Smartphone color="#FFF" size={24} style={{ marginRight: 8 }} />
-                                    <Text style={styles.analyzeButtonText}>ANALYZE {selectedSport.toUpperCase()}</Text>
+                                    <Text style={styles.analyzeButtonText}>ANALYZE VIDEO</Text>
                                 </View>
                             </TouchableOpacity>
                         )}
@@ -234,8 +303,9 @@ const styles = StyleSheet.create({
         backgroundColor: THEME.background,
     },
     header: {
-        padding: 20,
-        paddingTop: Platform.OS === 'android' ? 40 : 20,
+        padding: 16,
+        paddingTop: Platform.OS === 'android' ? 40 : 16,
+        paddingBottom: 8,
     },
     headerTitle: {
         fontSize: 28,
@@ -248,11 +318,28 @@ const styles = StyleSheet.create({
         color: THEME.textSecondary,
         marginTop: 4,
     },
+    betaWarning: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FEF3C7',
+        borderWidth: 1,
+        borderColor: '#F59E0B',
+        borderRadius: 10,
+        padding: 12,
+        marginHorizontal: 16,
+        marginBottom: 12,
+    },
+    betaWarningText: {
+        flex: 1,
+        color: '#92400E',
+        fontSize: 13,
+        lineHeight: 18,
+    },
     scrollContent: {
         flex: 1,
     },
     scrollContentContainer: {
-        paddingBottom: 40,
+        flexGrow: 1,
     },
     sportSelector: {
         maxHeight: 60,
@@ -338,12 +425,34 @@ const styles = StyleSheet.create({
     },
     videoFilename: {
         color: THEME.textSecondary,
-        marginTop: 10,
+        marginLeft: 12,
+        fontSize: 15,
+        fontWeight: '500',
+    },
+    inputSection: {
+        marginBottom: 16,
+    },
+    inputLabel: {
+        color: THEME.textPrimary,
+        fontSize: 14,
+        fontWeight: '600',
+        marginBottom: 8,
+    },
+    textInput: {
+        backgroundColor: THEME.inputBackground,
+        borderRadius: 12,
+        padding: 14,
+        color: THEME.textPrimary,
+        fontSize: 15,
+        minHeight: 80,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.1)',
     },
     analyzeButton: {
         backgroundColor: THEME.accent,
-        paddingVertical: 16,
+        paddingVertical: 14,
         borderRadius: 12,
+        marginTop: 4,
         alignItems: 'center',
         shadowColor: THEME.accent,
         shadowOffset: { width: 0, height: 4 },

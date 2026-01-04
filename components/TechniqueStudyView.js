@@ -12,8 +12,8 @@ import {
     Alert
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Video } from 'expo-av';
 import { X, Share2, Bookmark } from 'lucide-react-native';
+import VideoPlayer from './VideoPlayer';
 
 const { width } = Dimensions.get('window');
 
@@ -102,12 +102,12 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                             {/* Full Width Media */}
                             <View style={styles.mediaContainer}>
                                 {item.gifUrl && (item.gifUrl.endsWith('.mp4') || item.gifUrl.endsWith('.mov')) ? (
-                                    <Video
+                                    <VideoPlayer
                                         source={{ uri: item.gifUrl }}
                                         style={styles.media}
                                         resizeMode="cover"
                                         shouldPlay={true}
-                                        isLooping
+                                        isLooping={true}
                                         isMuted={true}
                                         useNativeControls={false}
                                     />

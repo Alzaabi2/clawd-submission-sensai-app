@@ -39,6 +39,9 @@ export class ScoutCoachService {
         console.error('ScoutCoachService: Error reading onboarding data', e);
       }
 
+      // Get auth headers (includes JWT token if user is authenticated)
+      const authHeaders = await getAuthHeaders();
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
 

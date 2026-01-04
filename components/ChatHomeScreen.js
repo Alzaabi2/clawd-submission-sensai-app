@@ -20,11 +20,13 @@ import {
     Keyboard
 } from 'react-native';
 import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit } from 'lucide-react-native';
-import { Video } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import VideoPlayer from './VideoPlayer';
 import { SampleQuestionsService } from './SampleQuestionsService';
 import StudyPlanService from './StudyPlanService';
-import ChatHistoryService, { API_BASE_URL } from './ChatHistoryService';
+import ChatHistoryService from './ChatHistoryService';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 import Logo from '../assets/images/logo_full.jpg';
 import InstaIcon from '../assets/images/insta (2).png';
 import StaticGifDisplay from './StaticGifDisplay';
@@ -51,9 +53,15 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
     useEffect(() => {
         const fetchItems = async () => {
             try {
+                // Get auth headers (includes JWT token if user is authenticated)
+                const authHeaders = await getAuthHeaders();
+                
                 const response = await fetch(`${API_BASE_URL}/category`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        ...authHeaders
+                    },
                     body: JSON.stringify({ category })
                 });
                 const data = await response.json();
@@ -100,7 +108,7 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
                         >
                             <View style={{ height: 140, backgroundColor: '#333', borderRadius: 12, overflow: 'hidden', marginBottom: 8 }}>
                                 {isVideo ? (
-                                    <Video
+                                    <VideoPlayer
                                         source={{ uri: mediaUrl }}
                                         style={{ width: '100%', height: '100%' }}
                                         resizeMode="cover"
@@ -540,25 +548,37 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     const handleQuickAction = async (category) => {
         setLoading(true);
+        const url = `${API_BASE_URL}/category`;
         try {
-            const response = await fetch(`${API_BASE_URL}/category`, {
+            // Get auth headers (includes JWT token if user is authenticated)
+            const authHeaders = await getAuthHeaders();
+            console.log('handleQuickAction - category:', category);
+            console.log('handleQuickAction - URL:', url);
+            console.log('handleQuickAction - authHeaders:', authHeaders);
+            const response = await fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    ...authHeaders
+                },
                 body: JSON.stringify({ category })
             });
 
             const data = await response.json();
-            if (data.success && data.matches.length > 0) {
+            console.log('data:', data);
+            if (data.success && data.matches?.length > 0) {
                 setQuickActionItems(data.matches);
                 setQuickActionTitle(category);
                 setQuickActionModalVisible(true);
             } else {
-                setError(`No techniques found for ${category}`);
+                console.warn(`No techniques found for ${category}`, data);
+                Alert.alert('No Results', `No techniques found for ${category}`);
             }
 
         } catch (err) {
             console.error("Quick action error:", err);
-            setError("Failed to fetch techniques");
+            console.error("Quick action error - URL was:", url);
+            Alert.alert('Connection Error', `Failed to fetch techniques. Please check your connection.\n\nError: ${err.message}`);
         } finally {
             setLoading(false);
         }
@@ -704,7 +724,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             </View>
 
             {/* Main Content Area */}
-            <View style={{ flex: 1, paddingBottom: 80 }}>
+            <View style={{ flex: 1, paddingBottom: activeTab === 'video_coach' ? 0 : 80 }}>
                 {activeTab === 'home' ? (
                     <ScrollView
                         style={styles.scrollContent}
@@ -915,6 +935,24 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             }}
                         />
                         <View style={styles.chatContainer}>
+                            {/* Sample Question Bubbles - visible when chat is empty and not typing */}
+                            {chatHistory.length === 0 && inputText.trim() === '' && (
+                                <View style={styles.sampleBubblesContainer}>
+                                    <Text style={styles.sampleBubblesTitle}>Try asking:</Text>
+                                    <View style={styles.sampleBubblesWrapper}>
+                                        {suggestedQuestions.map((question, index) => (
+                                            <TouchableOpacity
+                                                key={index}
+                                                style={styles.sampleBubble}
+                                                onPress={() => handleSuggestedQuestionPress(question)}
+                                            >
+                                                <MessageSquare size={14} color={THEME.accent} style={{ marginRight: 8 }} />
+                                                <Text style={styles.sampleBubbleText} numberOfLines={2}>{question}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </View>
+                                </View>
+                            )}
                             {chatHistory.length > 0 && chatHistory.some(item => item && item.type && item.text) ? (
                                 <FlatList
                                     ref={flatListRef}
@@ -1123,7 +1161,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         />
                         <View style={styles.modalContent}>
                             {(enlargedGifUrl.endsWith('.mp4') || enlargedGifUrl.endsWith('.mov')) ? (
-                                <Video
+                                <VideoPlayer
                                     source={{ uri: enlargedGifUrl }}
                                     style={styles.modalGif}
                                     resizeMode="contain"
@@ -1207,12 +1245,12 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     <View style={styles.carouselItem}>
                                         <View style={styles.carouselImageContainer}>
                                             {isVideo ? (
-                                                <Video
+                                                <VideoPlayer
                                                     source={{ uri: item.gifUrl }}
                                                     style={styles.carouselImage}
                                                     resizeMode="cover"
-                                                    shouldPlay
-                                                    isLooping
+                                                    shouldPlay={true}
+                                                    isLooping={true}
                                                     isMuted={true}
                                                 />
                                             ) : (
@@ -1976,6 +2014,40 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontStyle: 'italic',
         lineHeight: 22,
+    },
+    // Sample Question Bubbles Styles
+    sampleBubblesContainer: {
+        paddingHorizontal: 20,
+        paddingTop: 20,
+        paddingBottom: 10,
+    },
+    sampleBubblesTitle: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        fontWeight: '600',
+        marginBottom: 12,
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+    },
+    sampleBubblesWrapper: {
+        flexDirection: 'column',
+        gap: 10,
+    },
+    sampleBubble: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: THEME.cardBackground,
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: 'rgba(230, 57, 70, 0.3)',
+    },
+    sampleBubbleText: {
+        color: THEME.textPrimary,
+        fontSize: 15,
+        flex: 1,
+        lineHeight: 20,
     },
     // New Styles for Home Revamp
     trainCard: {

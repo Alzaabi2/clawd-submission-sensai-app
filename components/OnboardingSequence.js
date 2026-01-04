@@ -93,7 +93,7 @@ export default function OnboardingSequence({ onComplete }) {
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     age: null,
-    screenTime: null,
+    beltLevel: null,
     goals: null,
     weight: '',
     weightUnit: 'lbs',
@@ -159,14 +159,14 @@ export default function OnboardingSequence({ onComplete }) {
     </OnboardingScreen>
   );
 
-  const renderScreenTimeScreen = () => (
+  const renderBeltLevelScreen = () => (
     <OnboardingScreen
       title="What belt are you?"
       subtitle="Or, you know... what belt do you say you are?"
       onContinue={handleNext}
       onSkip={handleSkip}
       onBack={handleBack}
-      isContinueDisabled={!formData.screenTime}
+      isContinueDisabled={!formData.beltLevel}
       currentStep={1}
       totalSteps={totalSteps}
 
@@ -175,8 +175,8 @@ export default function OnboardingSequence({ onComplete }) {
         <OptionButton
           key={option}
           label={option}
-          isSelected={formData.screenTime === option}
-          onPress={() => updateFormData('screenTime', option)}
+          isSelected={formData.beltLevel === option}
+          onPress={() => updateFormData('beltLevel', option)}
         />
       ))}
     </OnboardingScreen>
@@ -309,7 +309,7 @@ export default function OnboardingSequence({ onComplete }) {
     case 0:
       return renderAgeScreen();
     case 1:
-      return renderScreenTimeScreen();
+      return renderBeltLevelScreen();
     case 2:
       return renderGoalsScreen();
     case 3:

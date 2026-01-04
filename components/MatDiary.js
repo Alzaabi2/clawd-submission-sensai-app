@@ -16,10 +16,17 @@ import {
 } from 'react-native';
 import {
     Plus,
-    Sparkles
+    Sparkles,
+    Clock,
+    Activity,
+    Award,
+    X,
+    Mic,
+    ChevronRight,
 } from 'lucide-react-native';
 
-import { API_BASE_URL } from './ChatHistoryService';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 import TechniqueStudyView from './TechniqueStudyView';
 import TrainingLogService from './TrainingLogService';
 import { supabase } from '../utils/supabase';
@@ -162,10 +169,16 @@ const MatDiary = () => {
 
         setIsAnalyzing(true);
         try {
+            // Get auth headers (includes JWT token if user is authenticated)
+            const authHeaders = await getAuthHeaders();
+            
             // Call AI Scoring API
             const response = await fetch(`${API_BASE_URL}/score-journal`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    ...authHeaders
+                },
                 body: JSON.stringify({
                     journalText: quickNote || 'Voice Entry (Transcription not implemented yet)',
                     technique: 'General Training', // Could be a field
@@ -295,9 +308,15 @@ const MatDiary = () => {
     };
 
     const generateStudyPlanFromFocusAreas = async (focusItems) => {
+        // Get auth headers (includes JWT token if user is authenticated)
+        const authHeaders = await getAuthHeaders();
+        
         const response = await fetch(`${API_BASE_URL}/generate-study-plan`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                ...authHeaders
+            },
             body: JSON.stringify({ focusAreas: focusItems })
         });
 

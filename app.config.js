@@ -36,6 +36,7 @@ export default {
             'The app needs to access your microphone to record audio with your video.',
         },
       ],
+      'expo-video',
     ],
     extra: {
       eas: {
