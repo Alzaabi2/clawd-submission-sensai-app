@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard, TouchableOpacity } from 'react-native';
-import { Video } from 'expo-av';
 import { Bookmark, X } from 'lucide-react-native';
+import VideoPlayer from './VideoPlayer';
 import { useThemeColors } from '../theme/Colors';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 const StaticGifDisplay = ({
   currentGifUrl,
@@ -129,13 +129,13 @@ const StaticGifDisplay = ({
     const { uri } = mediaItem;
     const isVideo = uri.endsWith('.mp4') || uri.endsWith('.mov') || uri.endsWith('.m4v');
     return isVideo ? (
-      <Video
+      <VideoPlayer
         key={`v-${idx}`}
         source={{ uri }}
         style={styles.gifImage}
         resizeMode="contain"
-        shouldPlay
-        isLooping
+        shouldPlay={true}
+        isLooping={true}
         isMuted={true}
       />
     ) : (

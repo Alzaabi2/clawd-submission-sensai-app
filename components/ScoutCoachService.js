@@ -29,7 +29,19 @@ export class ScoutCoachService {
     }
 
     try {
+      let onboardingData = null;
+      try {
+        const storedData = await AsyncStorage.getItem('userOnboardingData');
+        if (storedData) {
+          onboardingData = JSON.parse(storedData);
+        }
+      } catch (e) {
+        console.error('ScoutCoachService: Error reading onboarding data', e);
+      }
+
+      // Get auth headers (includes JWT token if user is authenticated)
       const authHeaders = await getAuthHeaders();
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
 
@@ -43,6 +55,7 @@ export class ScoutCoachService {
         body: JSON.stringify({
           question,
           sessionId,
+          onboardingData,
         }),
         signal: controller.signal,
       });

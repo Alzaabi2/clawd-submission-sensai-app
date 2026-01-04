@@ -218,7 +218,7 @@ const AskScreen = ({
               )}
               {isDevMode && !isPremiumUser && (
                 <Text style={{ color: colors.secondaryText, fontSize: 12 }}>
-                  {' '}({freeResponsesUsed}/3)
+                  {' '}({freeResponsesUsed}/{freeResponseLimit})
                 </Text>
               )}
             </Text>

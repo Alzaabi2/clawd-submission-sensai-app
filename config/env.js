@@ -19,7 +19,8 @@ export const SUPABASE_URL =
 
 export const SUPABASE_PUBLISHABLE_KEY = 
   Constants.expoConfig?.extra?.supabasePublishableKey || 
-  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 // Log environment configuration for debugging
 console.log('Environment Configuration:');

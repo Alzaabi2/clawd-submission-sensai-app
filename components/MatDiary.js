@@ -8,28 +8,25 @@ import {
     Modal,
     TextInput,
     Dimensions,
-    Image,
+
     KeyboardAvoidingView,
     Platform,
     TouchableWithoutFeedback,
     Keyboard
 } from 'react-native';
 import {
-    Calendar,
-    Mic,
-    Save,
-    X,
-    Activity,
-    Clock,
-    Award,
-    ChevronRight,
     Plus,
-    BookOpen,
-    BarChart2,
-    Sparkles
+    Sparkles,
+    Clock,
+    Activity,
+    Award,
+    X,
+    Mic,
+    ChevronRight,
 } from 'lucide-react-native';
 
-import { API_BASE_URL } from './ChatHistoryService';
+import { API_BASE_URL } from '../config/env';
+import { getAuthHeaders } from '../utils/auth';
 import TechniqueStudyView from './TechniqueStudyView';
 import TrainingLogService from './TrainingLogService';
 import { supabase } from '../utils/supabase';
@@ -46,7 +43,7 @@ const THEME = {
 
 const { width } = Dimensions.get('window');
 
-const MatDiary = ({ isVisible, onClose }) => {
+const MatDiary = () => {
     // Get current date info
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -76,14 +73,14 @@ const MatDiary = ({ isVisible, onClose }) => {
                 if (session?.user) {
                     const currentUserId = session.user.id;
                     setUserId(currentUserId);
-                    
+
                     // Load training logs from database
                     setIsLoadingEntries(true);
                     const result = await TrainingLogService.getTrainingLogs(currentUserId, {
                         orderBy: 'created_at',
                         orderDirection: 'desc'
                     });
-                    
+
                     if (result.success && result.data) {
                         // Transform database entries to match component format
                         const transformedEntries = result.data.map(entry => {
@@ -92,7 +89,7 @@ const MatDiary = ({ isVisible, onClose }) => {
                             if (dateStr && dateStr.includes('T')) {
                                 dateStr = dateStr.split('T')[0];
                             }
-                            
+
                             return {
                                 id: entry.id,
                                 date: dateStr || new Date().toISOString().split('T')[0],
@@ -102,10 +99,10 @@ const MatDiary = ({ isVisible, onClose }) => {
                                 duration: parseFloat(entry.duration) || 0,
                                 summary: entry.summary || '',
                                 feedback: entry.feedback || '',
-                                recommendations: Array.isArray(entry.recommendations) 
-                                    ? entry.recommendations 
-                                    : (typeof entry.recommendations === 'string' 
-                                        ? JSON.parse(entry.recommendations || '[]') 
+                                recommendations: Array.isArray(entry.recommendations)
+                                    ? entry.recommendations
+                                    : (typeof entry.recommendations === 'string'
+                                        ? JSON.parse(entry.recommendations || '[]')
                                         : [])
                             };
                         });
@@ -129,33 +126,33 @@ const MatDiary = ({ isVisible, onClose }) => {
 
     // Calculate Total Mat Time
     const totalMatTime = entries.reduce((acc, curr) => acc + (curr.duration || 0), 0);
-    
+
     // Calculate Average Score
     const avgScore = entries.length > 0
         ? Math.round(entries.reduce((acc, curr) => acc + (curr.score || 0), 0) / entries.length)
         : 0;
-    
+
     // Calculate Streak (consecutive days with entries)
     const calculateStreak = () => {
         if (entries.length === 0) return 0;
-        
+
         const sortedEntries = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date));
         let streak = 0;
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        
+
         for (let i = 0; i < sortedEntries.length; i++) {
             const entryDate = new Date(sortedEntries[i].date);
             entryDate.setHours(0, 0, 0, 0);
             const daysDiff = Math.floor((today - entryDate) / (1000 * 60 * 60 * 24));
-            
+
             if (daysDiff === streak) {
                 streak++;
             } else if (daysDiff > streak) {
                 break;
             }
         }
-        
+
         return streak;
     };
     const streak = calculateStreak();
@@ -172,10 +169,16 @@ const MatDiary = ({ isVisible, onClose }) => {
 
         setIsAnalyzing(true);
         try {
+            // Get auth headers (includes JWT token if user is authenticated)
+            const authHeaders = await getAuthHeaders();
+            
             // Call AI Scoring API
             const response = await fetch(`${API_BASE_URL}/score-journal`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    ...authHeaders
+                },
                 body: JSON.stringify({
                     journalText: quickNote || 'Voice Entry (Transcription not implemented yet)',
                     technique: 'General Training', // Could be a field
@@ -305,9 +308,15 @@ const MatDiary = ({ isVisible, onClose }) => {
     };
 
     const generateStudyPlanFromFocusAreas = async (focusItems) => {
+        // Get auth headers (includes JWT token if user is authenticated)
+        const authHeaders = await getAuthHeaders();
+        
         const response = await fetch(`${API_BASE_URL}/generate-study-plan`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                ...authHeaders
+            },
             body: JSON.stringify({ focusAreas: focusItems })
         });
 
@@ -346,6 +355,17 @@ const MatDiary = ({ isVisible, onClose }) => {
             setIsLoadingPlan(false);
         }
     };
+
+    // Save plan when it's set
+    useEffect(() => {
+        if (studyPlan && studyPlan.length > 0 && analysisResult?.recommendations) {
+            // Use the first recommendation as the "Focus Area" title for now
+            const focus = analysisResult.recommendations[0] || "General Improvement";
+            import('./StudyPlanService').then(({ StudyPlanService }) => {
+                StudyPlanService.saveCurrentPlan(studyPlan, focus);
+            });
+        }
+    }, [studyPlan, analysisResult]);
 
     const getScoreColor = (score) => {
         if (score >= 80) return THEME.success;
@@ -430,40 +450,40 @@ const MatDiary = ({ isVisible, onClose }) => {
                         </View>
                     ) : (
                         entries.map((entry) => (
-                        <TouchableOpacity
-                            key={entry.id}
-                            style={styles.entryCard}
-                            onPress={() => handleEntryPress(entry)}
-                            activeOpacity={0.7}
-                        >
-                            <View style={styles.entryHeader}>
-                                <View style={styles.entryDate}>
-                                    <Text style={styles.dateText}>{entry.date}</Text>
-                                    <View style={[styles.typeTag, entry.type === 'No-Gi' && styles.noGiTag]}>
-                                        <Text style={styles.typeText}>{entry.type}</Text>
+                            <TouchableOpacity
+                                key={entry.id}
+                                style={styles.entryCard}
+                                onPress={() => handleEntryPress(entry)}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.entryHeader}>
+                                    <View style={styles.entryDate}>
+                                        <Text style={styles.dateText}>{entry.date}</Text>
+                                        <View style={[styles.typeTag, entry.type === 'No-Gi' && styles.noGiTag]}>
+                                            <Text style={styles.typeText}>{entry.type}</Text>
+                                        </View>
+                                    </View>
+                                    <View style={styles.scoreBadge}>
+                                        <Text style={[styles.scoreText, { color: getScoreColor(entry.score) }]}>{entry.score}</Text>
                                     </View>
                                 </View>
-                                <View style={styles.scoreBadge}>
-                                    <Text style={[styles.scoreText, { color: getScoreColor(entry.score) }]}>{entry.score}</Text>
-                                </View>
-                            </View>
-                            <Text style={styles.entrySummary} numberOfLines={2}>{entry.summary}</Text>
+                                <Text style={styles.entrySummary} numberOfLines={2}>{entry.summary}</Text>
 
-                            <View style={styles.entryFooter}>
-                                <View style={styles.intensityIndicator}>
-                                    {Array.from({ length: 5 }).map((_, i) => (
-                                        <View key={i} style={[
-                                            styles.intensityDot,
-                                            i < entry.intensity && styles.activeIntensity
-                                        ]} />
-                                    ))}
+                                <View style={styles.entryFooter}>
+                                    <View style={styles.intensityIndicator}>
+                                        {Array.from({ length: 5 }).map((_, i) => (
+                                            <View key={i} style={[
+                                                styles.intensityDot,
+                                                i < entry.intensity && styles.activeIntensity
+                                            ]} />
+                                        ))}
+                                    </View>
+                                    <View style={styles.viewAnalysisButton}>
+                                        <Text style={styles.viewAnalysisText}>View Analysis</Text>
+                                        <ChevronRight size={14} color={THEME.accent} />
+                                    </View>
                                 </View>
-                                <View style={styles.viewAnalysisButton}>
-                                    <Text style={styles.viewAnalysisText}>View Analysis</Text>
-                                    <ChevronRight size={14} color={THEME.accent} />
-                                </View>
-                            </View>
-                        </TouchableOpacity>
+                            </TouchableOpacity>
                         ))
                     )}
                 </View>
@@ -605,7 +625,7 @@ const MatDiary = ({ isVisible, onClose }) => {
                                     <Text style={styles.feedbackTitle}>Coach's Feedback</Text>
                                     <View style={[styles.feedbackCard, { borderLeftColor: getScoreColor(analysisResult.score) }]}>
                                         <Text style={styles.feedbackText}>
-                                            "{analysisResult.feedback || 'Great job on the mats today!'}"
+                                            &quot;{analysisResult.feedback || 'Great job on the mats today!'}&quot;
                                         </Text>
                                     </View>
                                 </View>
@@ -615,7 +635,7 @@ const MatDiary = ({ isVisible, onClose }) => {
                                     <Text style={styles.feedbackTitle}>Focus Areas</Text>
                                     {analysisResult.recommendations?.map((rec, index) => (
                                         <View key={index} style={styles.recommendationItem}>
-                                            <View style={[styles.bulletPoint, { backgroundColor: getScoreColor(analysisResult.score) }]} />
+                                        <View style={[styles.bulletPoint, { backgroundColor: getScoreColor(analysisResult.score) }]} />
                                             <Text style={styles.recommendationText}>{rec}</Text>
                                         </View>
                                     ))}

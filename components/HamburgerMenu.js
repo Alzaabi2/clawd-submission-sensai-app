@@ -37,7 +37,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser } = useRevenueCat();
+  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser, presentPaywall } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -104,75 +104,9 @@ export default function HamburgerMenu({
   //   navigation.navigate(screen);
   // };
 
-  // Mock implementation for subscription paywall
-  const showSubscriptionOptions = () => {
-    onClose();
 
-    // Show a simple dialog to simulate subscription options
-    Alert.alert(
-      "Subscription Options",
-      "Choose a subscription plan:",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Monthly Plan ($9.99)",
-          onPress: () => {
-            Alert.alert("Subscription",
-              "In a production app, this would process payment for the monthly plan.",
-              [{
-                text: "OK",
-                onPress: () => {
-                  // Simulate successful purchase
-                  setSubscriptionStatus('active');
-                }
-              }]
-            );
-          }
-        },
-        {
-          text: "Annual Plan ($79.99)",
-          onPress: () => {
-            Alert.alert("Subscription",
-              "In a production app, this would process payment for the annual plan.",
-              [{
-                text: "OK",
-                onPress: () => {
-                  // Simulate successful purchase
-                  setSubscriptionStatus('active');
-                }
-              }]
-            );
-          }
-        }
-      ]
-    );
-  };
 
-  // Mock implementation for restoring purchases
-  const handleRestorePurchases = () => {
-    onClose();
-    Alert.alert(
-      "Restore Purchases",
-      "In a production app, this would contact the App Store to restore your purchases.",
-      [
-        {
-          text: "Simulate Successful Restore",
-          onPress: () => {
-            Alert.alert("Success", "Your purchases have been restored!");
-            setSubscriptionStatus('active');
-          }
-        },
-        {
-          text: "Simulate Failed Restore",
-          onPress: () => {
-            Alert.alert("Info", "No previous purchases found");
-            setSubscriptionStatus('inactive');
-          }
-        },
-        { text: "Cancel", style: "cancel" }
-      ]
-    );
-  };
+
 
   return (
     <Modal
@@ -357,6 +291,22 @@ export default function HamburgerMenu({
                     </Text>
                   </View>
                 </TouchableOpacity>
+
+                {/* Test Paywall Button */}
+                <TouchableOpacity
+                  style={styles.menuItem(colors, spacing)}
+                  onPress={() => {
+                     onClose();
+                     setTimeout(() => {
+                        presentPaywall();
+                     }, 1000);
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <Text style={styles.menuItemText(colors)}>💰 Test Paywall</Text>
+                    <Text style={{ color: colors.primary, fontWeight: '600' }}>OPEN</Text>
+                  </View>
+                </TouchableOpacity>
               </View>
             )}
             {/* Sign Out Button */}
@@ -484,7 +434,7 @@ export default function HamburgerMenu({
   );
 }
 
-export function HamburgerButton({ isMenuVisible, setIsMenuVisible }) {
+export function HamburgerButton({ setIsMenuVisible }) {
   return (
     <View>
       <TouchableOpacity
