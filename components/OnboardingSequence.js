@@ -5,7 +5,7 @@ import Slider from '@react-native-community/slider';
 import { Colors, Spacing } from '../theme/Colors'; 
 
 const AGE_OPTIONS = [
-  'Under 1',
+  'Under 18',
   '18 - 34',
   '35 - 55',
   'Over 55',
