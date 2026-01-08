@@ -55,6 +55,17 @@ export class ChatHistoryService {
       // Get auth headers (includes JWT token if user is authenticated)
       const authHeaders = await getAuthHeaders();
 
+      // Retrieve onboarding data
+      let onboardingData = null;
+      try {
+        const storedData = await AsyncStorage.getItem('userOnboardingData');
+        if (storedData) {
+          onboardingData = JSON.parse(storedData);
+        }
+      } catch (e) {
+        console.error('ChatHistoryService: Error reading onboarding data', e);
+      }
+
       // Add timeout and abort controller for faster failure handling
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
@@ -72,7 +83,8 @@ export class ChatHistoryService {
         body: JSON.stringify({
           question: question,
           sessionId: sessionId,
-          mode: isCoachMode ? 'coach' : 'standard'
+          mode: isCoachMode ? 'coach' : 'standard',
+          onboardingData: onboardingData
         }),
         signal: controller.signal
       });

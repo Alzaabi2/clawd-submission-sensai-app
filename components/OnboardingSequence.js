@@ -5,7 +5,7 @@ import Slider from '@react-native-community/slider';
 import { Colors, Spacing } from '../theme/Colors'; 
 
 const AGE_OPTIONS = [
-  'Under 1',
+  'Under 18',
   '18 - 34',
   '35 - 55',
   'Over 55',
@@ -296,7 +296,7 @@ export default function OnboardingSequence({ onComplete }) {
       totalSteps={totalSteps}
     >
       <TextInput
-        style={[styles.textInput, { textAlign: 'left', paddingHorizontal: 15 }]}
+        style={[styles.textInput, { textAlign: 'left', paddingHorizontal: 15, flex: 0, width: '100%' }]}
         placeholder="e.g. Triangle Choke"
         placeholderTextColor={theme.secondaryText}
         value={formData.favoriteSubmission}

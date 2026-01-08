@@ -73,6 +73,16 @@ export default function App() {
         } else if (session) {
           setIsAuthenticated(true);
           setUser(session["user"])
+          
+          // Check if onboarding is already completed
+          try {
+            const onboardingData = await AsyncStorage.getItem('userOnboardingData');
+            if (onboardingData) {
+              setHasCompletedOnboarding(true);
+            }
+          } catch (e) {
+            console.error('Error checking onboarding status:', e);
+          }
         }
       } catch (error) {
         console.error('Error checking session:', error);
