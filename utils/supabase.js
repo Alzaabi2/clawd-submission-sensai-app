@@ -3,9 +3,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient, processLock } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config/env'
 
+// Safely handle missing configuration to prevent crash on launch
+const supabaseUrl = SUPABASE_URL || 'https://placeholder.supabase.co';
+const supabaseKey = SUPABASE_PUBLISHABLE_KEY || 'placeholder-key';
+
 export const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY,
+  supabaseUrl,
+  supabaseKey,
   {
     auth: {
       storage: AsyncStorage,

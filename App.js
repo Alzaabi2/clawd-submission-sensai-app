@@ -43,7 +43,34 @@ const BackgroundElement = () => (
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { API_BASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config/env';
+
 export default function App() {
+  // CRITICAL: Check for missing configuration immediately
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !API_BASE_URL) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000', padding: 20 }}>
+        <Text style={{ color: '#FF3B30', fontSize: 20, fontWeight: 'bold', marginBottom: 20 }}>
+          Configuration Error
+        </Text>
+        <Text style={{ color: '#FFF', textAlign: 'center', marginBottom: 10 }}>
+          Missing Environment Variables.
+        </Text>
+        <Text style={{ color: '#AAA', fontSize: 12, fontFamily: 'Courier', marginBottom: 5 }}>
+          API: {API_BASE_URL ? 'OK' : 'MISSING'}
+        </Text>
+        <Text style={{ color: '#AAA', fontSize: 12, fontFamily: 'Courier', marginBottom: 5 }}>
+          Supabase URL: {SUPABASE_URL ? 'OK' : 'MISSING'}
+        </Text>
+        {(!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) && (
+          <Text style={{ color: '#FF3B30', marginTop: 20, textAlign: 'center' }}>
+            Please rebuild the app with updated secrets.
+          </Text>
+        )}
+      </View>
+    );
+  }
+
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isMenuVisible, setIsMenuVisible] = useState(false);

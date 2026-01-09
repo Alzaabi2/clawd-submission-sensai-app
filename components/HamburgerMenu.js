@@ -17,6 +17,7 @@ import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import { supabase } from '../utils/supabase';
+import { API_BASE_URL, SUPABASE_URL } from '../config/env';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -36,8 +37,7 @@ export default function HamburgerMenu({
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
-  const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-  const { showManageSubscriptions, isPremiumUser: revenueCatPremium, simulatePremiumInDev, disableDevModePremium, setIsPremiumUser, presentPaywall } = useRevenueCat();
+  const [showDebug, setShowDebug] = useState(false);
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -82,32 +82,6 @@ export default function HamburgerMenu({
     }
   }, [isVisible, user]);
 
-  // Mock implementation for subscription status
-  // const _fetchSubscriptionStatus = async () => {
-  //   try {
-  //     // Simulate API delay
-  //     setTimeout(() => {
-  //       // For testing, you can toggle this to simulate different states
-  //       // In real app, this would get data from RevenueCat
-  //       const hasSubscription = user?.isPremium || false;
-  //       setSubscriptionStatus(hasSubscription ? 'active' : 'inactive');
-  //     }, 500);
-  //   } catch (error) {
-  //     console.error('Error fetching subscription status:', error);
-  //     setSubscriptionStatus('error');
-  //   }
-  // };
-
-  // Regular navigation handler
-  // const handleNavigation = (screen) => {
-  //   onClose();
-  //   navigation.navigate(screen);
-  // };
-
-
-
-
-
   return (
     <Modal
       transparent={true}
@@ -128,7 +102,12 @@ export default function HamburgerMenu({
             <TouchableOpacity style={styles.closeButton} onPress={onClose}>
               <Text style={styles.closeButtonText(colors)}>✕</Text>
             </TouchableOpacity>
-            <Text style={styles.headerTitle(colors)}>Menu</Text>
+            <TouchableOpacity onLongPress={() => {
+              setShowDebug(prev => !prev);
+              if (!showDebug) Alert.alert("Debug Mode", "Debug info enabled");
+            }}>
+              <Text style={styles.headerTitle(colors)}>Menu</Text>
+            </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.menuContent}>
@@ -308,6 +287,47 @@ export default function HamburgerMenu({
                   </View>
                 </TouchableOpacity>
               </View>
+            )}
+
+            {/* Connection Debug Info - Always conditionally visible for troubleshooting */}
+            {showDebug && (
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 10 }]}>
+                Debug Info
+              </Text>
+               <View style={styles.debugSection}>
+                 <Text style={styles.debugText} numberOfLines={1}>
+                   API: {API_BASE_URL || 'UNDEFINED'}
+                 </Text>
+                 <Text style={styles.debugText}>
+                   Supabase: {SUPABASE_URL ? 'Configured' : 'MISSING'}
+                 </Text>
+                 
+                 <TouchableOpacity 
+                   style={styles.connectionTestButton}
+                   onPress={async () => {
+                     try {
+                        const url = `${API_BASE_URL}`;
+                        console.log(`Testing connection to: ${url}`);
+                        const response = await fetch(url, { method: 'GET' });
+                        
+                        // Any status code means we reached the server
+                        Alert.alert(
+                          'Connection Successful', 
+                          `Server reached!\nStatus: ${response.status} (${response.statusText || 'OK'})\nURL: ${url}`
+                        );
+                     } catch (e) {
+                        Alert.alert(
+                          'Connection Failed', 
+                          `Could not reach server.\nError: ${e.message}\n\nCheck if the server is running and accessible.`
+                        );
+                     }
+                   }}
+                 >
+                   <Text style={styles.connectionTestButtonText}>Test Connection</Text>
+                 </TouchableOpacity>
+               </View>
+            </View>
             )}
             {/* Sign Out Button */}
             {user?.id && (
@@ -645,5 +665,29 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 12,
     fontWeight: 'bold',
+  },
+  debugSection: {
+    marginTop: 20,
+    padding: 10,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+  },
+  debugText: {
+    fontSize: 10,
+    color: '#666',
+    fontFamily: 'Courier',
+    marginBottom: 4,
+  },
+  connectionTestButton: {
+    marginTop: 8,
+    backgroundColor: '#007AFF',
+    padding: 8,
+    borderRadius: 4,
+    alignItems: 'center',
+  },
+  connectionTestButtonText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
