@@ -9,7 +9,8 @@ import Constants from 'expo-constants';
 // Falls back to production URL if not set
 export const API_BASE_URL = 
   Constants.expoConfig?.extra?.apiBaseUrl || 
-  process.env.EXPO_PUBLIC_API_BASE_URL;
+  process.env.EXPO_PUBLIC_API_BASE_URL || 
+  'https://api.submissionsensai.com'; // Fallback to prevent crash
 
 // Get Supabase credentials from Expo config
 // Modern publishable key (replaces outdated "anon" key terminology)

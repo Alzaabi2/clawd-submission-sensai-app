@@ -47,7 +47,9 @@ import { API_BASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config/e
 
 export default function App() {
   // CRITICAL: Check for missing configuration immediately
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !API_BASE_URL) {
+  // CRITICAL: Check for missing configuration immediately
+  // Relaxed check for debugging crash
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000', padding: 20 }}>
         <Text style={{ color: '#FF3B30', fontSize: 20, fontWeight: 'bold', marginBottom: 20 }}>
@@ -201,7 +203,7 @@ export default function App() {
               )}
             </View>
 
-            <BackgroundElement />
+            {/* <BackgroundElement /> */}
 
             <View style={{
               flex: 1,

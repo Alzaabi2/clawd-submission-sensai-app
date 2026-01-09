@@ -38,6 +38,9 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [showDebug, setShowDebug] = useState(false);
+  
+  // Derive subscriptionStatus from isPremiumUser prop
+  const subscriptionStatus = isPremiumUser ? 'active' : 'free';
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
