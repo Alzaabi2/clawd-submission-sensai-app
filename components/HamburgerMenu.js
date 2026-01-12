@@ -42,6 +42,9 @@ export default function HamburgerMenu({
   // Derive subscriptionStatus from isPremiumUser prop
   const subscriptionStatus = isPremiumUser ? 'active' : 'free';
 
+  // Get RevenueCat functions
+  const { showManageSubscriptions } = useRevenueCat();
+
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
   const opacityAnim = React.useRef(new Animated.Value(0)).current;
