@@ -30,8 +30,8 @@ export default function HamburgerMenu({
   isPremiumUser,
   onLogout,
   onPresentPaywall,
-  isCoachMode,
-  setIsCoachMode
+  isInteractiveMode,
+  setIsInteractiveMode
 }) {
   console.log(user)
   console.log('HamburgerMenu rendered, isVisible:', isVisible);
@@ -207,15 +207,15 @@ export default function HamburgerMenu({
                 {isPremiumUser ? 'Manage Subscription' : 'Upgrade to Pro+'}
               </Text>
             </TouchableOpacity>
-            {/* Coach Mode Toggle */}
+            {/* Interactive Mode Toggle */}
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}
-              onPress={() => setIsCoachMode && setIsCoachMode(!isCoachMode)}
+              onPress={() => setIsInteractiveMode && setIsInteractiveMode(!isInteractiveMode)}
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                <Text style={styles.menuItemText(colors)}>Coach Mode</Text>
-                <Text style={{ color: isCoachMode ? colors.primary : colors.secondaryText, fontWeight: '600' }}>
-                  {isCoachMode ? 'ON' : 'OFF'}
+                <Text style={styles.menuItemText(colors)}>Interactive Mode</Text>
+                <Text style={{ color: isInteractiveMode ? colors.primary : colors.secondaryText, fontWeight: '600' }}>
+                  {isInteractiveMode ? 'ON' : 'OFF'}
                 </Text>
               </View>
             </TouchableOpacity>

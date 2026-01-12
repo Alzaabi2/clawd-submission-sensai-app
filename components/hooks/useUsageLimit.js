@@ -104,6 +104,7 @@ export const useUsageLimit = () => {
         checkAndIncrementUsage,
         getRemainingRequests,
         usageCount,
-        expiryDate
+        expiryDate,
+        limit: LIMIT
     };
 };

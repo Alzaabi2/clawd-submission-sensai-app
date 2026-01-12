@@ -19,7 +19,7 @@ import {
     Animated,
     Keyboard
 } from 'react-native';
-import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit } from 'lucide-react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit, HelpCircle } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import VideoPlayer from './VideoPlayer';
 import { SampleQuestionsService } from './SampleQuestionsService';
@@ -146,12 +146,12 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     // Update isGifVisible when mode changes
     useEffect(() => {
-        if (isCoachMode) {
+        if (isInteractiveMode) {
             setIsGifVisible(false);
         } else {
             setIsGifVisible(true);
         }
-    }, [isCoachMode]);
+    }, [isInteractiveMode]);
     const [fundamentalQuestions, setFundamentalQuestions] = useState([]);
     const [randomGif, setRandomGif] = useState(null);
     const [chatHistory, setChatHistory] = useState([]);
@@ -160,20 +160,22 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     const { presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
-    const { checkAndIncrementUsage } = useUsageLimit();
+    const { checkAndIncrementUsage, usageCount, limit } = useUsageLimit();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
     const [topMatches, setTopMatches] = useState([]);
     const [enlargedGifUrl, setEnlargedGifUrl] = useState(null);
-    const [isCoachMode, setIsCoachMode] = useState(false);
+    const [isInteractiveMode, setIsInteractiveMode] = useState(false);
     const [visibleMessageIndex, setVisibleMessageIndex] = useState(null); // Track which message is in view
     const [userId, setUserId] = useState(null); // User ID from Supabase auth
     const [user, setUser] = useState(null); // Full user object from Supabase auth
 
-    // Animation for Coach Mode Toggle
-    const [coachModeScale] = useState(new Animated.Value(1));
-    const [coachModeOpacity] = useState(new Animated.Value(1));
+    // Animation for Interactive Mode Toggle
+    const [interactiveModeScale] = useState(new Animated.Value(1));
+    const [interactiveModeOpacity] = useState(new Animated.Value(1));
+
+    const [showInteractiveModeInfo, setShowInteractiveModeInfo] = useState(false);
 
 
     const [currentStudyPlan, setCurrentStudyPlan] = useState(null);
@@ -242,17 +244,17 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         loadTechniqueOfDay();
     }, []); // Run once on mount
 
-    // Animation for Coach Mode Toggle
+    // Animation for Interactive Mode Toggle
     useEffect(() => {
-        if (isCoachMode) {
+        if (isInteractiveMode) {
             // Scale animation for button
             Animated.sequence([
-                Animated.timing(coachModeScale, {
+                Animated.timing(interactiveModeScale, {
                     toValue: 1.2,
                     duration: 150,
                     useNativeDriver: true,
                 }),
-                Animated.timing(coachModeScale, {
+                Animated.timing(interactiveModeScale, {
                     toValue: 1,
                     duration: 150,
                     useNativeDriver: true,
@@ -261,15 +263,15 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
             // Flicker animation for text
             Animated.sequence([
-                Animated.timing(coachModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
-                Animated.timing(coachModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
-                Animated.timing(coachModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
-                Animated.timing(coachModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+                Animated.timing(interactiveModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
+                Animated.timing(interactiveModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+                Animated.timing(interactiveModeOpacity, { toValue: 0.2, duration: 100, useNativeDriver: true }),
+                Animated.timing(interactiveModeOpacity, { toValue: 1, duration: 100, useNativeDriver: true }),
             ]).start();
         } else {
-            coachModeOpacity.setValue(1);
+            interactiveModeOpacity.setValue(1);
         }
-    }, [isCoachMode]);
+    }, [isInteractiveMode]);
 
     // Saved GIFs State
     const [savedTechniques, setSavedTechniques] = useState([]);
@@ -488,14 +490,14 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         setActiveTab('chat'); // Switch to chat view
 
         try {
-            console.log('🔘 ChatHomeScreen: Sending message with isCoachMode:', isCoachMode);
+            console.log('🔘 ChatHomeScreen: Sending message with isInteractiveMode:', isInteractiveMode);
             await ChatHistoryService.handleAskWithHistory(
                 question,
                 setChatHistory,
                 setLoading,
                 setError,
                 flatListRef,
-                isCoachMode,
+                isInteractiveMode,
                 userId
             );
 
@@ -671,6 +673,19 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     <Bookmark size={20} color="#FFF" fill="#FFF" />
                                     <Text style={styles.saveButtonText}>Save</Text>
                                 </TouchableOpacity>
+
+                                {/* Free Usage Count Display - Adjacent to Save */}
+                                {!isPremiumUser && (
+                                     <Text style={{ 
+                                        color: 'rgba(255,255,255,0.6)', 
+                                        fontSize: 14, 
+                                        fontWeight: '600',
+                                        marginLeft: 6,
+                                        marginTop: 10
+                                    }}>
+                                        ({usageCount}/{limit} free responses)
+                                    </Text>
+                                )}
                             </>
                         )}
                     </View>
@@ -693,25 +708,35 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
                 <View style={styles.headerRight}>
 
+                    {activeTab === 'chat' && (
+                        <TouchableOpacity
+                            style={styles.headerToggle}
+                            onPress={() => setIsInteractiveMode(!isInteractiveMode)}
+                        >
+                            <Animated.Text style={[
+                                styles.headerToggleText,
+                                isInteractiveMode && { color: THEME.accent, opacity: interactiveModeOpacity }
+                            ]}>
+                                {isInteractiveMode ? 'INTERACTIVE MODE' : 'STANDARD MODE'}
+                            </Animated.Text>
+                            <Animated.View style={{ transform: [{ scale: interactiveModeScale }] }}>
+                                {isInteractiveMode ? (
+                                    <ToggleRight color={THEME.accent} size={24} />
+                                ) : (
+                                    <ToggleLeft color={THEME.textSecondary} size={24} />
+                                )}
+                            </Animated.View>
+                        </TouchableOpacity>
+                    )}
 
-                    <TouchableOpacity
-                        style={styles.headerToggle}
-                        onPress={() => setIsCoachMode(!isCoachMode)}
-                    >
-                        <Animated.Text style={[
-                            styles.headerToggleText,
-                            isCoachMode && { color: THEME.accent, opacity: coachModeOpacity }
-                        ]}>
-                            {isCoachMode ? 'COACH MODE ACTIVE' : 'STANDARD MODE'}
-                        </Animated.Text>
-                        <Animated.View style={{ transform: [{ scale: coachModeScale }] }}>
-                            {isCoachMode ? (
-                                <ToggleRight color={THEME.accent} size={24} />
-                            ) : (
-                                <ToggleLeft color={THEME.textSecondary} size={24} />
-                            )}
-                        </Animated.View>
-                    </TouchableOpacity>
+                    {activeTab === 'chat' && (
+                        <TouchableOpacity
+                            style={{ padding: 8, marginRight: 4 }}
+                            onPress={() => setShowInteractiveModeInfo(true)}
+                        >
+                            <HelpCircle size={20} color={THEME.textSecondary} />
+                        </TouchableOpacity>
+                    )}
 
                     <TouchableOpacity onPress={handleClearChat} style={styles.menuButton}>
                         <Trash2 color={THEME.textSecondary} size={24} />
@@ -920,7 +945,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             topMatches={topMatches}
                             isVisible={hasAsked && !!currentGifUrl && isGifVisible}
                             style="split"
-                            allowHide={isCoachMode}
+                            allowHide={isInteractiveMode}
                             onSave={() => {
                                 const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
                                 handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
@@ -978,7 +1003,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                             const mostVisibleMessage = withGif || visibleAIMessages[0];
                                             setVisibleMessageIndex(mostVisibleMessage.index);
 
-                                            if (!isCoachMode && withGif) {
+                                            if (!isInteractiveMode && withGif) {
                                                 setCurrentGifUrl(withGif.item.gifUrl);
                                                 setIsGifVisible(true);
                                             }
@@ -1212,8 +1237,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 isPremiumUser={isPremiumUser}
                 onLogout={handleLogout}
                 onPresentPaywall={presentPaywall}
-                isCoachMode={isCoachMode}
-                setIsCoachMode={setIsCoachMode}
+                isInteractiveMode={isInteractiveMode}
+                setIsInteractiveMode={setIsInteractiveMode}
             />
 
             {/* Quick Action Carousel Modal */}
@@ -1271,6 +1296,75 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                 );
                             }}
                         />
+                    </View>
+                </View>
+
+            </Modal>
+
+            {/* Interactive Mode Info Modal */}
+            <Modal
+                visible={showInteractiveModeInfo}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowInteractiveModeInfo(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <TouchableOpacity
+                        style={styles.modalBackground}
+                        onPress={() => setShowInteractiveModeInfo(false)}
+                        activeOpacity={1}
+                    />
+                    <View style={{
+                        position: 'absolute',
+                        top: 110,
+                        right: 20,
+                        backgroundColor: THEME.cardBackground,
+                        borderRadius: 12,
+                        padding: 16,
+                        width: 280,
+                        borderWidth: 1,
+                        borderColor: '#333',
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: 4 },
+                        shadowOpacity: 0.3,
+                        shadowRadius: 8,
+                        elevation: 5,
+                    }}>
+                        <View style={{
+                            position: 'absolute',
+                            top: -10,
+                            right: 87,
+                            width: 0,
+                            height: 0,
+                            borderLeftWidth: 10,
+                            borderRightWidth: 10,
+                            borderBottomWidth: 10,
+                            borderLeftColor: 'transparent',
+                            borderRightColor: 'transparent',
+                            borderBottomColor: '#333',
+                        }} />
+                        <View style={{
+                            position: 'absolute',
+                            top: -8.5,
+                            right: 87,
+                            width: 0,
+                            height: 0,
+                            borderLeftWidth: 10,
+                            borderRightWidth: 10,
+                            borderBottomWidth: 10,
+                            borderLeftColor: 'transparent',
+                            borderRightColor: 'transparent',
+                            borderBottomColor: THEME.cardBackground,
+                        }} />
+                        <Text style={{
+                            color: THEME.textPrimary,
+                            fontSize: 14,
+                            lineHeight: 20,
+                            textAlign: 'left',
+                        }}>
+                            Instead of explaining moves step-by-step, Interactive Mode prompts your thought process by asking you relevant questions.
+                            GIFs are also hidden in order to engage critical thinking and mental visualization.
+                        </Text>
                     </View>
                 </View>
             </Modal>
