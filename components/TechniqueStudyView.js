@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -9,11 +9,13 @@ import {
     Image,
     Modal,
     SafeAreaView,
-    Alert
+    Alert,
+    Pressable // Added Pressable
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { X, Share2, Bookmark } from 'lucide-react-native';
 import VideoPlayer from './VideoPlayer';
+import SaveToast from './SaveToast';
 
 const { width } = Dimensions.get('window');
 
@@ -29,33 +31,49 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
     const [activeVideoIndex, setActiveVideoIndex] = useState(0);
     const [savedTechniques, setSavedTechniques] = useState([]);
 
+    useEffect(() => {
+        const loadSaved = async () => {
+            const saved = await AsyncStorage.getItem('savedTechniques');
+            if (saved) {
+                setSavedTechniques(JSON.parse(saved));
+            }
+        };
+        loadSaved();
+    }, []);
+
     // If no plan or empty, show loading or empty state
     if (!plan || plan.length === 0) {
         return null; // Or a loading spinner
     }
+
+    const [showToast, setShowToast] = useState(false);
 
     const handleSaveGif = async (gifUrl, name) => {
         try {
             // Load current saved techniques
             const saved = await AsyncStorage.getItem('savedTechniques');
             const currentSaved = saved ? JSON.parse(saved) : [];
-            
+
             // Check if already saved
-            const alreadySaved = currentSaved.some(t => t.gifUrl === gifUrl);
-            if (alreadySaved) {
-                Alert.alert('Already Saved', 'This technique is already in your collection.');
+            const isAlreadySaved = currentSaved.some(t => t.gifUrl === gifUrl);
+
+            if (isAlreadySaved) {
+                // Toggle: Remove from saved
+                const updated = currentSaved.filter(t => t.gifUrl !== gifUrl);
+                setSavedTechniques(updated);
+                await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
                 return;
             }
-            
-            const newTechnique = { 
-                name: name || 'Saved Technique', 
-                gifUrl, 
-                date: new Date().toISOString() 
+
+            const newTechnique = {
+                name: name || 'Saved Technique',
+                gifUrl,
+                date: new Date().toISOString()
             };
             const updated = [...currentSaved, newTechnique];
             setSavedTechniques(updated);
             await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-            Alert.alert('Saved!', 'Technique saved to your collection.');
+            setShowToast(true);
         } catch (error) {
             console.error('Error saving technique:', error);
             Alert.alert('Error', 'Failed to save technique. Please try again.');
@@ -130,13 +148,31 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                                 )}
 
                                 <View style={styles.cardActions}>
-                                    <TouchableOpacity 
-                                        style={styles.actionButton}
-                                        onPress={() => handleSaveGif(item.gifUrl, item.technique)}
-                                    >
-                                        <Bookmark size={20} color={THEME.textSecondary} />
-                                        <Text style={styles.actionText}>Save</Text>
-                                    </TouchableOpacity>
+                                    {(() => {
+                                        const isSaved = savedTechniques.some(t => t.gifUrl === item.gifUrl);
+                                        return (
+                                            <Pressable
+                                                style={({ pressed }) => [
+                                                    styles.actionButton,
+                                                    styles.saveButton,
+                                                    isSaved
+                                                        ? (pressed ? styles.saveButtonSavedPressed : styles.saveButtonSaved)
+                                                        : (pressed ? styles.saveButtonPressed : styles.saveButtonDefault)
+                                                ]}
+                                                onPress={() => handleSaveGif(item.gifUrl, item.technique)}
+                                                disabled={false}
+                                            >
+                                                <Bookmark size={20} color={isSaved ? '#000000' : '#FFFFFF'} />
+                                                <Text style={[
+                                                    styles.actionText,
+                                                    styles.saveButtonText,
+                                                    isSaved ? styles.saveButtonTextSaved : null
+                                                ]}>
+                                                    {isSaved ? 'Saved' : 'Save'}
+                                                </Text>
+                                            </Pressable>
+                                        );
+                                    })()}
                                     <TouchableOpacity style={styles.actionButton}>
                                         <Share2 size={20} color={THEME.textSecondary} />
                                         <Text style={styles.actionText}>Share</Text>
@@ -154,6 +190,16 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                     </View>
                 </ScrollView>
             </SafeAreaView>
+            <SaveToast
+                visible={showToast}
+                onDismiss={() => setShowToast(false)}
+                onView={() => {
+                    setShowToast(false);
+                    // Close modal and ideally navigate to saved.
+                    // For now, just closing modal or doing nothing as navigation props might not be available here directly without callback.
+                    onClose();
+                }}
+            />
         </Modal>
     );
 };
@@ -284,6 +330,44 @@ const styles = StyleSheet.create({
         color: '#FFF',
         fontSize: 16,
         fontWeight: 'bold',
+    },
+    saveButton: {
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 20,
+        gap: 6,
+    },
+    saveButtonDefault: {
+        backgroundColor: THEME.accent, // Red
+        borderWidth: 1,
+        borderColor: THEME.accent,
+    },
+    saveButtonPressed: {
+        backgroundColor: '#B71C1C', // Darker Red
+        borderWidth: 1,
+        borderColor: '#B71C1C',
+    },
+    saveButtonSaved: {
+        backgroundColor: '#E5E5E5', // Grey
+        borderWidth: 1,
+        borderColor: '#E5E5E5',
+    },
+    saveButtonSavedPressed: {
+        backgroundColor: '#CCCCCC', // Darker Grey
+        borderWidth: 1,
+        borderColor: '#CCCCCC',
+    },
+    saveButtonText: {
+        color: '#FFFFFF',
+        fontWeight: '600',
+    },
+    saveButtonTextSaved: {
+        color: '#1A1A1A', // Black
+    },
+    shareButton: {
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        // Match height/alignment if needed, but keeping it simple as per request
     },
 });
 

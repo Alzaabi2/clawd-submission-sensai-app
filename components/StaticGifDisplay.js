@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard, TouchableOpacity } from 'react-native';
+import { View, Image, Text, StyleSheet, Dimensions, Animated, ScrollView, Keyboard, TouchableOpacity, Pressable } from 'react-native';
 import { Bookmark, X } from 'lucide-react-native';
 import VideoPlayer from './VideoPlayer';
 import { useThemeColors } from '../theme/Colors';
@@ -14,7 +14,8 @@ const StaticGifDisplay = ({
   onGifPress,
   onActiveMediaChange = () => { },
   onSave,
-  allowHide = true
+  allowHide = true,
+  isSaved = false // Added prop
 }) => {
   const colors = useThemeColors();
   const [fadeAnim] = useState(new Animated.Value(1));
@@ -195,13 +196,23 @@ const StaticGifDisplay = ({
           <View style={styles.topOverlay}>
             {/* Save Button (if provided) */}
             {onSave && (
-              <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: colors.primary || '#E63946', marginRight: 8 }]}
-                onPress={onSave}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.actionButton,
+                  styles.saveButtonCommon,
+                  isSaved
+                    ? (pressed ? styles.saveButtonSavedPressed : styles.saveButtonSaved)
+                    : (pressed ? styles.saveButtonPressed : styles.saveButtonDefault)
+                ]}
+                onPress={() => onSave()}
+                disabled={false}
               >
-                <Bookmark size={14} color="#FFF" fill="#FFF" style={{ marginRight: 4 }} />
-                <Text style={styles.actionButtonText}>Save</Text>
-              </TouchableOpacity>
+                <Bookmark size={14} color={isSaved ? '#1A1A1A' : '#FFF'} fill={isSaved ? '#1A1A1A' : '#FFF'} />
+                <Text style={[
+                  styles.actionButtonText,
+                  isSaved && styles.saveButtonTextSaved
+                ]}>{isSaved ? 'Saved' : 'Save'}</Text>
+              </Pressable>
             )}
 
             {/* Hide Button (conditional) */}
@@ -210,7 +221,7 @@ const StaticGifDisplay = ({
                 style={[styles.actionButton, { backgroundColor: 'rgba(0,0,0,0.6)' }]}
                 onPress={() => onActiveMediaChange(null)}
               >
-                <X size={14} color="#FFF" style={{ marginRight: 4 }} />
+                <X size={14} color="#FFF" />
                 <Text style={styles.actionButtonText}>Hide</Text>
               </TouchableOpacity>
             )}
@@ -400,9 +411,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 24,
+    gap: 8,
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -416,6 +428,24 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 12,
+  },
+  saveButtonCommon: {
+    marginRight: 8,
+  },
+  saveButtonDefault: {
+    backgroundColor: '#E63946',
+  },
+  saveButtonPressed: {
+    backgroundColor: '#B71C1C',
+  },
+  saveButtonSaved: {
+    backgroundColor: '#E5E5E5',
+  },
+  saveButtonTextSaved: {
+    color: '#1A1A1A',
+  },
+  saveButtonSavedPressed: {
+    backgroundColor: '#CCCCCC',
   },
 });
 
