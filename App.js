@@ -13,6 +13,7 @@ import { supabase } from './utils/supabase';
 import AppleAuth from './components/AppleLogin';
 import ChatHomeScreen from './components/ChatHomeScreen';
 import OnboardingSequence from './components/OnboardingSequence';
+import WelcomeScreen from './components/WelcomeScreen';
 
 // import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
@@ -80,6 +81,7 @@ export default function App() {
   const [splashElapsed, setSplashElapsed] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+  const [isGuest, setIsGuest] = useState(false);
 
   const devModeValues = useDevMode();
 
@@ -171,6 +173,7 @@ export default function App() {
           hasCompletedOnboarding ? (
             <ChatHomeScreen
               onMenuPress={() => setIsMenuVisible(true)}
+              initialTab={isGuest ? 'chat' : 'home'}
             />
           ) : (
             <OnboardingSequence
@@ -187,43 +190,14 @@ export default function App() {
             />
           )
         ) : (
-          <View style={{ flex: 1 }} >
-            <HamburgerButton onLogout={handleLogout} user={user} isMenuVisible={isMenuVisible} devModeValues={devModeValues} setIsMenuVisible={(v) => setIsMenuVisible(v)} />
-            <View style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center'
-            }}>
-              <Image source={Logo} style={{ width: 200, height: 200, marginBottom: 30 }} resizeMode="contain" />
-
-              {devModeValues?.isDevMode && (
-                <Text style={{ fontSize: 12, marginTop: 5, color: '#B32922', fontWeight: 'bold' }}>
-                  DEV MODE - TESTING SUBSCRIPTION FLOW
-                </Text>
-              )}
-            </View>
-
-            {/* <BackgroundElement /> */}
-
-            <View style={{
-              flex: 1,
-              justifyContent: 'space-between',
-              paddingHorizontal: 50,
-              paddingBottom: 50
-            }}>
-              <View style={styles.textContainer}>
-                <Text style={styles.mainText}>Ask a BJJ</Text>
-                <Text style={styles.mainText}>Question.</Text>
-                <Text style={styles.mainText}>Get an Answer.</Text>
-                <Text style={styles.mainText}>With a GIF.</Text>
-              </View>
-
-              <View style={{ alignItems: 'center', paddingBottom: 20 }}>
-                <AppleAuth onLoginSuccess={() => setIsAuthenticated(true)} />
-                {/* <GoogleAuth onLoginSuccess={() => setIsAuthenticated(true)} /> */}
-              </View>
-            </View>
-          </View>
+          <WelcomeScreen
+            onLoginSuccess={() => setIsAuthenticated(true)}
+            onGuestAccess={() => {
+              setIsAuthenticated(true);
+              setHasCompletedOnboarding(true);
+              setIsGuest(true);
+            }}
+          />
         )}
       </GestureHandlerRootView>
     </RevenueCatProvider>
