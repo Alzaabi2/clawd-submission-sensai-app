@@ -157,6 +157,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [chatHistory, setChatHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [techniqueOfDayLoaded, setTechniqueOfDayLoaded] = useState(false);
 
     const { presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
@@ -200,6 +201,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     // Load Technique of the Day
     useEffect(() => {
         const loadTechniqueOfDay = async () => {
+            console.log('🎯 loadTechniqueOfDay triggered, activeTab:', activeTab);
+            setTechniqueOfDayLoaded(false); // Reset loading state
+            
             // Hardcoded fallback data to ensure it's never blank initially if possible, 
             // or we set it immediately if fetch fails.
             const fallbackTechnique = {
@@ -217,7 +221,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     const result = await ChatHistoryService.askQuestionWithHistory(`Show me a GIF for ${randomQuestion}`, "tech_of_day_session", false);
 
                     if (result.success && result.data && (result.data.gifUrl || result.data.topMatches?.length > 0)) {
-                        const gif = result.data.gifUrl || result.data.topMatches[0].gifUrl || result.data.topMatches[0].metadata?.cloudinary_link;
+                        const gif = result.data.gifUrl || result.data.topMatches[0]?.gifUrl || result.data.topMatches[0]?.metadata?.cloudinary_link;
                         const techniqueName = result.data.metadata?.Technique || result.data.topMatches?.[0]?.technique || randomQuestion;
 
                         if (gif) {
@@ -230,13 +234,13 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         }
                     }
                     // If we fall through here, API failed to give a GIF
-                    console.log("API returned no GIF, using fallback");
-                    // Ideally we'd have a local list of fallback GIFs. 
-                    // For now, let's try one more known query or just leave it NULL if we want to avoid broken links?
-                    // User said "The technique of the day is blank. Add a random gif...".
-                    // Let's set a specific hardcoded one that we know works if possible, or just retry with a simpler query.
+                    console.log("⚠️ API returned no GIF, using fallback");
+                    setRandomGif(fallbackTechnique);
+                    // Image onLoad callback will mark as loaded
                 } catch (e) {
-                    console.log("Failed to load technique of the day", e);
+                    console.log("❌ Failed to load technique of the day:", e);
+                    setRandomGif(fallbackTechnique);
+                    // Image onLoad callback will mark as loaded
                 }
             }
         };
@@ -791,6 +795,15 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                             source={{ uri: randomGif.uri }}
                                             style={styles.techniqueImage}
                                             resizeMode="cover"
+                                            onLoadStart={() => console.log('🖼️ Image loading started:', randomGif.uri)}
+                                            onLoad={() => {
+                                                console.log('✅ Image loaded successfully:', randomGif.uri);
+                                                setTechniqueOfDayLoaded(true);
+                                            }}
+                                            onError={(error) => {
+                                                console.error('❌ Image failed to load:', randomGif.uri, error.nativeEvent);
+                                                setTechniqueOfDayLoaded(true); // Still allow other content to load
+                                            }}
                                         />
                                         <View style={styles.gifBadge}>
                                             <Text style={styles.gifBadgeText}>GIF</Text>
@@ -799,6 +812,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                 ) : (
                                     <View style={[styles.techniqueImage, { backgroundColor: '#2C3440', justifyContent: 'center', alignItems: 'center' }]}>
                                         <ActivityIndicator color={THEME.accent} />
+                                        <Text style={{ color: THEME.textSecondary, marginTop: 10, fontSize: 12 }}>Loading technique...</Text>
                                     </View>
                                 )}
                             </View>
@@ -905,38 +919,45 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             </View>
                         </TouchableOpacity>
 
-                        {/* 5. Quick Action Rows (Content Preview) */}
-                        <View style={{ marginTop: 10 }}>
-                            <QuickActionCategoryRow category="Escapes" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
-                            <QuickActionCategoryRow category="Submissions" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
-                            <QuickActionCategoryRow category="Passes" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
-                            <QuickActionCategoryRow category="Guard" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                        {/* 5. Quick Action Rows (Content Preview) - Load after technique of the day */}
+                        {techniqueOfDayLoaded ? (
+                            <View style={{ marginTop: 10 }}>
+                                <QuickActionCategoryRow category="Escapes" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                                <QuickActionCategoryRow category="Submissions" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                                <QuickActionCategoryRow category="Passes" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
+                                <QuickActionCategoryRow category="Guard" onOpenTechnique={(url) => setEnlargedGifUrl(url)} />
 
-                            {/* "All Categories" Button at bottom */}
-                            <TouchableOpacity
-                                style={[styles.gridButton, { width: '100%', flexDirection: 'row', backgroundColor: THEME.cardBackground, borderWidth: 1, borderColor: '#333', marginTop: 10 }]}
-                                onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
-                            >
-                                <Text style={[styles.gridText, { marginRight: 8 }]}>Explore All Topics</Text>
-                                <ChevronDown size={16} color={THEME.textPrimary} />
-                            </TouchableOpacity>
+                                {/* "All Categories" Button at bottom */}
+                                <TouchableOpacity
+                                    style={[styles.gridButton, { width: '100%', flexDirection: 'row', backgroundColor: THEME.cardBackground, borderWidth: 1, borderColor: '#333', marginTop: 10 }]}
+                                    onPress={() => setIsQuickActionsExpanded(!isQuickActionsExpanded)}
+                                >
+                                    <Text style={[styles.gridText, { marginRight: 8 }]}>Explore All Topics</Text>
+                                    <ChevronDown size={16} color={THEME.textPrimary} />
+                                </TouchableOpacity>
 
-                            {/* Show Grid only if expanded */}
-                            {isQuickActionsExpanded && (
-                                <View style={[styles.gridContainer, { marginTop: 16 }]}>
-                                    {quickActions.map((action) => (
-                                        <TouchableOpacity
-                                            key={action.id}
-                                            style={styles.gridButton}
-                                            onPress={() => handleQuickAction(action.label)}
-                                        >
-                                            <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
-                                            <Text style={styles.gridText}>{action.label}</Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </View>
-                            )}
-                        </View>
+                                {/* Show Grid only if expanded */}
+                                {isQuickActionsExpanded && (
+                                    <View style={[styles.gridContainer, { marginTop: 16 }]}>
+                                        {quickActions.map((action) => (
+                                            <TouchableOpacity
+                                                key={action.id}
+                                                style={styles.gridButton}
+                                                onPress={() => handleQuickAction(action.label)}
+                                            >
+                                                <action.icon size={24} color={THEME.textPrimary} style={styles.gridIcon} />
+                                                <Text style={styles.gridText}>{action.label}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </View>
+                                )}
+                            </View>
+                        ) : (
+                            <View style={{ marginTop: 10, padding: 20, alignItems: 'center' }}>
+                                <ActivityIndicator color={THEME.accent} />
+                                <Text style={{ color: THEME.textSecondary, marginTop: 10, fontSize: 14 }}>Loading more techniques...</Text>
+                            </View>
+                        )}
                     </ScrollView>
                 ) : activeTab === 'chat' ? (
                     <View style={{ flex: 1 }}>
