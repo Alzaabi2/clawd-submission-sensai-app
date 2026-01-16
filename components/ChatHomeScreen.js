@@ -17,9 +17,11 @@ import {
     Alert,
     Modal,
     Animated,
-    Keyboard
+    Keyboard,
+    Pressable, // Added Pressable
+    TouchableWithoutFeedback
 } from 'react-native';
-import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit, HelpCircle } from 'lucide-react-native';
+import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit, Plus, Check, HelpCircle } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import VideoPlayer from './VideoPlayer';
 import { SampleQuestionsService } from './SampleQuestionsService';
@@ -42,6 +44,7 @@ import { BottomNavigationBar } from './BottomNavigationBar';
 import SavedTechniquesScreen from './SavedTechniquesScreen';
 import { THEME } from '../theme/Theme';
 import StudyPlanListScreen from './StudyPlanListScreen';
+import SaveToast from './SaveToast';
 
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -55,10 +58,10 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
             try {
                 // Get auth headers (includes JWT token if user is authenticated)
                 const authHeaders = await getAuthHeaders();
-                
+
                 const response = await fetch(`${API_BASE_URL}/category`, {
                     method: 'POST',
-                    headers: { 
+                    headers: {
                         'Content-Type': 'application/json',
                         ...authHeaders
                     },
@@ -181,6 +184,16 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [currentStudyPlan, setCurrentStudyPlan] = useState(null);
     const [studyPlanFocus, setStudyPlanFocus] = useState('');
     const [showStudyPlanModal, setShowStudyPlanModal] = useState(false);
+    const [isViewingCollection, setIsViewingCollection] = useState(false); // Track if inside a collection view
+
+    // Collections Save Workflow State
+    const [techniqueToAddToCollection, setTechniqueToAddToCollection] = useState(null);
+    const [showCollectionModal, setShowCollectionModal] = useState(false);
+    const [userCollections, setUserCollections] = useState([]);
+    const [showCollectionSuccessToast, setShowCollectionSuccessToast] = useState(false);
+    const [targetCollectionName, setTargetCollectionName] = useState('');
+    const [showCreateCollectionInput, setShowCreateCollectionInput] = useState(false);
+    const [newCollectionName, setNewCollectionName] = useState('');
 
     // Fetch study plan when accessing home
     useEffect(() => {
@@ -229,14 +242,13 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             return;
                         }
                     }
-                    // If we fall through here, API failed to give a GIF
+                    // If we fall through here, API failed to give a GIF, use fallback
                     console.log("API returned no GIF, using fallback");
-                    // Ideally we'd have a local list of fallback GIFs. 
-                    // For now, let's try one more known query or just leave it NULL if we want to avoid broken links?
-                    // User said "The technique of the day is blank. Add a random gif...".
-                    // Let's set a specific hardcoded one that we know works if possible, or just retry with a simpler query.
+                    setRandomGif(fallbackTechnique);
+
                 } catch (e) {
                     console.log("Failed to load technique of the day", e);
+                    setRandomGif(fallbackTechnique);
                 }
             }
         };
@@ -385,12 +397,43 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         }
     }, [activeTab]);
 
+    const [showToast, setShowToast] = useState(false);
+    const [toastMessage, setToastMessage] = useState('Saved!');
+
     const handleSaveGif = async (gifUrl, name) => {
-        const newTechnique = { name: name || 'Saved Technique', gifUrl, date: new Date().toISOString() };
-        const updated = [...savedTechniques, newTechnique];
-        setSavedTechniques(updated);
-        await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
-        Alert.alert('Saved!', 'Technique saved to your collection.');
+        try {
+            // Load current saved techniques
+            const saved = await AsyncStorage.getItem('savedTechniques');
+            const currentSaved = saved ? JSON.parse(saved) : [];
+
+            // Check if already saved
+            const isAlreadySaved = currentSaved.some(t => t.gifUrl === gifUrl);
+
+            if (isAlreadySaved) {
+                // Toggle: Remove from saved
+                const updated = currentSaved.filter(t => t.gifUrl !== gifUrl);
+                setSavedTechniques(updated);
+                await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+                return;
+            }
+
+            const newTechnique = {
+                name: name || 'Saved Technique',
+                gifUrl,
+                gifUrl,
+                date: new Date().toISOString()
+            };
+            setTechniqueToAddToCollection(newTechnique);
+            const updated = [...currentSaved, newTechnique];
+            setSavedTechniques(updated);
+            await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+            // Show toast
+            setToastMessage('Saved!');
+            setShowToast(true);
+        } catch (error) {
+            console.error('Error saving technique:', error);
+            Alert.alert('Error', 'Failed to save technique. Please try again.');
+        }
     };
 
     const handleDeleteSavedGif = async (gifUrl) => {
@@ -559,7 +602,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             console.log('handleQuickAction - authHeaders:', authHeaders);
             const response = await fetch(url, {
                 method: 'POST',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     ...authHeaders
                 },
@@ -632,6 +675,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
         const isUser = item.type === 'user';
         const isVisible = visibleMessageIndex === index;
+        const isSaved = item.gifUrl && savedTechniques.some(t => t.gifUrl === item.gifUrl);
+
         return (
             <View style={[
                 styles.messageBubble,
@@ -666,19 +711,28 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                         ) : (
                             // Standard Mode Message: Show Save and Counter
                             <>
-                                <TouchableOpacity
-                                    style={styles.saveButton}
+                                <Pressable
+                                    style={({ pressed }) => [
+                                        styles.saveButton,
+                                        isSaved
+                                            ? (pressed ? styles.saveButtonSavedPressed : styles.saveButtonSaved)
+                                            : (pressed ? styles.saveButtonPressed : styles.saveButtonDefault)
+                                    ]}
                                     onPress={() => handleSaveGif(item.gifUrl, item.technique || 'Technique')}
+                                    disabled={false}
                                 >
-                                    <Bookmark size={20} color="#FFF" fill="#FFF" />
-                                    <Text style={styles.saveButtonText}>Save</Text>
-                                </TouchableOpacity>
+                                    <Bookmark size={20} color={isSaved ? '#000000' : '#FFFFFF'} />
+                                    <Text style={[
+                                        styles.saveButtonText,
+                                        isSaved ? styles.saveButtonTextSaved : null
+                                    ]}>{isSaved ? 'Saved' : 'Save'}</Text>
+                                </Pressable>
 
                                 {/* Free Usage Count Display - Adjacent to Save */}
                                 {!isPremiumUser && (
-                                     <Text style={{ 
-                                        color: 'rgba(255,255,255,0.6)', 
-                                        fontSize: 14, 
+                                    <Text style={{
+                                        color: 'rgba(255,255,255,0.6)',
+                                        fontSize: 14,
                                         fontWeight: '600',
                                         marginLeft: 6,
                                         marginTop: 10
@@ -696,57 +750,135 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     const hasAsked = chatHistory.length > 0;
 
+    const loadCollections = async () => {
+        try {
+            const stored = await AsyncStorage.getItem('userCollections');
+            const collections = stored ? JSON.parse(stored) : [];
+            setUserCollections(collections);
+        } catch (error) {
+            console.error('Error loading collections:', error);
+        }
+    };
+
+    const handleAddToCollection = async (collectionId) => {
+        if (!techniqueToAddToCollection) return;
+
+        try {
+            const updatedCollections = userCollections.map(col => {
+                if (col.id === collectionId) {
+                    const currentItems = new Set(col.items || []);
+                    currentItems.add(techniqueToAddToCollection.gifUrl);
+                    return { ...col, items: Array.from(currentItems) };
+                }
+                return col;
+            });
+
+            setUserCollections(updatedCollections);
+            await AsyncStorage.setItem('userCollections', JSON.stringify(updatedCollections));
+
+            const targetCol = updatedCollections.find(c => c.id === collectionId);
+            setTargetCollectionName(targetCol ? targetCol.name : 'collection');
+
+            setShowCollectionModal(false);
+
+            // Show success toast
+            setShowCollectionSuccessToast(true);
+            setTimeout(() => {
+                setShowCollectionSuccessToast(false);
+            }, 2000);
+
+        } catch (error) {
+            console.error('Error adding to collection:', error);
+        }
+    };
+
+    const handleCreateCollection = () => {
+        setNewCollectionName('');
+        setShowCreateCollectionInput(true);
+    };
+
+    const handleConfirmCreateCollection = async () => {
+        if (!newCollectionName || !newCollectionName.trim()) return;
+
+        const name = newCollectionName.trim();
+        const newCollection = {
+            id: Date.now().toString(),
+            name: name,
+            items: techniqueToAddToCollection ? [techniqueToAddToCollection.gifUrl] : []
+        };
+
+        const updatedCollections = [...userCollections, newCollection];
+        setUserCollections(updatedCollections);
+        await AsyncStorage.setItem('userCollections', JSON.stringify(updatedCollections));
+
+        // If we added the item, show success toast
+        if (techniqueToAddToCollection) {
+            setTargetCollectionName(newCollection.name);
+            setShowCollectionModal(false);
+            setShowCreateCollectionInput(false);
+            setShowCollectionSuccessToast(true);
+            setTimeout(() => {
+                setShowCollectionSuccessToast(false);
+            }, 2000);
+        } else {
+            setShowCreateCollectionInput(false);
+        }
+    };
+
+
     return (
         <SafeAreaView style={styles.container}>
             <StatusBar barStyle="light-content" backgroundColor={THEME.background} />
 
             {/* Top Bar */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={handleBack} style={styles.menuButton}>
-                    <ChevronLeft color={THEME.textPrimary} size={28} />
-                </TouchableOpacity>
-
-                <View style={styles.headerRight}>
-
-                    {activeTab === 'chat' && (
-                        <TouchableOpacity
-                            style={styles.headerToggle}
-                            onPress={() => setIsInteractiveMode(!isInteractiveMode)}
-                        >
-                            <Animated.Text style={[
-                                styles.headerToggleText,
-                                isInteractiveMode && { color: THEME.accent, opacity: interactiveModeOpacity }
-                            ]}>
-                                {isInteractiveMode ? 'INTERACTIVE MODE' : 'STANDARD MODE'}
-                            </Animated.Text>
-                            <Animated.View style={{ transform: [{ scale: interactiveModeScale }] }}>
-                                {isInteractiveMode ? (
-                                    <ToggleRight color={THEME.accent} size={24} />
-                                ) : (
-                                    <ToggleLeft color={THEME.textSecondary} size={24} />
-                                )}
-                            </Animated.View>
-                        </TouchableOpacity>
-                    )}
-
-                    {activeTab === 'chat' && (
-                        <TouchableOpacity
-                            style={{ padding: 8, marginRight: 4 }}
-                            onPress={() => setShowInteractiveModeInfo(true)}
-                        >
-                            <HelpCircle size={20} color={THEME.textSecondary} />
-                        </TouchableOpacity>
-                    )}
-
-                    <TouchableOpacity onPress={handleClearChat} style={styles.menuButton}>
-                        <Trash2 color={THEME.textSecondary} size={24} />
+            {(activeTab !== 'saved' || !isViewingCollection) && (
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={handleBack} style={styles.menuButton}>
+                        <ChevronLeft color={THEME.textPrimary} size={28} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
-                        <Menu color={THEME.textPrimary} size={24} />
-                    </TouchableOpacity>
+                    <View style={styles.headerRight}>
+
+                        {activeTab === 'chat' && (
+                            <TouchableOpacity
+                                style={styles.headerToggle}
+                                onPress={() => setIsInteractiveMode(!isInteractiveMode)}
+                            >
+                                <Animated.Text style={[
+                                    styles.headerToggleText,
+                                    isInteractiveMode && { color: THEME.accent, opacity: interactiveModeOpacity }
+                                ]}>
+                                    {isInteractiveMode ? 'INTERACTIVE MODE' : 'STANDARD MODE'}
+                                </Animated.Text>
+                                <Animated.View style={{ transform: [{ scale: interactiveModeScale }] }}>
+                                    {isInteractiveMode ? (
+                                        <ToggleRight color={THEME.accent} size={24} />
+                                    ) : (
+                                        <ToggleLeft color={THEME.textSecondary} size={24} />
+                                    )}
+                                </Animated.View>
+                            </TouchableOpacity>
+                        )}
+
+                        {activeTab === 'chat' && (
+                            <TouchableOpacity
+                                style={{ padding: 8, marginRight: 4 }}
+                                onPress={() => setShowInteractiveModeInfo(true)}
+                            >
+                                <HelpCircle size={20} color={THEME.textSecondary} />
+                            </TouchableOpacity>
+                        )}
+
+                        <TouchableOpacity onPress={handleClearChat} style={styles.menuButton}>
+                            <Trash2 color={THEME.textSecondary} size={24} />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
+                            <Menu color={THEME.textPrimary} size={24} />
+                        </TouchableOpacity>
+                    </View>
                 </View>
-            </View>
+            )}
 
             {/* Main Content Area */}
             <View style={{ flex: 1, paddingBottom: activeTab === 'video_coach' ? 0 : 80 }}>
@@ -809,17 +941,34 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     <Text style={styles.techniqueLabel}>TECHNIQUE OF THE DAY</Text>
                                     <Text style={styles.techniqueTitleMain}>{randomGif?.title || 'Loading...'}</Text>
                                 </View>
-                                <TouchableOpacity
-                                    style={styles.saveTechniqueButton}
-                                    onPress={() => {
-                                        if (randomGif?.uri && randomGif?.title) {
-                                            handleSaveGif(randomGif.uri, randomGif.title);
-                                        }
-                                    }}
-                                >
-                                    <Bookmark size={16} color="#FFF" fill="#FFF" style={{ marginRight: 6 }} />
-                                    <Text style={styles.saveTechniqueText}>Save</Text>
-                                </TouchableOpacity>
+
+                                {(() => {
+                                    const isTechDaySaved = randomGif?.uri && savedTechniques.some(t => t.gifUrl === randomGif.uri);
+
+                                    return (
+                                        <Pressable
+                                            style={({ pressed }) => [
+                                                styles.saveTechniqueButton,
+                                                isTechDaySaved
+                                                    ? (pressed ? styles.saveButtonSavedPressed : styles.saveButtonSaved)
+                                                    : (pressed ? styles.saveButtonPressed : styles.saveButtonDefault),
+                                                !randomGif && { opacity: 0.5 }
+                                            ]}
+                                            onPress={() => {
+                                                if (randomGif?.uri && randomGif?.title) {
+                                                    handleSaveGif(randomGif.uri, randomGif.title);
+                                                }
+                                            }}
+                                            disabled={!randomGif}
+                                        >
+                                            <Bookmark size={16} color={isTechDaySaved ? '#000000' : '#FFFFFF'} />
+                                            <Text style={[
+                                                styles.saveTechniqueText,
+                                                isTechDaySaved ? styles.saveButtonTextSaved : null
+                                            ]}>{isTechDaySaved ? 'Saved' : 'Save'}</Text>
+                                        </Pressable>
+                                    );
+                                })()}
                             </View>
                         </View>
 
@@ -946,6 +1095,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             isVisible={hasAsked && !!currentGifUrl && isGifVisible}
                             style="split"
                             allowHide={isInteractiveMode}
+                            isSaved={currentGifUrl && savedTechniques.some(t => t.gifUrl === currentGifUrl)}
                             onSave={() => {
                                 const match = topMatches.find(m => (m.gifUrl || m.metadata?.cloudinary_link) === currentGifUrl) || topMatches[0];
                                 handleSaveGif(currentGifUrl, match?.technique || match?.metadata?.Technique || 'Technique');
@@ -982,6 +1132,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                 <FlatList
                                     ref={flatListRef}
                                     data={chatHistory.filter(item => item && item.type && item.text)}
+                                    extraData={savedTechniques} // Ensure list updates when saved state changes
                                     renderItem={renderChatMessage}
                                     keyExtractor={(item, index) => index.toString()}
                                     contentContainerStyle={styles.chatListContent}
@@ -1039,6 +1190,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             setSavedTechniques(newSaved);
                             AsyncStorage.setItem('saved_techniques', JSON.stringify(newSaved));
                         }}
+                        onViewingCollectionChange={setIsViewingCollection}
                     />
                 ) : activeTab === 'labs' ? (
                     <View style={{ flex: 1, padding: 20 }}>
@@ -1375,6 +1527,136 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 onClose={() => setShowStudyPlanModal(false)}
                 plan={currentStudyPlan || []}
             />
+            {/* Save Toast Overlay */}
+            <SaveToast
+                visible={showToast}
+                onDismiss={() => setShowToast(false)}
+                onView={() => {
+                    setShowToast(false);
+                    loadCollections();
+                    setShowCollectionModal(true);
+                }}
+            />
+
+            {/* Save to Collection Modal */}
+            <Modal
+                animationType="slide"
+                transparent={true}
+                visible={showCollectionModal}
+                onRequestClose={() => setShowCollectionModal(false)}
+            >
+                <TouchableWithoutFeedback onPress={() => setShowCollectionModal(false)}>
+                    <View style={styles.collectionModalOverlay}>
+                        <TouchableWithoutFeedback>
+                            <View style={styles.collectionModalContent}>
+                                <View style={styles.collectionModalHeader}>
+                                    <Text style={styles.collectionModalTitle}>Save to collection</Text>
+                                    <TouchableOpacity onPress={() => setShowCollectionModal(false)}>
+                                        <X size={24} color={THEME.textSecondary} />
+                                    </TouchableOpacity>
+                                </View>
+                                <ScrollView style={styles.collectionList} contentContainerStyle={{ paddingBottom: 20 }}>
+                                    {userCollections.map((collection) => {
+                                        const coverImage = collection.items && collection.items.length > 0 ? collection.items[collection.items.length - 1] : null;
+                                        return (
+                                            <TouchableOpacity
+                                                key={collection.id}
+                                                style={styles.collectionListItem}
+                                                onPress={() => handleAddToCollection(collection.id)}
+                                            >
+                                                <View style={styles.collectionItemLeft}>
+                                                    <View style={styles.collectionCoverContainer}>
+                                                        {coverImage ? (
+                                                            <Image source={{ uri: coverImage }} style={styles.collectionCoverImage} />
+                                                        ) : (
+                                                            <View style={[styles.collectionCoverImage, { backgroundColor: '#333' }]} />
+                                                        )}
+                                                    </View>
+                                                    <Text style={styles.collectionItemName}>{collection.name}</Text>
+                                                </View>
+                                                <TouchableOpacity
+                                                    style={styles.collectionAddButton}
+                                                    onPress={() => handleAddToCollection(collection.id)}
+                                                >
+                                                    <Plus size={24} color="#FFF" />
+                                                </TouchableOpacity>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                    {userCollections.length === 0 && (
+                                        <Text style={{ color: THEME.textSecondary, textAlign: 'center', marginTop: 20 }}>No collections yet.</Text>
+                                    )}
+                                </ScrollView>
+
+                                {/* Static Create Collection Bar */}
+                                <View style={styles.createCollectionBar}>
+                                    <Text style={styles.createCollectionText}>Create new collection</Text>
+                                    <TouchableOpacity
+                                        style={styles.createCollectionButton}
+                                        onPress={handleCreateCollection}
+                                    >
+                                        <Plus size={24} color="#FFF" />
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        </TouchableWithoutFeedback>
+                    </View>
+                </TouchableWithoutFeedback>
+            </Modal>
+
+            {/* Create Collection Input Modal */}
+            <Modal
+                animationType="slide"
+                transparent={true}
+                visible={showCreateCollectionInput}
+                onRequestClose={() => setShowCreateCollectionInput(false)}
+            >
+                <TouchableWithoutFeedback onPress={() => setShowCreateCollectionInput(false)}>
+                    <View style={styles.createCollectionOverlay} />
+                </TouchableWithoutFeedback>
+
+                <View style={styles.createCollectionContent}>
+                    <View style={styles.createCollectionHeader}>
+                        <Text style={styles.createCollectionTitleStyle}>New Collection</Text>
+                        <TouchableOpacity onPress={() => {
+                            setShowCreateCollectionInput(false);
+                            setNewCollectionName('');
+                        }}>
+                            <X size={24} color={THEME.textPrimary} />
+                        </TouchableOpacity>
+                    </View>
+
+                    <View style={styles.createCollectionInputContainer}>
+                        <Text style={styles.createCollectionInputLabel}>Name</Text>
+                        <TextInput
+                            style={styles.createCollectionTextInput}
+                            placeholder="Enter collection name"
+                            placeholderTextColor={THEME.textSecondary}
+                            value={newCollectionName}
+                            onChangeText={setNewCollectionName}
+                            autoFocus
+                        />
+                    </View>
+
+                    <TouchableOpacity
+                        style={[styles.createCollectionConfirmButton, { opacity: newCollectionName ? 1 : 0.5 }]}
+                        disabled={!newCollectionName}
+                        onPress={handleConfirmCreateCollection}
+                    >
+                        <Text style={styles.createCollectionConfirmButtonText}>Create Collection</Text>
+                    </TouchableOpacity>
+                </View>
+            </Modal>
+
+            {/* Collection Added Toast */}
+            {showCollectionSuccessToast && (
+                <View style={styles.collectionSuccessToast}>
+                    <View style={styles.collectionSuccessContent}>
+                        <Check size={16} color="#FFF" style={{ marginRight: 8 }} />
+                        <Text style={styles.collectionSuccessText}>Saved to {targetCollectionName}</Text>
+                    </View>
+                </View>
+            )}
         </SafeAreaView>
     );
 };
@@ -2236,18 +2518,229 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
     },
-    saveTechniqueButton: {
-        backgroundColor: '#E63946',
+    saveButton: {
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(255,255,255,0.2)',
         paddingVertical: 10,
-        paddingHorizontal: 16,
-        borderRadius: 12,
+        paddingHorizontal: 20,
+        borderRadius: 24,
+        marginTop: 12,
+        alignSelf: 'flex-start',
+        gap: 8,
+    },
+    saveTechniqueButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 10,
+        paddingHorizontal: 20,
+        borderRadius: 24,
+        gap: 8,
+    },
+    saveButtonDefault: {
+        backgroundColor: '#E63946',
+        borderWidth: 1,
+        borderColor: '#E63946',
+    },
+    saveButtonPressed: {
+        backgroundColor: '#B71C1C',
+        borderWidth: 1,
+        borderColor: '#B71C1C',
+    },
+    saveButtonSaved: {
+        backgroundColor: '#E5E5E5',
+        borderWidth: 1,
+        borderColor: '#E5E5E5',
+    },
+    saveButtonSavedPressed: {
+        backgroundColor: '#CCCCCC', // Darker Grey
+        borderWidth: 1,
+        borderColor: '#CCCCCC',
     },
     saveTechniqueText: {
         color: '#FFF',
         fontWeight: 'bold',
         fontSize: 14,
+    },
+    saveButtonText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+        fontSize: 14,
+    },
+    saveButtonTextSaved: {
+        color: '#1A1A1A',
+    },
+    // Collection Modal Styles
+    collectionModalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'flex-end',
+    },
+    collectionModalContent: {
+        height: '50%',
+        backgroundColor: '#1E232E',
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20,
+        padding: 20,
+        paddingTop: 10,
+    },
+    collectionModalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 20,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: 'rgba(255,255,255,0.1)',
+    },
+    collectionModalTitle: {
+        color: '#FFF',
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    collectionList: {
+        flex: 1,
+    },
+    collectionListItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 16,
+        paddingVertical: 4,
+    },
+    collectionItemLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+    },
+    collectionCoverContainer: {
+        width: 48,
+        height: 48,
+        borderRadius: 8,
+        overflow: 'hidden',
+        marginRight: 12,
+        backgroundColor: '#333',
+    },
+    collectionCoverImage: {
+        width: '100%',
+        height: '100%',
+        resizeMode: 'cover',
+    },
+    collectionItemName: {
+        color: '#FFF',
+        fontSize: 16,
+        fontWeight: '500',
+    },
+    collectionAddButton: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginLeft: 10,
+    },
+    collectionSuccessToast: {
+        position: 'absolute',
+        top: 60,
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+        zIndex: 2000,
+    },
+    collectionSuccessContent: {
+        backgroundColor: '#E63946',
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingVertical: 10,
+        borderRadius: 24,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 4,
+        elevation: 5,
+    },
+    collectionSuccessText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+        fontSize: 14,
+    },
+    createCollectionBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingTop: 16,
+        marginTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255,255,255,0.1)',
+        paddingBottom: 25, // Adjusted padding to be just right
+    },
+    createCollectionText: {
+        color: '#FFF',
+        fontSize: 16,
+        fontWeight: '500',
+    },
+    createCollectionButton: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginLeft: 10,
+    },
+    // Create Collection Input Modal Styles (Replicated from SavedTechniquesScreen)
+    createCollectionOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+    },
+    createCollectionContent: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: '#1E232E', // THEME.cardBackground
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        padding: 24,
+        paddingBottom: 40,
+    },
+    createCollectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 32,
+    },
+    createCollectionTitleStyle: {
+        color: '#FFF', // THEME.textPrimary
+        fontSize: 20,
+        fontWeight: 'bold',
+    },
+    createCollectionInputContainer: {
+        marginBottom: 24,
+    },
+    createCollectionInputLabel: {
+        color: '#AAA', // THEME.textSecondary (approx)
+        fontSize: 12,
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        marginBottom: 8,
+    },
+    createCollectionTextInput: {
+        backgroundColor: '#1E232E',
+        borderRadius: 12,
+        padding: 16,
+        color: '#FFF', // THEME.textPrimary
+        fontSize: 16,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.1)',
+    },
+    createCollectionConfirmButton: {
+        backgroundColor: '#E63946', // THEME.accent
+        padding: 16,
+        borderRadius: 12,
+        alignItems: 'center',
+        marginTop: 10,
+    },
+    createCollectionConfirmButtonText: {
+        color: '#FFF',
+        fontSize: 16,
+        fontWeight: 'bold',
     },
 });
 

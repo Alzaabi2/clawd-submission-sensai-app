@@ -87,19 +87,19 @@ const WelcomeScreen = ({ onLoginSuccess, onGuestAccess }) => {
                 <View style={styles.divider} />
 
                 {/* Large Gap */}
-                <View style={{ flex: 4 }} />
+                <View style={{ flex: 1 }} />
 
                 {/* 6. Action Buttons */}
                 <View style={styles.footerContainer}>
-                    <TouchableOpacity style={styles.secondaryButton} onPress={handleAppleLogin}>
-                        <Text style={styles.secondaryButtonText}>Continue sign in</Text>
+                    <TouchableOpacity style={styles.primaryButton} onPress={handleAppleLogin}>
+                        <Text style={styles.primaryButtonText}>Continue sign in</Text>
                     </TouchableOpacity>
 
-                    <Text style={styles.separatorText}>or, get straight to business</Text>
+                    {/* <Text style={styles.separatorText}>or, get straight to business</Text>
 
                     <TouchableOpacity style={styles.primaryButton} onPress={onGuestAccess}>
                         <Text style={styles.primaryButtonText}>Ask a question</Text>
-                    </TouchableOpacity>
+                    </TouchableOpacity> */}
                 </View>
 
                 {/* Bottom Spacer */}
