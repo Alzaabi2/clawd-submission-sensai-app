@@ -7,10 +7,16 @@ import Constants from 'expo-constants';
 
 // Get API base URL from Expo config (which reads from .env)
 // Falls back to production URL if not set
+// Hardcoded for debugging connectivity
+export const API_BASE_URL = 'https://subsensai-api-3fyz.onrender.com';
+
+/* 
 export const API_BASE_URL = 
   Constants.expoConfig?.extra?.apiBaseUrl || 
+  process.env.EXPO_PUBLIC_API_URL_NEW || // Renamed to force cache update
   process.env.EXPO_PUBLIC_API_BASE_URL || 
   'https://api.submissionsensai.com'; // Fallback to prevent crash
+*/
 
 // Get Supabase credentials from Expo config
 // Modern publishable key (replaces outdated "anon" key terminology)

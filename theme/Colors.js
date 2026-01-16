@@ -1,7 +1,21 @@
 import { useColorScheme } from 'react-native';
 
+// Shared palette from testimonial-screen branch
+const palette = {
+  medium: '#24263B',
+  darkBlue: '#151725', // Renamed from 'dark' to prevent conflict with theme object
+  grey: '#9DA2AE',
+  white: '#FFFFFF',
+  red: '#E63A46',
+  darkGrey: '#333333',
+  darkRed: '#2D1A26',
+  premium: '#FFD800',
+  transparent: 'transparent',
+};
+
 // Color definitions for light and dark themes
 export const Colors = {
+  ...palette,
   light: {
     primary: '#E63946',
     background: '#151725',
