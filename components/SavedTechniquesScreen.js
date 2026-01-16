@@ -91,6 +91,31 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
     setViewingCollection(null); // Go back to list
   };
 
+  const handleDeleteGifFromCollection = async (gifUrl) => {
+    if (!viewingCollection) return;
+
+    // Remove the GIF URL from collection's items array
+    const updatedItems = viewingCollection.items.filter(item => item !== gifUrl);
+
+    // Update the collection object
+    const updatedCollection = {
+      ...viewingCollection,
+      items: updatedItems
+    };
+
+    // Update collections array
+    const updatedCollections = collections.map(col =>
+      col.id === viewingCollection.id ? updatedCollection : col
+    );
+
+    // Save to AsyncStorage
+    setCollections(updatedCollections);
+    await AsyncStorage.setItem('userCollections', JSON.stringify(updatedCollections));
+
+    // Update viewing state
+    setViewingCollection(updatedCollection);
+  };
+
   const openRenameModal = () => {
     setNewCollectionName(viewingCollection.name);
     setIsRenaming(true);
@@ -316,6 +341,12 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
                     <View style={styles.cardOverlay}>
                       <Text style={styles.cardTitle} numberOfLines={2}>{tech.name}</Text>
                     </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => handleDeleteGifFromCollection(tech.gifUrl)}
+                  >
+                    <Trash2 size={16} color="#FFF" />
                   </TouchableOpacity>
                 </View>
               ))}
