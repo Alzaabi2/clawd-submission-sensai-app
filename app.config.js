@@ -2,7 +2,7 @@ export default {
   expo: {
     name: 'SubmissionSensAI',
     slug: 'subsensai-app',
-    version: '1.1.1',
+    version: '1.1.2',
     orientation: 'portrait',
     icon: './assets/images/logo.png',
     userInterfaceStyle: 'light',
