@@ -127,35 +127,7 @@ const MatDiary = () => {
     // Calculate Total Mat Time
     const totalMatTime = entries.reduce((acc, curr) => acc + (curr.duration || 0), 0);
 
-    // Calculate Average Score
-    const avgScore = entries.length > 0
-        ? Math.round(entries.reduce((acc, curr) => acc + (curr.score || 0), 0) / entries.length)
-        : 0;
 
-    // Calculate Streak (consecutive days with entries)
-    const calculateStreak = () => {
-        if (entries.length === 0) return 0;
-
-        const sortedEntries = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date));
-        let streak = 0;
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        for (let i = 0; i < sortedEntries.length; i++) {
-            const entryDate = new Date(sortedEntries[i].date);
-            entryDate.setHours(0, 0, 0, 0);
-            const daysDiff = Math.floor((today - entryDate) / (1000 * 60 * 60 * 24));
-
-            if (daysDiff === streak) {
-                streak++;
-            } else if (daysDiff > streak) {
-                break;
-            }
-        }
-
-        return streak;
-    };
-    const streak = calculateStreak();
 
     // Helper to check if a day has an entry
     const getEntryForDay = (day) => {
@@ -257,7 +229,7 @@ const MatDiary = () => {
             date: new Date().toISOString().split('T')[0],
             type: 'Gi', // Default
             intensity: 3,
-            score: Math.floor(Math.random() * 20) + 80, // Mock AI score
+            score: 0,
             duration: parseFloat(duration) || 0,
             summary: quickNote || 'Voice Entry',
             feedback: 'Entry saved without analysis.',
@@ -367,11 +339,7 @@ const MatDiary = () => {
         }
     }, [studyPlan, analysisResult]);
 
-    const getScoreColor = (score) => {
-        if (score >= 80) return THEME.success;
-        if (score >= 60) return THEME.warning;
-        return THEME.accent; // Red for low scores
-    };
+
 
     return (
         <View style={styles.container}>
@@ -382,16 +350,7 @@ const MatDiary = () => {
                     <Text style={styles.statValue}>{totalMatTime.toFixed(1)}h</Text>
                     <Text style={styles.statLabel}>Mat Time</Text>
                 </View>
-                <View style={styles.statCard}>
-                    <Award size={20} color={THEME.warning} />
-                    <Text style={styles.statValue}>{avgScore}</Text>
-                    <Text style={styles.statLabel}>Avg Score</Text>
-                </View>
-                <View style={styles.statCard}>
-                    <Activity size={20} color={THEME.success} />
-                    <Text style={styles.statValue}>{streak}</Text>
-                    <Text style={styles.statLabel}>Streak</Text>
-                </View>
+
             </View>
 
             <ScrollView
@@ -433,9 +392,6 @@ const MatDiary = () => {
                 <View style={styles.section}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Recent Entries</Text>
-                        <TouchableOpacity onPress={() => setShowQuickLog(true)}>
-                            <Plus size={20} color={THEME.accent} />
-                        </TouchableOpacity>
                     </View>
 
                     {isLoadingEntries ? (
@@ -447,6 +403,7 @@ const MatDiary = () => {
                         <View style={styles.emptyContainer}>
                             <Text style={styles.emptyText}>No training logs yet.</Text>
                             <Text style={styles.emptySubtext}>Tap the + button to create your first entry!</Text>
+                            <Text style={styles.emptySubtextItalic}>ex.: "Today I did the hour long evening class, with 20 minutes of rolling at the end. I ending up tapping my instructor with a Kosovo Cradle."</Text>
                         </View>
                     ) : (
                         entries.map((entry) => (
@@ -463,9 +420,7 @@ const MatDiary = () => {
                                             <Text style={styles.typeText}>{entry.type}</Text>
                                         </View>
                                     </View>
-                                    <View style={styles.scoreBadge}>
-                                        <Text style={[styles.scoreText, { color: getScoreColor(entry.score) }]}>{entry.score}</Text>
-                                    </View>
+
                                 </View>
                                 <Text style={styles.entrySummary} numberOfLines={2}>{entry.summary}</Text>
 
@@ -596,17 +551,9 @@ const MatDiary = () => {
                                 showsVerticalScrollIndicator={true}
                                 contentContainerStyle={{ paddingBottom: 40 }}
                             >
-                                {/* Score Circle */}
-                                <View style={styles.scoreContainer}>
-                                    <View style={[styles.scoreCircle, { borderColor: getScoreColor(analysisResult.score), backgroundColor: `${getScoreColor(analysisResult.score)}20` }]}>
-                                        <Text style={styles.bigScore}>{analysisResult.score}</Text>
-                                        <Text style={styles.scoreLabel}>Mat Score</Text>
-                                    </View>
-                                </View>
-
                                 {/* View Study Plan Button - Prominent */}
                                 <TouchableOpacity
-                                    style={[styles.studyPlanButton, { borderColor: getScoreColor(analysisResult.score) }]}
+                                    style={[styles.studyPlanButton, { borderColor: THEME.accent, marginTop: 20 }]}
                                     onPress={handleViewStudyPlan}
                                     disabled={isLoadingPlan}
                                 >
@@ -623,7 +570,7 @@ const MatDiary = () => {
                                 {/* Coach Feedback */}
                                 <View style={styles.feedbackSection}>
                                     <Text style={styles.feedbackTitle}>Coach's Feedback</Text>
-                                    <View style={[styles.feedbackCard, { borderLeftColor: getScoreColor(analysisResult.score) }]}>
+                                    <View style={[styles.feedbackCard, { borderLeftColor: THEME.accent }]}>
                                         <Text style={styles.feedbackText}>
                                             &quot;{analysisResult.feedback || 'Great job on the mats today!'}&quot;
                                         </Text>
@@ -635,14 +582,14 @@ const MatDiary = () => {
                                     <Text style={styles.feedbackTitle}>Focus Areas</Text>
                                     {analysisResult.recommendations?.map((rec, index) => (
                                         <View key={index} style={styles.recommendationItem}>
-                                        <View style={[styles.bulletPoint, { backgroundColor: getScoreColor(analysisResult.score) }]} />
+                                        <View style={[styles.bulletPoint, { backgroundColor: THEME.accent }]} />
                                             <Text style={styles.recommendationText}>{rec}</Text>
                                         </View>
                                     ))}
                                 </View>
 
                                 <TouchableOpacity
-                                    style={[styles.saveButton, { marginTop: 20, backgroundColor: getScoreColor(analysisResult.score) }]}
+                                    style={[styles.saveButton, { marginTop: 20, backgroundColor: THEME.accent }]}
                                     onPress={() => setShowAnalysisModal(false)}
                                 >
                                     <Text style={styles.saveButtonText}>Got it, Coach!</Text>
@@ -679,6 +626,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         padding: 20,
         paddingBottom: 10,
+        justifyContent: 'center',
     },
     statCard: {
         backgroundColor: THEME.cardBackground,
@@ -1040,6 +988,12 @@ const styles = StyleSheet.create({
         fontSize: 14,
         textAlign: 'center',
     },
+    emptySubtextItalic: {
+        color: THEME.textSecondary,
+        fontSize: 14,
+        textAlign: 'center',
+        fontStyle: 'italic',
+    }
 });
 
 export default MatDiary;

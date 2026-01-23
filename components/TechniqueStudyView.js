@@ -16,6 +16,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { X, Share2, Bookmark } from 'lucide-react-native';
 import VideoPlayer from './VideoPlayer';
 import SaveToast from './SaveToast';
+import { useRevenueCat } from './hooks/useRevenueCat';
+import { useUsageLimit } from './hooks/useUsageLimit';
 
 const { width } = Dimensions.get('window');
 
@@ -46,6 +48,9 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
         return null; // Or a loading spinner
     }
 
+    const { checkAndIncrementSaveUsage } = useUsageLimit();
+    const { presentPaywall } = useRevenueCat(); // Add paywall context
+
     const [showToast, setShowToast] = useState(false);
 
     const handleSaveGif = async (gifUrl, name) => {
@@ -63,6 +68,22 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                 setSavedTechniques(updated);
                 await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
                 return;
+            }
+
+            // CHECK SAVE LIMIT FOR NEW SAVES
+            const canSave = await checkAndIncrementSaveUsage();
+            if (!canSave) {
+                 Alert.alert(
+                     "Daily Save Limit Reached",
+                     "Free users can only save 4 techniques per day. Upgrade to Pro for unlimited saves!",
+                     [
+                         { text: "Cancel", style: "cancel" },
+                         { text: "Upgrade", onPress: async () => {
+                             await presentPaywall(); 
+                         }}
+                     ]
+                 );
+                 return;
             }
 
             const newTechnique = {
