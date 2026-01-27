@@ -8,7 +8,7 @@ const LIMIT = 20;
 export const useUsageLimit = () => {
     const [usageCount, setUsageCount] = useState(0);
     const [expiryDate, setExpiryDate] = useState(null);
-    
+
     // Consume context directly
     const { isPremiumUser, checkUserSubscription } = useRevenueCat();
 
@@ -61,11 +61,11 @@ export const useUsageLimit = () => {
             console.log("Usage Limit: User is Premium (from state). Allowing.");
             return true;
         }
-        
+
         // 2. LIVE CHECK: Ask RevenueCat for latest status explicitly
         // This ensures we don't rely on stale state variables if a purchase just happened
         const isVerifiedPro = await checkUserSubscription();
-        
+
         if (isVerifiedPro) {
             console.log("Usage Limit: User is verified PRO. Allowing.");
             return true;
@@ -73,7 +73,7 @@ export const useUsageLimit = () => {
 
         // 2. Fallback to context state (faster) if checkUserSubscription returned false (or failed/null) but state says true?
         // Actually, checkUserSubscription updates state too, so if it returns false, isPremiumUser is likely false.
-        
+
         if (usageCount >= LIMIT) {
             console.log("Usage Limit: Click limit reached.");
             return false;
