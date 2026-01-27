@@ -13,11 +13,12 @@ import {
     Pressable // Added Pressable
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { X, Share2, Bookmark } from 'lucide-react-native';
+import { X, Share2, Bookmark, Trash2, Import } from 'lucide-react-native';
 import VideoPlayer from './VideoPlayer';
 import SaveToast from './SaveToast';
 import { useRevenueCat } from './hooks/useRevenueCat';
 import { useUsageLimit } from './hooks/useUsageLimit';
+import StudyPlanService from './StudyPlanService';
 
 const { width } = Dimensions.get('window');
 
@@ -29,7 +30,7 @@ const THEME = {
     card: '#FFFFFF',
 };
 
-const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
+const TechniqueStudyView = ({ isVisible, onClose, plan = [], onDelete }) => {
     const [activeVideoIndex, setActiveVideoIndex] = useState(0);
     const [savedTechniques, setSavedTechniques] = useState([]);
 
@@ -43,15 +44,15 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
         loadSaved();
     }, []);
 
-    // If no plan or empty, show loading or empty state
-    if (!plan || plan.length === 0) {
-        return null; // Or a loading spinner
-    }
-
     const { checkAndIncrementSaveUsage } = useUsageLimit();
     const { presentPaywall } = useRevenueCat(); // Add paywall context
 
     const [showToast, setShowToast] = useState(false);
+
+    // If no plan or empty, show loading or empty state
+    if (!plan || plan.length === 0) {
+        return null; // Or a loading spinner
+    }
 
     const handleSaveGif = async (gifUrl, name) => {
         try {
@@ -101,6 +102,77 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
         }
     };
 
+    const handleSavePlan = async () => {
+        if (!plan || plan.length === 0) return;
+
+        try {
+            const saved = await AsyncStorage.getItem('savedTechniques');
+            const currentSaved = saved ? JSON.parse(saved) : [];
+
+            // Use the first technique's gif as the thumbnail
+            const firstGif = plan[0].gifUrl;
+            const dateStr = new Date().toLocaleDateString();
+            const focus = plan[0].focusArea || 'General Focus';
+            let planName = `${dateStr} Study Plan`;
+
+            // 1. Save as Active Plan for Home Screen
+            await StudyPlanService.saveCurrentPlan(plan, focus);
+
+            // 2. Save to Saved Library
+            const existingSamePlan = currentSaved.find(t => 
+                t.isPlan && 
+                t.date.split('T')[0] === new Date().toISOString().split('T')[0] &&
+                JSON.stringify(t.planData) === JSON.stringify(plan)
+            );
+
+            if (existingSamePlan) {
+                Alert.alert("Already Saved", "This exact study plan is already in your library (and now set as Active).");
+                return;
+            }
+
+            let counter = 1;
+            while (currentSaved.some(t => t.name === planName)) {
+                counter++;
+                planName = `${dateStr} Study Plan (${counter})`;
+            }
+
+            const planItem = {
+                name: planName,
+                gifUrl: firstGif,
+                date: new Date().toISOString(),
+                isPlan: true,
+                planData: plan,
+                technique: planName,
+            };
+
+            const updated = [planItem, ...currentSaved];
+            await AsyncStorage.setItem('savedTechniques', JSON.stringify(updated));
+            
+            Alert.alert("Saved", "Study plan saved to your library and set as your Active Plan!");
+        } catch (error) {
+            console.error("Error saving plan:", error);
+            Alert.alert("Error", "Could not save study plan.");
+        }
+    };
+
+    const handleDeletePress = () => {
+        Alert.alert(
+            "Delete Study Plan",
+            "Are you sure you want to remove this plan from your Mat Notes?",
+            [
+                { text: "Cancel", style: "cancel" },
+                { 
+                    text: "Delete", 
+                    style: "destructive", 
+                    onPress: () => {
+                        onDelete && onDelete();
+                        onClose(); // Close modal after delete
+                    }
+                }
+            ]
+        );
+    };
+
     return (
         <Modal
             visible={isVisible}
@@ -145,7 +217,7 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                                         source={{ uri: item.gifUrl }}
                                         style={styles.media}
                                         resizeMode="cover"
-                                        shouldPlay={true}
+                                        shouldPlay={false} // Don't auto play all
                                         isLooping={true}
                                         isMuted={true}
                                         useNativeControls={false}
@@ -168,46 +240,31 @@ const TechniqueStudyView = ({ isVisible, onClose, plan = [] }) => {
                                     </Text>
                                 )}
 
-                                <View style={styles.cardActions}>
-                                    {(() => {
-                                        const isSaved = savedTechniques.some(t => t.gifUrl === item.gifUrl);
-                                        return (
-                                            <Pressable
-                                                style={({ pressed }) => [
-                                                    styles.actionButton,
-                                                    styles.saveButton,
-                                                    isSaved
-                                                        ? (pressed ? styles.saveButtonSavedPressed : styles.saveButtonSaved)
-                                                        : (pressed ? styles.saveButtonPressed : styles.saveButtonDefault)
-                                                ]}
-                                                onPress={() => handleSaveGif(item.gifUrl, item.technique)}
-                                                disabled={false}
-                                            >
-                                                <Bookmark size={20} color={isSaved ? '#000000' : '#FFFFFF'} />
-                                                <Text style={[
-                                                    styles.actionText,
-                                                    styles.saveButtonText,
-                                                    isSaved ? styles.saveButtonTextSaved : null
-                                                ]}>
-                                                    {isSaved ? 'Saved' : 'Save'}
-                                                </Text>
-                                            </Pressable>
-                                        );
-                                    })()}
-                                    <TouchableOpacity style={styles.actionButton}>
-                                        <Share2 size={20} color={THEME.textSecondary} />
-                                        <Text style={styles.actionText}>Share</Text>
-                                    </TouchableOpacity>
-                                </View>
+                                {/* Buttons removed per user request */}
                             </View>
                         </View>
                     ))}
 
                     <View style={styles.footer}>
-                        <Text style={styles.footerText}>End of Plan</Text>
-                        <TouchableOpacity style={styles.finishButton} onPress={onClose}>
-                            <Text style={styles.finishButtonText}>Mark as Reviewed</Text>
+                        <TouchableOpacity 
+                            style={[styles.finishButton, { backgroundColor: '#818181ff', marginBottom: 12, flexDirection: 'row', justifyContent: 'center', gap: 8 }]} 
+                            onPress={handleSavePlan}
+                        >
+                            <Import size={20} color="#FFF" />
+                            <Text style={styles.finishButtonText}>Save Study Plan</Text>
                         </TouchableOpacity>
+
+                        {onDelete && (
+                            <TouchableOpacity 
+                                style={[styles.finishButton, { backgroundColor: '#FF3B30', marginBottom: 12, flexDirection: 'row', justifyContent: 'center', gap: 8 }]} 
+                                onPress={handleDeletePress}
+                            >
+                                <Trash2 size={20} color="#FFF" />
+                                <Text style={styles.finishButtonText}>Delete Study Plan</Text>
+                            </TouchableOpacity>
+                        )}
+
+
                     </View>
                 </ScrollView>
             </SafeAreaView>
@@ -335,17 +392,19 @@ const styles = StyleSheet.create({
     },
     footer: {
         padding: 24,
-        alignItems: 'center',
+        width: '100%',
     },
     footerText: {
         color: THEME.textSecondary,
         marginBottom: 20,
     },
     finishButton: {
-        backgroundColor: THEME.textPrimary,
+        backgroundColor: THEME.accent,
         paddingVertical: 16,
         paddingHorizontal: 32,
         borderRadius: 30,
+        width: '100%',
+        alignItems: 'center',
     },
     finishButtonText: {
         color: '#FFF',

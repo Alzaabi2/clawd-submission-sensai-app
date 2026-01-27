@@ -12,8 +12,10 @@ import {
     KeyboardAvoidingView,
     Platform,
     TouchableWithoutFeedback,
-    Keyboard
+    Keyboard,
+    Alert
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
     Plus,
     Sparkles,
@@ -29,6 +31,7 @@ import { API_BASE_URL } from '../config/env';
 import { getAuthHeaders } from '../utils/auth';
 import TechniqueStudyView from './TechniqueStudyView';
 import TrainingLogService from './TrainingLogService';
+import { StudyPlanService } from './StudyPlanService';
 import { supabase } from '../utils/supabase';
 
 const THEME = {
@@ -57,6 +60,7 @@ const MatDiary = () => {
     const [isRecording, setIsRecording] = useState(false);
     const [quickNote, setQuickNote] = useState('');
     const [duration, setDuration] = useState('');
+    const [trainingType, setTrainingType] = useState('Gi');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisResult, setAnalysisResult] = useState(null);
     const [showAnalysisModal, setShowAnalysisModal] = useState(false);
@@ -64,6 +68,7 @@ const MatDiary = () => {
     const [studyPlan, setStudyPlan] = useState([]);
     const [isLoadingPlan, setIsLoadingPlan] = useState(false);
     const [userId, setUserId] = useState(null);
+    const [currentPlanId, setCurrentPlanId] = useState(null); // Track ID of currently viewed plan
 
     // Get user ID from Supabase session and load training logs
     useEffect(() => {
@@ -76,14 +81,19 @@ const MatDiary = () => {
 
                     // Load training logs from database
                     setIsLoadingEntries(true);
-                    const result = await TrainingLogService.getTrainingLogs(currentUserId, {
-                        orderBy: 'created_at',
-                        orderDirection: 'desc'
-                    });
+                    const [logsResult, plans] = await Promise.all([
+                        TrainingLogService.getTrainingLogs(currentUserId, {
+                            orderBy: 'created_at',
+                            orderDirection: 'desc'
+                        }),
+                        StudyPlanService.getAllPlans()
+                    ]);
 
-                    if (result.success && result.data) {
+                    let combinedEntries = [];
+
+                    if (logsResult.success && logsResult.data) {
                         // Transform database entries to match component format
-                        const transformedEntries = result.data.map(entry => {
+                        const transformedLogs = logsResult.data.map(entry => {
                             // Handle date format - ensure it's YYYY-MM-DD
                             let dateStr = entry.date;
                             if (dateStr && dateStr.includes('T')) {
@@ -103,14 +113,33 @@ const MatDiary = () => {
                                     ? entry.recommendations
                                     : (typeof entry.recommendations === 'string'
                                         ? JSON.parse(entry.recommendations || '[]')
-                                        : [])
+                                        : []),
+                                isStudyPlan: false 
                             };
                         });
-                        setEntries(transformedEntries);
+                        combinedEntries = [...transformedLogs];
                     } else {
-                        console.error('Failed to load training logs:', result.error);
-                        setEntries([]);
+                        console.error('Failed to load training logs:', logsResult.error);
                     }
+
+                    // Process Study Plans
+                    if (plans && plans.length > 0) {
+                        const transformedPlans = plans.map(plan => ({
+                             id: `plan-${plan.id}`,
+                             date: plan.savedAt.split('T')[0],
+                             type: 'Study Plan',
+                             summary: `Focus: ${plan.focusArea}`,
+                             planData: plan.plan,
+                             isStudyPlan: true,
+                             createdAt: plan.savedAt 
+                        }));
+                        combinedEntries = [...combinedEntries, ...transformedPlans];
+                    }
+
+                    // Sort by date descending
+                    combinedEntries.sort((a, b) => new Date(b.date) - new Date(a.date));
+                    
+                    setEntries(combinedEntries);
                 } else {
                     setEntries([]);
                 }
@@ -176,7 +205,9 @@ const MatDiary = () => {
             const newEntry = {
                 id: Date.now(),
                 date: new Date().toISOString().split('T')[0],
-                type: 'Gi', // Default
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                type: trainingType, // Use state
                 intensity: 3,
                 score: aiResult.score,
                 duration: parseFloat(duration) || 0,
@@ -227,7 +258,9 @@ const MatDiary = () => {
         const newEntry = {
             id: Date.now(),
             date: new Date().toISOString().split('T')[0],
-            type: 'Gi', // Default
+            id: Date.now(),
+            date: new Date().toISOString().split('T')[0],
+            type: trainingType, // Use state
             intensity: 3,
             score: 0,
             duration: parseFloat(duration) || 0,
@@ -270,6 +303,15 @@ const MatDiary = () => {
     };
 
     const handleEntryPress = (entry) => {
+        if (entry.isStudyPlan) {
+            setStudyPlan(entry.planData);
+            // Parse plan ID from "plan-{id}"
+            const planId = entry.id.toString().replace('plan-', '');
+            setCurrentPlanId(planId);
+            setShowStudyPlan(true);
+            return;
+        }
+
         console.log('Entry pressed:', entry.id, entry.feedback);
         setAnalysisResult({
             score: entry.score || 0,
@@ -311,8 +353,21 @@ const MatDiary = () => {
             const data = await generateStudyPlanFromFocusAreas(analysisResult.recommendations);
 
             if (data.success) {
-                if (data.plan && data.plan.length > 0) {
-                    setStudyPlan(data.plan);
+                console.log("Raw Study Plan Data:", JSON.stringify(data.plan, null, 2));
+                
+                // Filter for valid GIFs and limit to 3
+                const validPlan = data.plan
+                    .filter(item => {
+                        const isValid = item.gifUrl && item.gifUrl.length > 5;
+                        if (!isValid) console.log("Filtering out invalid item:", item);
+                        return isValid;
+                    }) // Basic validation
+                    .slice(0, 3);
+                
+                console.log("Valid Plan after filtering:", validPlan);
+
+                if (validPlan.length > 0) {
+                    setStudyPlan(validPlan);
                     setShowStudyPlan(true);
                 } else {
                     alert("We couldn't find any specific video matches for these focus areas. Try adding more detail to your journal!");
@@ -333,11 +388,59 @@ const MatDiary = () => {
         if (studyPlan && studyPlan.length > 0 && analysisResult?.recommendations) {
             // Use the first recommendation as the "Focus Area" title for now
             const focus = analysisResult.recommendations[0] || "General Improvement";
-            import('./StudyPlanService').then(({ StudyPlanService }) => {
-                StudyPlanService.saveCurrentPlan(studyPlan, focus);
+            
+            // We use the service directly without importing inside useEffect to ensure closure
+            // But since StudyPlanService is imported at top, just use it
+            StudyPlanService.saveCurrentPlan(studyPlan, focus).then(result => {
+                if (result.success && result.planId) {
+                     setCurrentPlanId(result.planId);
+                }
             });
         }
     }, [studyPlan, analysisResult]);
+
+    const handleDeletePlan = async () => {
+        if (!currentPlanId) return;
+        
+        try {
+            // 1. Delete from Mat Notes / Service
+            const result = await StudyPlanService.deletePlan(currentPlanId);
+            
+            if (result.success) {
+                // Remove from local entries
+                setEntries(prev => prev.filter(e => e.id !== `plan-${currentPlanId}`));
+                
+                // 2. Delete from Saved Library (Universal Delete)
+                const saved = await AsyncStorage.getItem('savedTechniques');
+                if (saved && studyPlan) {
+                    let parsedSaved = JSON.parse(saved);
+                    const originalLength = parsedSaved.length;
+                    
+                    // Filter out plans that match the content of the deleted plan
+                    parsedSaved = parsedSaved.filter(item => {
+                        if (!item.isPlan) return true;
+                        // Compare plan data content to find match
+                        // (Saved plans have different timestamps, so we use data)
+                        return JSON.stringify(item.planData) !== JSON.stringify(studyPlan);
+                    });
+                    
+                    if (parsedSaved.length < originalLength) {
+                        await AsyncStorage.setItem('savedTechniques', JSON.stringify(parsedSaved));
+                        console.log("Universal delete: Removed plan from Saved Library");
+                    }
+                }
+
+                setShowStudyPlan(false);
+                setCurrentPlanId(null);
+                Alert.alert("Deleted", "Study plan removed from your journals and saved library.");
+            } else {
+                Alert.alert("Error", "Could not delete study plan.");
+            }
+        } catch (error) {
+            console.error("Error deleting plan:", error);
+            Alert.alert("Error", "An unexpected error occurred.");
+        }
+    };
 
 
 
@@ -409,21 +512,34 @@ const MatDiary = () => {
                         entries.map((entry) => (
                             <TouchableOpacity
                                 key={entry.id}
-                                style={styles.entryCard}
+                                style={[
+                                    styles.entryCard, 
+                                    entry.isStudyPlan && { borderLeftWidth: 4, borderLeftColor: THEME.accent }
+                                ]}
                                 onPress={() => handleEntryPress(entry)}
                                 activeOpacity={0.7}
                             >
                                 <View style={styles.entryHeader}>
                                     <View style={styles.entryDate}>
                                         <Text style={styles.dateText}>{entry.date}</Text>
-                                        <View style={[styles.typeTag, entry.type === 'No-Gi' && styles.noGiTag]}>
-                                            <Text style={styles.typeText}>{entry.type}</Text>
+                                        <View style={[
+                                            styles.typeTag, 
+                                            entry.type === 'No-Gi' && styles.noGiTag,
+                                            entry.isStudyPlan && { backgroundColor: 'rgba(230, 57, 70, 0.2)' }
+                                        ]}>
+                                            <Text style={[
+                                                styles.typeText,
+                                                entry.isStudyPlan && { color: THEME.accent }
+                                            ]}>{entry.type}</Text>
                                         </View>
                                     </View>
-
+                                    {entry.isStudyPlan && (
+                                        <Sparkles size={16} color={THEME.accent} />
+                                    )}
                                 </View>
                                 <Text style={styles.entrySummary} numberOfLines={2}>{entry.summary}</Text>
 
+                                {!entry.isStudyPlan && (
                                 <View style={styles.entryFooter}>
                                     <View style={styles.intensityIndicator}>
                                         {Array.from({ length: 5 }).map((_, i) => (
@@ -438,6 +554,13 @@ const MatDiary = () => {
                                         <ChevronRight size={14} color={THEME.accent} />
                                     </View>
                                 </View>
+                                )}
+                                {entry.isStudyPlan && (
+                                    <View style={styles.entryFooter}>
+                                        <Text style={[styles.viewAnalysisText, { marginLeft: 'auto' }]}>View Plan</Text>
+                                        <ChevronRight size={14} color={THEME.accent} />
+                                    </View>
+                                )}
                             </TouchableOpacity>
                         ))
                     )}
@@ -509,6 +632,21 @@ const MatDiary = () => {
                                     value={duration}
                                     onChangeText={setDuration}
                                 />
+                            </View>
+
+                            <View style={{ flexDirection: 'row', backgroundColor: THEME.cardBackground, borderRadius: 8, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                                <TouchableOpacity 
+                                    style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6, backgroundColor: trainingType === 'Gi' ? THEME.accent : 'transparent' }}
+                                    onPress={() => setTrainingType('Gi')}
+                                >
+                                    <Text style={{ color: '#FFF', fontWeight: trainingType === 'Gi' ? 'bold' : 'normal' }}>Gi</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity 
+                                    style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6, backgroundColor: trainingType === 'No-Gi' ? THEME.accent : 'transparent' }}
+                                    onPress={() => setTrainingType('No-Gi')}
+                                >
+                                    <Text style={{ color: '#FFF', fontWeight: trainingType === 'No-Gi' ? 'bold' : 'normal' }}>No-Gi</Text>
+                                </TouchableOpacity>
                             </View>
 
                             <TouchableOpacity
@@ -609,8 +747,12 @@ const MatDiary = () => {
             {/* Study Plan View */}
             <TechniqueStudyView
                 isVisible={showStudyPlan}
-                onClose={() => setShowStudyPlan(false)}
+                onClose={() => {
+                    setShowStudyPlan(false);
+                    setShowAnalysisModal(false);
+                }}
                 plan={studyPlan}
+                onDelete={handleDeletePlan}
             />
         </View >
     );

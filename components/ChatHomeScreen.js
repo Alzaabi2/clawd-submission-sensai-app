@@ -207,6 +207,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         if (data && data.plan) {
             setCurrentStudyPlan(data.plan);
             setStudyPlanFocus(data.focusArea || 'General Improvement');
+        } else {
+             setCurrentStudyPlan(null);
+             setStudyPlanFocus('');
         }
     };
 
