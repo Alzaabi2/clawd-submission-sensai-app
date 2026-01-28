@@ -1538,6 +1538,10 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     loadCollections();
                     setShowCollectionModal(true);
                 }}
+                onPress={() => {
+                    setShowToast(false);
+                    setActiveTab('saved');
+                }}
             />
 
             {/* Save to Collection Modal */}
@@ -1613,41 +1617,48 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 visible={showCreateCollectionInput}
                 onRequestClose={() => setShowCreateCollectionInput(false)}
             >
-                <TouchableWithoutFeedback onPress={() => setShowCreateCollectionInput(false)}>
-                    <View style={styles.createCollectionOverlay} />
-                </TouchableWithoutFeedback>
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={{ flex: 1 }}
+                >
+                    <TouchableWithoutFeedback onPress={() => setShowCreateCollectionInput(false)}>
+                        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
+                            <TouchableWithoutFeedback>
+                                <View style={styles.createCollectionContent}>
+                                    <View style={styles.createCollectionHeader}>
+                                        <Text style={styles.createCollectionTitleStyle}>New Collection</Text>
+                                        <TouchableOpacity onPress={() => {
+                                            setShowCreateCollectionInput(false);
+                                            setNewCollectionName('');
+                                        }}>
+                                            <X size={24} color={THEME.textPrimary} />
+                                        </TouchableOpacity>
+                                    </View>
 
-                <View style={styles.createCollectionContent}>
-                    <View style={styles.createCollectionHeader}>
-                        <Text style={styles.createCollectionTitleStyle}>New Collection</Text>
-                        <TouchableOpacity onPress={() => {
-                            setShowCreateCollectionInput(false);
-                            setNewCollectionName('');
-                        }}>
-                            <X size={24} color={THEME.textPrimary} />
-                        </TouchableOpacity>
-                    </View>
+                                    <View style={styles.createCollectionInputContainer}>
+                                        <Text style={styles.createCollectionInputLabel}>Name</Text>
+                                        <TextInput
+                                            style={styles.createCollectionTextInput}
+                                            placeholder="Enter collection name"
+                                            placeholderTextColor={THEME.textSecondary}
+                                            value={newCollectionName}
+                                            onChangeText={setNewCollectionName}
+                                            autoFocus
+                                        />
+                                    </View>
 
-                    <View style={styles.createCollectionInputContainer}>
-                        <Text style={styles.createCollectionInputLabel}>Name</Text>
-                        <TextInput
-                            style={styles.createCollectionTextInput}
-                            placeholder="Enter collection name"
-                            placeholderTextColor={THEME.textSecondary}
-                            value={newCollectionName}
-                            onChangeText={setNewCollectionName}
-                            autoFocus
-                        />
-                    </View>
-
-                    <TouchableOpacity
-                        style={[styles.createCollectionConfirmButton, { opacity: newCollectionName ? 1 : 0.5 }]}
-                        disabled={!newCollectionName}
-                        onPress={handleConfirmCreateCollection}
-                    >
-                        <Text style={styles.createCollectionConfirmButtonText}>Create Collection</Text>
-                    </TouchableOpacity>
-                </View>
+                                    <TouchableOpacity
+                                        style={[styles.createCollectionConfirmButton, { opacity: newCollectionName ? 1 : 0.5 }]}
+                                        disabled={!newCollectionName}
+                                        onPress={handleConfirmCreateCollection}
+                                    >
+                                        <Text style={styles.createCollectionConfirmButtonText}>Create Collection</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </TouchableWithoutFeedback>
+                        </View>
+                    </TouchableWithoutFeedback>
+                </KeyboardAvoidingView>
             </Modal>
 
             {/* Collection Added Toast */}
@@ -2692,10 +2703,6 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(0,0,0,0.5)',
     },
     createCollectionContent: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
         backgroundColor: '#1E232E', // THEME.cardBackground
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,

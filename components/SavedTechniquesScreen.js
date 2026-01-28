@@ -408,38 +408,43 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
             <View style={styles.modalOverlay} />
           </TouchableWithoutFeedback>
 
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{isRenaming ? 'Rename Collection' : 'New Collection'}</Text>
-              <TouchableOpacity onPress={() => {
-                setIsModalVisible(false);
-                setIsRenaming(false);
-                setNewCollectionName('');
-              }}>
-                <X size={24} color={THEME.textPrimary} />
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{ flex: 1, justifyContent: 'flex-end' }}
+          >
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>{isRenaming ? 'Rename Collection' : 'New Collection'}</Text>
+                <TouchableOpacity onPress={() => {
+                  setIsModalVisible(false);
+                  setIsRenaming(false);
+                  setNewCollectionName('');
+                }}>
+                  <X size={24} color={THEME.textPrimary} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.inputLabel}>Name</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Enter collection name"
+                  placeholderTextColor={THEME.textSecondary}
+                  value={newCollectionName}
+                  onChangeText={setNewCollectionName}
+                  autoFocus
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[styles.createButton, { opacity: newCollectionName ? 1 : 0.5 }]}
+                disabled={!newCollectionName}
+                onPress={handleSaveCollection}
+              >
+                <Text style={styles.createButtonText}>{isRenaming ? 'Save Changes' : 'Create Collection'}</Text>
               </TouchableOpacity>
             </View>
-
-            <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>Name</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="Enter collection name"
-                placeholderTextColor={THEME.textSecondary}
-                value={newCollectionName}
-                onChangeText={setNewCollectionName}
-                autoFocus
-              />
-            </View>
-
-            <TouchableOpacity
-              style={[styles.createButton, { opacity: newCollectionName ? 1 : 0.5 }]}
-              disabled={!newCollectionName}
-              onPress={handleSaveCollection}
-            >
-              <Text style={styles.createButtonText}>{isRenaming ? 'Save Changes' : 'Create Collection'}</Text>
-            </TouchableOpacity>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       </SafeAreaView>
     );
@@ -580,42 +585,49 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
         visible={isModalVisible}
         onRequestClose={() => setIsModalVisible(false)}
       >
-        <TouchableWithoutFeedback onPress={() => setIsModalVisible(false)}>
-          <View style={styles.modalOverlay} />
-        </TouchableWithoutFeedback>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}
+        >
+          <TouchableWithoutFeedback onPress={() => setIsModalVisible(false)}>
+            <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
+              <TouchableWithoutFeedback>
+                <View style={styles.modalContent}>
+                  <View style={styles.modalHeader}>
+                    <Text style={styles.modalTitle}>{isRenaming ? 'Rename Collection' : 'New Collection'}</Text>
+                    <TouchableOpacity onPress={() => {
+                      setIsModalVisible(false);
+                      setIsRenaming(false);
+                      setNewCollectionName('');
+                    }}>
+                      <X size={24} color={THEME.textPrimary} />
+                    </TouchableOpacity>
+                  </View>
 
-        <View style={styles.modalContent}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{isRenaming ? 'Rename Collection' : 'New Collection'}</Text>
-            <TouchableOpacity onPress={() => {
-              setIsModalVisible(false);
-              setIsRenaming(false);
-              setNewCollectionName('');
-            }}>
-              <X size={24} color={THEME.textPrimary} />
-            </TouchableOpacity>
-          </View>
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.inputLabel}>Name</Text>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="Enter collection name"
+                      placeholderTextColor={THEME.textSecondary}
+                      value={newCollectionName}
+                      onChangeText={setNewCollectionName}
+                      autoFocus
+                    />
+                  </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Name</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Enter collection name"
-              placeholderTextColor={THEME.textSecondary}
-              value={newCollectionName}
-              onChangeText={setNewCollectionName}
-              autoFocus
-            />
-          </View>
-
-          <TouchableOpacity
-            style={[styles.createButton, { opacity: newCollectionName ? 1 : 0.5 }]}
-            disabled={!newCollectionName}
-            onPress={handleSaveCollection}
-          >
-            <Text style={styles.createButtonText}>{isRenaming ? 'Save Changes' : 'Create Collection'}</Text>
-          </TouchableOpacity>
-        </View>
+                  <TouchableOpacity
+                    style={[styles.createButton, { opacity: newCollectionName ? 1 : 0.5 }]}
+                    disabled={!newCollectionName}
+                    onPress={handleSaveCollection}
+                  >
+                    <Text style={styles.createButtonText}>{isRenaming ? 'Save Changes' : 'Create Collection'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
       </Modal>
       {/* Study Plan Modal */}
       <TechniqueStudyView
@@ -762,10 +774,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   modalContent: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: THEME.cardBackground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

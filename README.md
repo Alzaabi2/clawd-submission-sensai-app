@@ -114,8 +114,8 @@ Create a `.env` file in the root directory with the following variables:
 ```env
 # API Configuration
 # Use http://localhost:3001 for local development
-# Use https://subsensai-api.onrender.com for production
-EXPO_PUBLIC_API_BASE_URL=https://subsensai-api.onrender.com
+# Use https://subsensai-api-3fyz.onrender.com for production
+EXPO_PUBLIC_API_BASE_URL=https://subsensai-api-3fyz.onrender.com
 
 # Supabase Configuration (get from Supabase Dashboard > Settings > API)
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co

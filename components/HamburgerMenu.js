@@ -39,7 +39,7 @@ export default function HamburgerMenu({
   const colors = useThemeColors();
   const spacing = useThemeSpacing();
   const [showDebug, setShowDebug] = useState(false);
-  
+
   // Derive subscriptionStatus from isPremiumUser prop
   const subscriptionStatus = isPremiumUser ? 'active' : 'free';
 
@@ -259,7 +259,7 @@ export default function HamburgerMenu({
                 <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 15 }]}>
                   Development
                 </Text>
-                
+
                 {/* Dev Premium Toggle */}
                 <TouchableOpacity
                   style={styles.menuItem(colors, spacing)}
@@ -285,9 +285,9 @@ export default function HamburgerMenu({
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                     <Text style={styles.menuItemText(colors)}>🎭 Simulate Premium</Text>
-                    <Text style={{ 
-                      color: (isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? '#4CAF50' : colors.secondaryText, 
-                      fontWeight: '600' 
+                    <Text style={{
+                      color: (isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? '#4CAF50' : colors.secondaryText,
+                      fontWeight: '600'
                     }}>
                       {(isPremiumUser !== undefined ? isPremiumUser : revenueCatPremium) ? 'ON' : 'OFF'}
                     </Text>
@@ -298,10 +298,10 @@ export default function HamburgerMenu({
                 <TouchableOpacity
                   style={styles.menuItem(colors, spacing)}
                   onPress={() => {
-                     onClose();
-                     setTimeout(() => {
-                        presentPaywall();
-                     }, 1000);
+                    onClose();
+                    setTimeout(() => {
+                      presentPaywall();
+                    }, 1000);
                   }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
@@ -314,43 +314,43 @@ export default function HamburgerMenu({
 
             {/* Connection Debug Info - Always conditionally visible for troubleshooting */}
             {showDebug && (
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 10 }]}>
-                Debug Info
-              </Text>
-               <View style={styles.debugSection}>
-                 <Text style={styles.debugText} numberOfLines={1}>
-                   API: {API_BASE_URL || 'UNDEFINED'}
-                 </Text>
-                 <Text style={styles.debugText}>
-                   Supabase: {SUPABASE_URL ? 'Configured' : 'MISSING'}
-                 </Text>
-                 
-                 <TouchableOpacity 
-                   style={styles.connectionTestButton}
-                   onPress={async () => {
-                     try {
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.secondaryText, marginBottom: 10 }]}>
+                  Debug Info
+                </Text>
+                <View style={styles.debugSection}>
+                  <Text style={styles.debugText} numberOfLines={1}>
+                    API: {API_BASE_URL || 'UNDEFINED'}
+                  </Text>
+                  <Text style={styles.debugText}>
+                    Supabase: {SUPABASE_URL ? 'Configured' : 'MISSING'}
+                  </Text>
+
+                  <TouchableOpacity
+                    style={styles.connectionTestButton}
+                    onPress={async () => {
+                      try {
                         const url = `${API_BASE_URL}`;
                         console.log(`Testing connection to: ${url}`);
                         const response = await fetch(url, { method: 'GET' });
-                        
+
                         // Any status code means we reached the server
                         Alert.alert(
-                          'Connection Successful', 
+                          'Connection Successful',
                           `Server reached!\nStatus: ${response.status} (${response.statusText || 'OK'})\nURL: ${url}`
                         );
-                     } catch (e) {
+                      } catch (e) {
                         Alert.alert(
-                          'Connection Failed', 
+                          'Connection Failed',
                           `Could not reach server.\nError: ${e.message}\n\nCheck if the server is running and accessible.`
                         );
-                     }
-                   }}
-                 >
-                   <Text style={styles.connectionTestButtonText}>Test Connection</Text>
-                 </TouchableOpacity>
-               </View>
-            </View>
+                      }
+                    }}
+                  >
+                    <Text style={styles.connectionTestButtonText}>Test Connection</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             )}
             {/* Sign Out Button */}
             {user?.id && (
@@ -395,7 +395,7 @@ export default function HamburgerMenu({
                                 .from('training_logs')
                                 .delete()
                                 .eq('user_id', userId);
-                              
+
                               if (trainingLogsError) {
                                 console.error('Error deleting training logs:', trainingLogsError);
                               }
@@ -405,7 +405,7 @@ export default function HamburgerMenu({
                                 .from('techniques')
                                 .delete()
                                 .eq('user_id', userId);
-                              
+
                               if (techniquesError) {
                                 console.error('Error deleting techniques:', techniquesError);
                               }
@@ -425,14 +425,14 @@ export default function HamburgerMenu({
 
                               // Sign out from Supabase (this will clear the session)
                               const { error: signOutError } = await supabase.auth.signOut();
-                              
+
                               if (signOutError) {
                                 console.error('Error signing out:', signOutError);
                               }
-                              
+
                               // Call logout handler to update app state
                               onLogout();
-                              
+
                               Alert.alert(
                                 'Account Deleted',
                                 'Your account data has been deleted and you have been signed out.',

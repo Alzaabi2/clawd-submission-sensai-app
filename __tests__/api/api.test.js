@@ -19,7 +19,7 @@ describe('API Tests', () => {
         json: async () => mockResponse,
       });
   
-      const response = await fetch('https://subsensai-api.onrender.com/ask', {
+      const response = await fetch('https://subsensai-api-3fyz.onrender.com/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: 'What is BJJ?' }),
@@ -34,7 +34,7 @@ describe('API Tests', () => {
       fetch.mockRejectedValueOnce(new Error('Network error'));
   
       await expect(
-        fetch('https://subsensai-api.onrender.com/ask', {
+        fetch('https://subsensai-api-3fyz.onrender.com/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question: 'What is BJJ?' }),

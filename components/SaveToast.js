@@ -4,7 +4,7 @@ import { Check, ArrowRight } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
 
-const SaveToast = ({ visible, onDismiss, onView, message = "Saved!" }) => {
+const SaveToast = ({ visible, onDismiss, onView, onPress, message = "Saved!" }) => {
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const translateY = useRef(new Animated.Value(20)).current;
 
@@ -62,7 +62,12 @@ const SaveToast = ({ visible, onDismiss, onView, message = "Saved!" }) => {
                 transform: [{ translateY }]
             }
         ]}>
-            <View style={styles.content}>
+            <Pressable
+                style={styles.content}
+                onPress={() => {
+                    if (onPress) onPress();
+                }}
+            >
                 <View style={styles.leftSection}>
                     <View style={styles.iconContainer}>
                         <Check size={16} color="#E63946" strokeWidth={3} />
@@ -76,7 +81,7 @@ const SaveToast = ({ visible, onDismiss, onView, message = "Saved!" }) => {
                         <ArrowRight size={14} color="#FFF" />
                     </Pressable>
                 )}
-            </View>
+            </Pressable>
         </Animated.View>
     );
 };
