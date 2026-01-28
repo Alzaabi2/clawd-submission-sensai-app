@@ -1277,10 +1277,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
             {/* Bottom Input Area (Visible on Chat AND Home) */}
             {(activeTab === 'chat' || activeTab === 'home') && (
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
-                    style={[styles.inputWrapper, { bottom: Platform.OS === 'ios' ? 100 : 90 }]} // Ensure it clears Bottom Nav
+                <View
+                    style={[styles.inputWrapper, { bottom: Platform.OS === 'ios' ? 100 : 90 }]} 
                 >
                     <View style={styles.inputContainer}>
                         <View style={styles.textInputWrapper}>
@@ -1289,6 +1287,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                 placeholder="Ask a question... (e.g., Mount Escape)"
                                 placeholderTextColor={THEME.textSecondary}
                                 value={inputText}
+                                onFocus={() => console.log("🔘 TextInput FOCUSED")}
                                 onChangeText={handleSearch}
                                 onSubmitEditing={handleSend}
                             />
@@ -1320,7 +1319,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             )}
                         </TouchableOpacity>
                     </View>
-                </KeyboardAvoidingView>
+                </View>
             )}
 
             {/* Bottom Navigation Bar */}

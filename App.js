@@ -43,6 +43,7 @@ const BackgroundElement = () => (
 );
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { API_BASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config/env';
 
@@ -167,40 +168,42 @@ export default function App() {
   }
 
   return (
-    <RevenueCatProvider>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        {isAuthenticated ? (
-          hasCompletedOnboarding ? (
-            <ChatHomeScreen
-              onMenuPress={() => setIsMenuVisible(true)}
-              initialTab={isGuest ? 'chat' : 'home'}
-            />
+    <SafeAreaProvider>
+      <RevenueCatProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          {isAuthenticated ? (
+            hasCompletedOnboarding ? (
+              <ChatHomeScreen
+                onMenuPress={() => setIsMenuVisible(true)}
+                initialTab={isGuest ? 'chat' : 'home'}
+              />
+            ) : (
+              <OnboardingSequence
+                onComplete={async (data) => {
+                  console.log('Onboarding completed with data:', data);
+                  try {
+                    await AsyncStorage.setItem('userOnboardingData', JSON.stringify(data));
+                    console.log('Onboarding data saved to AsyncStorage');
+                  } catch (e) {
+                    console.error('Failed to save onboarding data:', e);
+                  }
+                  setHasCompletedOnboarding(true);
+                }}
+              />
+            )
           ) : (
-            <OnboardingSequence
-              onComplete={async (data) => {
-                console.log('Onboarding completed with data:', data);
-                try {
-                  await AsyncStorage.setItem('userOnboardingData', JSON.stringify(data));
-                  console.log('Onboarding data saved to AsyncStorage');
-                } catch (e) {
-                  console.error('Failed to save onboarding data:', e);
-                }
+            <WelcomeScreen
+              onLoginSuccess={() => setIsAuthenticated(true)}
+              onGuestAccess={() => {
+                setIsAuthenticated(true);
                 setHasCompletedOnboarding(true);
+                setIsGuest(true);
               }}
             />
-          )
-        ) : (
-          <WelcomeScreen
-            onLoginSuccess={() => setIsAuthenticated(true)}
-            onGuestAccess={() => {
-              setIsAuthenticated(true);
-              setHasCompletedOnboarding(true);
-              setIsGuest(true);
-            }}
-          />
-        )}
-      </GestureHandlerRootView>
-    </RevenueCatProvider>
+          )}
+        </GestureHandlerRootView>
+      </RevenueCatProvider>
+    </SafeAreaProvider>
   );
 }
 
