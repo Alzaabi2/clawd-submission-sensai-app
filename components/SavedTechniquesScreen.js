@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, ScrollView, Dimensions
 import { Trash2, Bookmark, ChevronRight, Plus, X, Check } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { THEME } from '../theme/Theme';
+import TechniqueStudyView from './TechniqueStudyView';
+import { StudyPlanService } from './StudyPlanService';
 
 const { width, height } = Dimensions.get('window');
 
@@ -19,6 +21,7 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
 
   // View Collection State
   const [viewingCollection, setViewingCollection] = useState(null);
+  const [viewingPlan, setViewingPlan] = useState(null); // State for viewing a study plan
 
   // Notify parent component when viewing state changes
   useEffect(() => {
@@ -177,6 +180,41 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
     return savedTechniques.filter(tech => itemSet.has(tech.gifUrl));
   };
 
+  // Handle card press (Technique vs Plan)
+  // Handle card press (Technique vs Plan)
+  const handleCardPress = (tech) => {
+    if (tech.isPlan && tech.planData) {
+      setViewingPlan(tech);
+    } else {
+      onTechniquePress(tech.gifUrl);
+    }
+  };
+
+  const handleDeleteSavedPlan = async (planItem) => {
+      // 1. Delete from Saved Library (Current Logic via prop/parent)
+      if (onDelete && planItem.name) {
+          onDelete(planItem.name); // Using name as ID per HomePage implementation
+          setViewingPlan(null);
+          
+          // 2. Delete from Mat Notes / Service (Universal Delete)
+          try {
+              const allPlans = await StudyPlanService.getAllPlans();
+              if (allPlans && allPlans.length > 0) {
+                  // Find matching plan by content
+                  const matchingPlan = allPlans.find(p => JSON.stringify(p.plan) === JSON.stringify(planItem.planData));
+                  
+                  if (matchingPlan) {
+                      await StudyPlanService.deletePlan(matchingPlan.id);
+                      console.log("Universal delete: Removed plan from Mat Notes/Service");
+                  }
+              }
+          } catch (error) {
+              console.error("Error syncing delete to service:", error);
+              // Don't alert user, as the primary action (delete from saved) succeeded
+          }
+      }
+  };
+
   // If selecting gifs (Overlay View)
   if (targetCollectionId) {
     // Filter out techniques already in the collection
@@ -208,7 +246,7 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
                   <View key={index} style={styles.cardContainer}>
                     <TouchableOpacity
                       style={styles.card}
-                      onPress={() => onTechniquePress(tech.gifUrl)}
+                      onPress={() => handleCardPress(tech)}
                     >
                       <Image source={{ uri: tech.gifUrl }} style={styles.image} resizeMode="cover" />
                       {/* Selection Overlay */}
@@ -335,11 +373,12 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
                 <View key={index} style={styles.cardContainer}>
                   <TouchableOpacity
                     style={styles.card}
-                    onPress={() => onTechniquePress(tech.gifUrl)}
+                    onPress={() => handleCardPress(tech)}
                   >
                     <Image source={{ uri: tech.gifUrl }} style={styles.image} resizeMode="cover" />
                     <View style={styles.cardOverlay}>
                       <Text style={styles.cardTitle} numberOfLines={2}>{tech.name}</Text>
+                      {tech.isPlan && <Text style={{ color: THEME.accent, fontSize: 10, fontWeight: 'bold' }}>STUDY PLAN</Text>}
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -467,11 +506,12 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
               <View key={index} style={styles.cardContainer}>
                 <TouchableOpacity
                   style={styles.card}
-                  onPress={() => onTechniquePress(tech.gifUrl)}
+                  onPress={() => handleCardPress(tech)}
                 >
                   <Image source={{ uri: tech.gifUrl }} style={styles.image} resizeMode="cover" />
                   <View style={styles.cardOverlay}>
                     <Text style={styles.cardTitle} numberOfLines={2}>{tech.name}</Text>
+                    {tech.isPlan && <Text style={{ color: THEME.accent, fontSize: 10, fontWeight: 'bold' }}>STUDY PLAN</Text>}
                   </View>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -589,6 +629,13 @@ const SavedTechniquesScreen = ({ savedTechniques, onTechniquePress, onDelete, on
           </TouchableWithoutFeedback>
         </KeyboardAvoidingView>
       </Modal>
+      {/* Study Plan Modal */}
+      <TechniqueStudyView
+        isVisible={!!viewingPlan}
+        onClose={() => setViewingPlan(null)}
+        plan={viewingPlan ? viewingPlan.planData : []}
+        onDelete={() => handleDeleteSavedPlan(viewingPlan)}
+      />
     </SafeAreaView>
   );
 };

@@ -25,6 +25,22 @@ export const StudyPlanService = {
             // Add to history
             const existingHistory = await AsyncStorage.getItem(HISTORY_KEY);
             const history = existingHistory ? JSON.parse(existingHistory) : [];
+
+            // Check for duplicate (same focusArea and first technique as the latest entry)
+            if (history.length > 0) {
+                const latest = history[0];
+                const isDuplicate = 
+                    latest.focusArea === focusArea && 
+                    latest.plan.length === plan.length &&
+                    latest.plan[0]?.technique === plan[0]?.technique; // Check first technique match
+                
+                if (isDuplicate) {
+                    // Update the "savedAt" of the existing one to now, but strict dedup is better
+                    console.log('Duplicate plan detected, skipping history save.');
+                    return { success: true, planId: latest.id, isDuplicate: true };
+                }
+            }
+
             const updatedHistory = [newPlan, ...history]; // Newest first
             await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
 
@@ -78,12 +94,36 @@ export const StudyPlanService = {
      */
     deletePlan: async (planId) => {
         try {
+            // 1. Get History to find the plan to delete (to get its content for comparison)
             const existingHistory = await AsyncStorage.getItem(HISTORY_KEY);
-            if (!existingHistory) return { success: false };
+            let targetPlanContent = null;
+            
+            if (existingHistory) {
+                const history = JSON.parse(existingHistory);
+                const target = history.find(p => p.id === planId);
+                if (target) {
+                    targetPlanContent = target.plan; // Capture content
+                }
+                
+                // Remove from History
+                const updatedHistory = history.filter(p => p.id !== planId);
+                await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
+            }
 
-            const history = JSON.parse(existingHistory);
-            const updatedHistory = history.filter(p => p.id !== planId);
-            await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
+            // 2. Check if it's the Current Plan and remove if ID matches OR Content matches
+            const current = await AsyncStorage.getItem(STORAGE_KEY);
+            if (current) {
+                const currentPlan = JSON.parse(current);
+                
+                const idMatch = currentPlan.id === planId;
+                const contentMatch = targetPlanContent && JSON.stringify(currentPlan.plan) === JSON.stringify(targetPlanContent);
+
+                if (idMatch || contentMatch) {
+                    await AsyncStorage.removeItem(STORAGE_KEY);
+                    console.log("StudyPlanService: Removed current plan due to ID or Content match.");
+                }
+            }
+
             return { success: true };
         } catch (error) {
             return { success: false, error };

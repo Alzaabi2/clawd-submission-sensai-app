@@ -2,7 +2,7 @@ export default {
   expo: {
     name: 'SubmissionSensAI',
     slug: 'subsensai-app',
-    version: '1.1.0',
+    version: '1.1.3',
     orientation: 'portrait',
     icon: './assets/images/logo.png',
     userInterfaceStyle: 'light',
@@ -12,6 +12,7 @@ export default {
     platforms: ['ios', 'android', 'web'],
     ios: {
       supportsTablet: true,
+      buildNumber: '1',
       bundleIdentifier: 'com.sensai.submission',
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,

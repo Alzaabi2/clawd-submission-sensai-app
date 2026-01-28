@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { Platform, Alert, Linking } from 'react-native';
 import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 
 // Create Context
 export const RevenueCatContext = createContext(null);
@@ -37,7 +38,8 @@ export const RevenueCatProvider = ({ children }) => {
     try {
       const isExpoGo = Constants.appOwnership === 'expo';
 
-      if (!isExpoGo && Purchases && LOG_LEVEL) {
+      // Allow valid initialization even in Expo Go for testing UI (though purchase validation may fail due to Bundle ID)
+      if (Purchases && LOG_LEVEL) {
         Purchases.setLogLevel(LOG_LEVEL.DEBUG);
 
         if (Platform.OS === 'ios') {
@@ -264,6 +266,28 @@ export const RevenueCatProvider = ({ children }) => {
     console.log('🎭 Dev Mode - Premium subscription disabled');
   };
 
+
+
+  const presentCodeRedemptionSheet = async () => {
+    if (Platform.OS === 'ios' && Purchases) {
+      if (!Device.isDevice) {
+        Alert.alert(
+          'Simulator Detected',
+          "Apple's Code Redemption Sheet does not work in the Simulator. Please test this on a real iOS device."
+        );
+        return;
+      }
+
+      try {
+        await Purchases.presentCodeRedemptionSheet();
+      } catch (error) {
+        console.error('Error presenting code redemption sheet:', error);
+      }
+    } else {
+      console.log('Code redemption sheet not available on this platform');
+    }
+  };
+
   const value = {
     isPremiumUser,
     setIsPremiumUser, // Expose setter for dev mode
@@ -275,9 +299,11 @@ export const RevenueCatProvider = ({ children }) => {
     simulatePurchase,
     presentPaywall,
     showManageSubscriptions,
+
     isInitialized,
     simulatePremiumInDev,
-    disableDevModePremium
+    disableDevModePremium,
+    presentCodeRedemptionSheet
   };
 
   return (

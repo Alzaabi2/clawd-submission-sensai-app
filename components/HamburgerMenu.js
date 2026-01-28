@@ -11,7 +11,8 @@ import {
   Alert,
   Easing,
   InteractionManager,
-  Linking
+  Linking,
+  Platform
 } from 'react-native';
 import { useThemeColors, useThemeSpacing } from '../theme/Colors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -43,7 +44,7 @@ export default function HamburgerMenu({
   const subscriptionStatus = isPremiumUser ? 'active' : 'free';
 
   // Get RevenueCat functions
-  const { showManageSubscriptions } = useRevenueCat();
+  const { showManageSubscriptions, presentCodeRedemptionSheet } = useRevenueCat();
 
   // Animation values
   const slideAnim = React.useRef(new Animated.Value(-screenWidth)).current;
@@ -207,6 +208,22 @@ export default function HamburgerMenu({
                 {isPremiumUser ? 'Manage Subscription' : 'Upgrade to Pro+'}
               </Text>
             </TouchableOpacity>
+
+            {/* Redeem Offer Code (iOS only) */}
+            {Platform.OS === 'ios' && (
+              <TouchableOpacity
+                style={styles.menuItem(colors, spacing)}
+                onPress={() => {
+                  onClose();
+                  setTimeout(() => {
+                    presentCodeRedemptionSheet();
+                  }, 500);
+                }}
+              >
+                <Text style={styles.menuItemText(colors)}>Redeem Offer Code</Text>
+              </TouchableOpacity>
+            )}
+
             {/* Interactive Mode Toggle */}
             <TouchableOpacity
               style={styles.menuItem(colors, spacing)}

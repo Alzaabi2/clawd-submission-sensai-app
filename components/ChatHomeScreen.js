@@ -163,7 +163,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     const { presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
-    const { checkAndIncrementUsage, usageCount, limit } = useUsageLimit();
+    const { checkAndIncrementUsage, checkAndIncrementSaveUsage } = useUsageLimit();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -207,6 +207,9 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         if (data && data.plan) {
             setCurrentStudyPlan(data.plan);
             setStudyPlanFocus(data.focusArea || 'General Improvement');
+        } else {
+             setCurrentStudyPlan(null);
+             setStudyPlanFocus('');
         }
     };
 
@@ -417,6 +420,23 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 return;
             }
 
+            // CHECK SAVE LIMIT FOR NEW SAVES
+            const canSave = await checkAndIncrementSaveUsage();
+            if (!canSave) {
+                 console.log("ChatHomeScreen: Save limit reached.");
+                 Alert.alert(
+                     "Daily Save Limit Reached",
+                     "Free users can only save 4 techniques per day. Upgrade to Pro for unlimited saves!",
+                     [
+                         { text: "Cancel", style: "cancel" },
+                         { text: "Upgrade", onPress: async () => {
+                             await presentPaywall(); 
+                         }}
+                     ]
+                 );
+                 return;
+            }
+
             const newTechnique = {
                 name: name || 'Saved Technique',
                 gifUrl,
@@ -513,19 +533,12 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         const question = (typeof textOverride === 'string' && textOverride) ? textOverride : inputText;
         if (!question || !question.trim()) return;
 
-        // Check usage request limit
+        // Check usage request limit (Now always returns true)
         const canProceed = await checkAndIncrementUsage();
         if (!canProceed) {
-            console.log("Usage limit reached. Presenting paywall.");
-            const purchased = await presentPaywall();
-
-            if (purchased) {
-                console.log("User purchased premium. Proceeding with message.");
-                // Proceed with sending the message
-            } else {
-                // User cancelled or error
-                return;
-            }
+             // Logic removed but keeping check for API consistency if backend changes
+             // In current implementation this branch is unreachable.
+             return;
         }
 
         setInputText(''); // Clear input immediately
@@ -728,18 +741,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     ]}>{isSaved ? 'Saved' : 'Save'}</Text>
                                 </Pressable>
 
-                                {/* Free Usage Count Display - Adjacent to Save */}
-                                {!isPremiumUser && (
-                                    <Text style={{
-                                        color: 'rgba(255,255,255,0.6)',
-                                        fontSize: 14,
-                                        fontWeight: '600',
-                                        marginLeft: 6,
-                                        marginTop: 10
-                                    }}>
-                                        ({usageCount}/{limit} free responses)
-                                    </Text>
-                                )}
+                                {/* Free Usage Count Display - Removed per requirements */}
                             </>
                         )}
                     </View>
@@ -904,7 +906,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             <View style={styles.trainCardContent}>
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.trainCardTitle}>Did you train today?</Text>
-                                    <Text style={styles.trainCardSubtitle}>Keep your streak alive! Log your session now.</Text>
+                                    <Text style={styles.trainCardSubtitle}>Log your session now and track your progress.</Text>
                                 </View>
                                 <View style={styles.trainCardIconContainer}>
                                     <Activity size={24} color="#FFF" />

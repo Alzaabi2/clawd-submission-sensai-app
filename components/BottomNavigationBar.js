@@ -76,7 +76,7 @@ export const BottomNavigationBar = ({ activeTab, onTabSelect }) => {
                 isActive={activeTab === 'diary'}
                 onPress={() => onTabSelect('diary')}
                 icon={Book}
-                label="Diary"
+                label="Mat Notes"
             />
             <TabButton
                 isActive={activeTab === 'saved'}

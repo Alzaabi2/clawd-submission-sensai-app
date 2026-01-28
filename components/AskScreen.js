@@ -216,11 +216,7 @@ const AskScreen = ({
               {isPremiumUser && (
                 <Text style={[styles.headerAiText(colors), { fontSize: 16 }]}> ✨</Text>
               )}
-              {isDevMode && !isPremiumUser && (
-                <Text style={{ color: colors.secondaryText, fontSize: 12 }}>
-                  {' '}({freeResponsesUsed}/{freeResponseLimit})
-                </Text>
-              )}
+              {/* Limit display removed */}
             </Text>
           </View>
           <View style={styles.headerRight}>

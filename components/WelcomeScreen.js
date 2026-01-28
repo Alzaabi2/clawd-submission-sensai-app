@@ -94,12 +94,6 @@ const WelcomeScreen = ({ onLoginSuccess, onGuestAccess }) => {
                     <TouchableOpacity style={styles.primaryButton} onPress={handleAppleLogin}>
                         <Text style={styles.primaryButtonText}>Continue sign in</Text>
                     </TouchableOpacity>
-
-                    {/* <Text style={styles.separatorText}>or, get straight to business</Text>
-
-                    <TouchableOpacity style={styles.primaryButton} onPress={onGuestAccess}>
-                        <Text style={styles.primaryButtonText}>Ask a question</Text>
-                    </TouchableOpacity> */}
                 </View>
 
                 {/* Bottom Spacer */}

@@ -570,17 +570,8 @@ export default function HomePage({
             return;
         }
 
-        if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                setShowLimitReached(true);
-                return;
-            }
-            
-            const canContinue = incrementResponseCount();
-            if (!canContinue) {
-                return;
-            }
-        }
+        // Limit check removed
+        // if (isDevMode && !isPremiumUser && !revenueCatPremium) { ... }
         
         try {
             await ChatHistoryService.handleAskWithHistory(
@@ -659,17 +650,7 @@ export default function HomePage({
             return;
         }
 
-        if (isDevMode && !isPremiumUser && !revenueCatPremium) {
-            if (freeResponsesUsed >= FREE_RESPONSE_LIMIT) {
-                setShowLimitReached(true);
-                return;
-            }
-            
-            const canContinue = incrementResponseCount();
-            if (!canContinue) {
-                return;
-            }
-        }
+        // Limit check removed
 
         await CounterService.handleCounterRequest(
             item,
