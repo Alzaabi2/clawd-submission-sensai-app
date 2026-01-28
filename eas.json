@@ -22,6 +22,11 @@
       "autoIncrement": true,
       "ios": {
         "resourceClass": "m-medium"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://subsensai-api-3fyz.onrender.com",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://pgaqfsezafghvmnwvyte.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBnYXFmc2V6YWZnaHZtTnd2eXRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzU4NTM2NDksImV4cCI6MjA1MTQyOTY0OX0.4-jFvK9y_a7F-a0h8WjKk_e5_8l9_8r7_6d_5c_4b_3a"
       }
     }
   },
