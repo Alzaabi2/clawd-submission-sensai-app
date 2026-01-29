@@ -86,19 +86,5 @@
     <string>Light</string>
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <false/>
-
-<key>CFBundleURLTypes</key>
-<array>
-  <dict>
-  <key>CFBundleURLSchemes</key>
-  <array>
-    <string>fb2057837924992344</string>
-  </array>
-  </dict>
-</array>
-<key>FacebookAppID</key>
-<string>2057837924992344</string>
-<key>FacebookDisplayName</key>
-<string>SubmissionSensAI</string>
   </dict>
 </plist>

@@ -1,3 +1,6 @@
+// Determine if this is a production build for APNs environment
+const isProduction = process.env.EAS_BUILD_PROFILE === 'production';
+
 export default {
   expo: {
     name: 'SubmissionSensAI',
@@ -13,6 +16,9 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.sensai.submission',
+      entitlements: {
+        'aps-environment': isProduction ? 'production' : 'development',
+      },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSPhotoLibraryUsageDescription:
@@ -37,6 +43,13 @@ export default {
         },
       ],
       'expo-video',
+      [
+        'expo-notifications',
+        {
+          icon: './assets/images/logo.png',
+          color: '#B32922',
+        },
+      ],
     ],
     extra: {
       eas: {

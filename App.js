@@ -18,6 +18,14 @@ import WelcomeScreen from './components/WelcomeScreen';
 // import GoogleAuth from './components/GoogleLogin';
 //import SubscriptionScreen from './components/SubscriptionScreen';
 
+import { NotificationService } from './components/NotificationService';
+
+// Expose to debugger console
+if (__DEV__) {
+  global.NotificationService = NotificationService;
+}
+
+
 const BackgroundElement = () => (
   <Svg
     width={'100%'}
@@ -103,8 +111,14 @@ export default function App() {
           console.error('Error checking session:', error);
         } else if (session) {
           setIsAuthenticated(true);
-          setUser(session["user"])
-          
+          setUser(session["user"]);
+
+          // Register push token for notifications
+          const tokenResult = await NotificationService.registerPushToken(session.user.id);
+          if (tokenResult.success) {
+            console.log('🔔 Push token registered:', tokenResult.token);
+          }
+
           // Check if onboarding is already completed
           try {
             const onboardingData = await AsyncStorage.getItem('userOnboardingData');
@@ -125,10 +139,15 @@ export default function App() {
     checkSession();
 
     // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
         setIsAuthenticated(true);
-        setUser(session["user"])
+        setUser(session["user"]);
+        // Register push token for notifications
+        const tokenResult = await NotificationService.registerPushToken(session.user.id);
+        if (tokenResult.success) {
+          console.log('🔔 Push token registered:', tokenResult.token);
+        }
       } else if (event === 'SIGNED_OUT') {
         setIsAuthenticated(false);
       }

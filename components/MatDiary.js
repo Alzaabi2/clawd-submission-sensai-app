@@ -29,6 +29,7 @@ import { API_BASE_URL } from '../config/env';
 import { getAuthHeaders } from '../utils/auth';
 import TechniqueStudyView from './TechniqueStudyView';
 import TrainingLogService from './TrainingLogService';
+import { NotificationService } from './NotificationService';
 import { supabase } from '../utils/supabase';
 
 const THEME = {
@@ -222,6 +223,8 @@ const MatDiary = () => {
                     if (saveResult.data?.id) {
                         newEntry.id = saveResult.data.id;
                     }
+                    // Cancel today's diary reminder since user logged an entry
+                    NotificationService.cancelTodaysDiaryReminder();
                 } else {
                     console.error('Failed to save training log to database:', saveResult.error);
                     // Continue anyway - entry is saved locally
@@ -273,6 +276,8 @@ const MatDiary = () => {
                 if (saveResult.data?.id) {
                     newEntry.id = saveResult.data.id;
                 }
+                // Cancel today's diary reminder since user logged an entry
+                NotificationService.cancelTodaysDiaryReminder();
             } else {
                 console.error('Failed to save training log to database:', saveResult.error);
                 // Continue anyway - entry is saved locally

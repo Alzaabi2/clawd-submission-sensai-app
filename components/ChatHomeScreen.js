@@ -19,7 +19,8 @@ import {
     Animated,
     Keyboard,
     Pressable, // Added Pressable
-    TouchableWithoutFeedback
+    TouchableWithoutFeedback,
+    AppState
 } from 'react-native';
 import { Menu, Mic, Send, Shield, Zap, Move, Lock, MessageSquare, ChevronLeft, ChevronDown, ChevronUp, Bookmark, Grid, Search, Trash2, ToggleLeft, ToggleRight, X, ArrowUp, ArrowDown, Anchor, Activity, Skull, Target, UserCheck, RefreshCcw, Circle, Layout, LogOut, Layers, Box, Book, FlaskConical, Sparkles, Smartphone, Video as VideoIcon, BrainCircuit, Plus, Check, HelpCircle } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,6 +39,8 @@ import { useUsageLimit } from './hooks/useUsageLimit';
 import MatDiary from './MatDiary';
 import { BlueBeltBlueprint, FightIQTrainer } from './FeatureProposals';
 import { supabase } from '../utils/supabase';
+import * as Notifications from 'expo-notifications';
+import { NotificationService } from './NotificationService';
 import TechniqueStudyView from './TechniqueStudyView';
 import VideoCoachScreen from './VideoCoachScreen';
 import { BottomNavigationBar } from './BottomNavigationBar';
@@ -288,6 +291,50 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     // Saved GIFs State
     const [savedTechniques, setSavedTechniques] = useState([]);
     const [activeTab, setActiveTab] = useState('home'); // 'home', 'chat', 'saved', 'diary', 'labs'
+
+    // Notification tap listener - navigate to screen when notification is tapped
+    const notificationResponseListener = useRef();
+    const appStateRef = useRef(AppState.currentState);
+
+    useEffect(() => {
+        // Set up notification tap listener
+        notificationResponseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
+            const screen = response.notification.request.content.data?.screen;
+            console.log('🔔 Notification tapped, navigating to:', screen);
+            if (screen) {
+                setActiveTab(screen);
+            }
+        });
+
+        // Initialize smart diary reminder on app start
+        NotificationService.scheduleSmartDiaryReminder();
+
+        return () => {
+            if (notificationResponseListener.current) {
+                Notifications.removeNotificationSubscription(notificationResponseListener.current);
+            }
+        };
+    }, []);
+
+    // Check diary status when app becomes active (to cancel reminder if user already logged)
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', nextAppState => {
+            if (appStateRef.current.match(/inactive|background/) && nextAppState === 'active' && userId) {
+                console.log('🔔 App became active, checking diary status...');
+                NotificationService.checkAndUpdateDiaryReminder(userId);
+            }
+            appStateRef.current = nextAppState;
+        });
+
+        // Also check on initial load when userId becomes available
+        if (userId) {
+            NotificationService.checkAndUpdateDiaryReminder(userId);
+        }
+
+        return () => {
+            subscription.remove();
+        };
+    }, [userId]);
 
     // Search & Menu State
     const [searchQuery, setSearchQuery] = useState('');

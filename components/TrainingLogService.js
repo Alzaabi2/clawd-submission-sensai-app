@@ -164,6 +164,38 @@ export class TrainingLogService {
   }
 
   /**
+   * Checks if user has a diary entry for today
+   * @param {string} userId - The user ID
+   * @returns {Promise<Object>} - Result object with hasEntry boolean
+   */
+  static async hasEntryForToday(userId) {
+    try {
+      if (!userId) {
+        return { hasEntry: false, error: 'User not authenticated' };
+      }
+
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+      const { data, error } = await supabase
+        .from('training_logs')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('date', today)
+        .limit(1);
+
+      if (error) {
+        console.error('TrainingLogService: Error checking today entry:', error);
+        return { hasEntry: false, error: error.message };
+      }
+
+      return { hasEntry: data && data.length > 0 };
+    } catch (error) {
+      console.error('TrainingLogService: Unexpected error checking today entry:', error);
+      return { hasEntry: false, error: error.message };
+    }
+  }
+
+  /**
    * Deletes a training log
    * @param {string} logId - The training log ID
    * @param {string} userId - The user ID (for security)
