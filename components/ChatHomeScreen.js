@@ -59,6 +59,11 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
                 // Get auth headers (includes JWT token if user is authenticated)
                 const authHeaders = await getAuthHeaders();
 
+                // DEBUG: Check Environment in Production
+                if (category === 'Guard Passing') { // Limit to one category to avoid spam
+                     Alert.alert("Debug Config", `URL: ${API_BASE_URL}\nAuth: ${authHeaders.Authorization ? 'Yes' : 'No'}`);
+                }
+
                 const response = await fetch(`${API_BASE_URL}/category`, {
                     method: 'POST',
                     headers: {
@@ -69,6 +74,12 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
                 });
                 const data = await response.json();
                 if (data.success && data.matches) {
+                    // DEBUG: Check Data Structure
+                    if (category === 'Guard Passing' && data.matches.length > 0) {
+                        const firstItem = data.matches[0];
+                        Alert.alert("Debug Data Keys", JSON.stringify(Object.keys(firstItem)));
+                        Alert.alert("Debug Data Item", JSON.stringify(firstItem));
+                    }
                     setItems(data.matches);
                 }
             } catch (err) {
@@ -163,7 +174,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
     const { presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
-    const { checkAndIncrementUsage, checkAndIncrementSaveUsage } = useUsageLimit();
+    const { checkAndIncrementUsage, usageCount, limit } = useUsageLimit();
 
     // GIF Viewer State
     const [currentGifUrl, setCurrentGifUrl] = useState(null);
@@ -207,9 +218,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         if (data && data.plan) {
             setCurrentStudyPlan(data.plan);
             setStudyPlanFocus(data.focusArea || 'General Improvement');
-        } else {
-             setCurrentStudyPlan(null);
-             setStudyPlanFocus('');
         }
     };
 
@@ -420,23 +428,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 return;
             }
 
-            // CHECK SAVE LIMIT FOR NEW SAVES
-            const canSave = await checkAndIncrementSaveUsage();
-            if (!canSave) {
-                 console.log("ChatHomeScreen: Save limit reached.");
-                 Alert.alert(
-                     "Daily Save Limit Reached",
-                     "Free users can only save 4 techniques per day. Upgrade to Pro for unlimited saves!",
-                     [
-                         { text: "Cancel", style: "cancel" },
-                         { text: "Upgrade", onPress: async () => {
-                             await presentPaywall(); 
-                         }}
-                     ]
-                 );
-                 return;
-            }
-
             const newTechnique = {
                 name: name || 'Saved Technique',
                 gifUrl,
@@ -533,12 +524,19 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
         const question = (typeof textOverride === 'string' && textOverride) ? textOverride : inputText;
         if (!question || !question.trim()) return;
 
-        // Check usage request limit (Now always returns true)
+        // Check usage request limit
         const canProceed = await checkAndIncrementUsage();
         if (!canProceed) {
-             // Logic removed but keeping check for API consistency if backend changes
-             // In current implementation this branch is unreachable.
-             return;
+            console.log("Usage limit reached. Presenting paywall.");
+            const purchased = await presentPaywall();
+
+            if (purchased) {
+                console.log("User purchased premium. Proceeding with message.");
+                // Proceed with sending the message
+            } else {
+                // User cancelled or error
+                return;
+            }
         }
 
         setInputText(''); // Clear input immediately
@@ -741,7 +739,18 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                                     ]}>{isSaved ? 'Saved' : 'Save'}</Text>
                                 </Pressable>
 
-                                {/* Free Usage Count Display - Removed per requirements */}
+                                {/* Free Usage Count Display - Adjacent to Save */}
+                                {!isPremiumUser && (
+                                    <Text style={{
+                                        color: 'rgba(255,255,255,0.6)',
+                                        fontSize: 14,
+                                        fontWeight: '600',
+                                        marginLeft: 6,
+                                        marginTop: 10
+                                    }}>
+                                        ({usageCount}/{limit} free responses)
+                                    </Text>
+                                )}
                             </>
                         )}
                     </View>
@@ -906,7 +915,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                             <View style={styles.trainCardContent}>
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.trainCardTitle}>Did you train today?</Text>
-                                    <Text style={styles.trainCardSubtitle}>Log your session now and track your progress.</Text>
+                                    <Text style={styles.trainCardSubtitle}>Keep your streak alive! Log your session now.</Text>
                                 </View>
                                 <View style={styles.trainCardIconContainer}>
                                     <Activity size={24} color="#FFF" />
@@ -1279,7 +1288,7 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
             {(activeTab === 'chat' || activeTab === 'home') && (
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
                     style={[styles.inputWrapper, { bottom: Platform.OS === 'ios' ? 100 : 90 }]} // Ensure it clears Bottom Nav
                 >
                     <View style={styles.inputContainer}>
@@ -1538,10 +1547,6 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     loadCollections();
                     setShowCollectionModal(true);
                 }}
-                onPress={() => {
-                    setShowToast(false);
-                    setActiveTab('saved');
-                }}
             />
 
             {/* Save to Collection Modal */}
@@ -1617,48 +1622,41 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 visible={showCreateCollectionInput}
                 onRequestClose={() => setShowCreateCollectionInput(false)}
             >
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={{ flex: 1 }}
-                >
-                    <TouchableWithoutFeedback onPress={() => setShowCreateCollectionInput(false)}>
-                        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
-                            <TouchableWithoutFeedback>
-                                <View style={styles.createCollectionContent}>
-                                    <View style={styles.createCollectionHeader}>
-                                        <Text style={styles.createCollectionTitleStyle}>New Collection</Text>
-                                        <TouchableOpacity onPress={() => {
-                                            setShowCreateCollectionInput(false);
-                                            setNewCollectionName('');
-                                        }}>
-                                            <X size={24} color={THEME.textPrimary} />
-                                        </TouchableOpacity>
-                                    </View>
+                <TouchableWithoutFeedback onPress={() => setShowCreateCollectionInput(false)}>
+                    <View style={styles.createCollectionOverlay} />
+                </TouchableWithoutFeedback>
 
-                                    <View style={styles.createCollectionInputContainer}>
-                                        <Text style={styles.createCollectionInputLabel}>Name</Text>
-                                        <TextInput
-                                            style={styles.createCollectionTextInput}
-                                            placeholder="Enter collection name"
-                                            placeholderTextColor={THEME.textSecondary}
-                                            value={newCollectionName}
-                                            onChangeText={setNewCollectionName}
-                                            autoFocus
-                                        />
-                                    </View>
+                <View style={styles.createCollectionContent}>
+                    <View style={styles.createCollectionHeader}>
+                        <Text style={styles.createCollectionTitleStyle}>New Collection</Text>
+                        <TouchableOpacity onPress={() => {
+                            setShowCreateCollectionInput(false);
+                            setNewCollectionName('');
+                        }}>
+                            <X size={24} color={THEME.textPrimary} />
+                        </TouchableOpacity>
+                    </View>
 
-                                    <TouchableOpacity
-                                        style={[styles.createCollectionConfirmButton, { opacity: newCollectionName ? 1 : 0.5 }]}
-                                        disabled={!newCollectionName}
-                                        onPress={handleConfirmCreateCollection}
-                                    >
-                                        <Text style={styles.createCollectionConfirmButtonText}>Create Collection</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            </TouchableWithoutFeedback>
-                        </View>
-                    </TouchableWithoutFeedback>
-                </KeyboardAvoidingView>
+                    <View style={styles.createCollectionInputContainer}>
+                        <Text style={styles.createCollectionInputLabel}>Name</Text>
+                        <TextInput
+                            style={styles.createCollectionTextInput}
+                            placeholder="Enter collection name"
+                            placeholderTextColor={THEME.textSecondary}
+                            value={newCollectionName}
+                            onChangeText={setNewCollectionName}
+                            autoFocus
+                        />
+                    </View>
+
+                    <TouchableOpacity
+                        style={[styles.createCollectionConfirmButton, { opacity: newCollectionName ? 1 : 0.5 }]}
+                        disabled={!newCollectionName}
+                        onPress={handleConfirmCreateCollection}
+                    >
+                        <Text style={styles.createCollectionConfirmButtonText}>Create Collection</Text>
+                    </TouchableOpacity>
+                </View>
             </Modal>
 
             {/* Collection Added Toast */}
@@ -2703,6 +2701,10 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(0,0,0,0.5)',
     },
     createCollectionContent: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
         backgroundColor: '#1E232E', // THEME.cardBackground
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,

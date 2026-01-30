@@ -123,7 +123,7 @@ export const useUsageLimit = () => {
         getRemainingRequests,
         usageCount: 0,
         expiryDate: null,
-        limit: 999999, // Unlimited effective limit
+        limit: 3, // Unlimited effective limit
         saveUsageCount,
         saveLimit: SAVE_LIMIT
     };
