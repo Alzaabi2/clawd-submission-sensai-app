@@ -45,6 +45,7 @@ import SavedTechniquesScreen from './SavedTechniquesScreen';
 import { THEME } from '../theme/Theme';
 import StudyPlanListScreen from './StudyPlanListScreen';
 import SaveToast from './SaveToast';
+import DebugDataViewer from './DebugDataViewer';
 
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -173,7 +174,8 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [chatHistory, setChatHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-
+    const [isDebugVisible, setIsDebugVisible] = useState(false);
+    
     const { presentPaywall, isPremiumUser } = useRevenueCat();
     // No longer passing isPremiumUser, it consumes it internally
     const { checkAndIncrementUsage, usageCount, limit } = useUsageLimit();
@@ -895,6 +897,14 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
 
                         <TouchableOpacity onPress={handleClearChat} style={styles.menuButton}>
                             <Trash2 color={THEME.textSecondary} size={24} />
+                        </TouchableOpacity>
+
+                        {/* Debug Button */}
+                        <TouchableOpacity 
+                            onPress={() => setIsDebugVisible(true)}
+                            style={[styles.menuButton, { opacity: 0.5 }]}
+                        >
+                            <FlaskConical color={THEME.accent} size={20} />
                         </TouchableOpacity>
 
                         <TouchableOpacity onPress={() => setIsMenuVisible(true)} style={styles.menuButton}>
@@ -1708,6 +1718,11 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                     </View>
                 </View>
             )}
+
+            <DebugDataViewer 
+                visible={isDebugVisible} 
+                onClose={() => setIsDebugVisible(false)} 
+            />
         </SafeAreaView>
     );
 };
