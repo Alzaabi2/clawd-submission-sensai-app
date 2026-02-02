@@ -49,6 +49,19 @@ import SaveToast from './SaveToast';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
+// Helper to reliably get technique title from various possible properties
+const getTechniqueTitle = (item) => {
+    if (!item) return 'Unknown Technique';
+    return item.technique || 
+           item.metadata?.Technique || 
+           item.metadata?.technique || 
+           item.name || 
+           item.metadata?.name || 
+           item.title || 
+           item.metadata?.title || 
+           'Unknown Technique';
+};
+
 const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -58,11 +71,6 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
             try {
                 // Get auth headers (includes JWT token if user is authenticated)
                 const authHeaders = await getAuthHeaders();
-
-                // DEBUG: Check Environment in Production
-                if (category === 'Guard Passing') { // Limit to one category to avoid spam
-                     Alert.alert("Debug Config", `URL: ${API_BASE_URL}\nAuth: ${authHeaders.Authorization ? 'Yes' : 'No'}`);
-                }
 
                 const response = await fetch(`${API_BASE_URL}/category`, {
                     method: 'POST',
@@ -74,12 +82,6 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
                 });
                 const data = await response.json();
                 if (data.success && data.matches) {
-                    // DEBUG: Check Data Structure
-                    if (category === 'Guard Passing' && data.matches.length > 0) {
-                        const firstItem = data.matches[0];
-                        Alert.alert("Debug Data Keys", JSON.stringify(Object.keys(firstItem)));
-                        Alert.alert("Debug Data Item", JSON.stringify(firstItem));
-                    }
                     setItems(data.matches);
                 }
             } catch (err) {
@@ -143,7 +145,7 @@ const QuickActionCategoryRow = ({ category, onOpenTechnique }) => {
                                 </View>
                             </View>
                             <Text style={{ color: '#FFF', fontSize: 14, fontWeight: '600' }} numberOfLines={2}>
-                                {item.technique || item.metadata?.Technique || 'Unknown Technique'}
+                                {getTechniqueTitle(item)}
                             </Text>
                         </TouchableOpacity>
                     );
@@ -190,6 +192,17 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
     const [interactiveModeOpacity] = useState(new Animated.Value(1));
 
     const [showInteractiveModeInfo, setShowInteractiveModeInfo] = useState(false);
+    const [isKeyboardVisible, setIsKeyboardVisible] = useState(false); // Track keyboard visibility
+
+    // Keyboard Listeners for Dynamic Input Positioning
+    useEffect(() => {
+        const showListener = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setIsKeyboardVisible(true));
+        const hideListener = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setIsKeyboardVisible(false));
+        return () => {
+            showListener.remove();
+            hideListener.remove();
+        };
+    }, []);
 
 
     const [currentStudyPlan, setCurrentStudyPlan] = useState(null);
@@ -1289,9 +1302,36 @@ const ChatHomeScreen = ({ onMenuPress, onBackPress }) => {
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                     keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
-                    style={[styles.inputWrapper, { bottom: Platform.OS === 'ios' ? 100 : 90 }]} // Ensure it clears Bottom Nav
+                    style={[
+                        styles.inputWrapper,
+                        // Conditional Styles for Input Wrapper
+                        isKeyboardVisible && {
+                            backgroundColor: 'transparent',
+                            borderWidth: 0,
+                            shadowOpacity: 0,
+                            elevation: 0,
+                            padding: 0
+                        },
+                        { bottom: Platform.OS === 'ios' ? 100 : 90 }
+                    ]} // Ensure it clears Bottom Nav
                 >
-                    <View style={styles.inputContainer}>
+                    <View style={[
+                        styles.inputContainer,
+                        // Conditional Styles for Input Container
+                        isKeyboardVisible && {
+                            backgroundColor: '#23263A',
+                            borderWidth: 2,
+                            borderColor: THEME.accent,
+                            borderRadius: 35,
+                            shadowColor: THEME.accent,
+                            shadowOffset: { width: 0, height: 4 },
+                            shadowOpacity: 0.3,
+                            shadowRadius: 12,
+                            elevation: 10,
+                            height: 54, // Increase height when it becomes the container
+                            paddingHorizontal: 8
+                        }
+                    ]}>
                         <View style={styles.textInputWrapper}>
                             <TextInput
                                 style={styles.textInput}
